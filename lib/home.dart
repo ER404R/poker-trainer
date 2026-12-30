@@ -1,8 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'demo/model.dart';
+import 'packs/inspector.dart';
+import 'packs/manager.dart';
+import 'packs/providers.dart';
 
-class Home extends StatelessWidget {
+void _manage(BuildContext context) {
+  Navigator.push<void>(
+    context,
+    MaterialPageRoute(builder: (_) => const SolutionManager()),
+  );
+}
+
+class Home extends ConsumerWidget {
   const Home({
     super.key,
     required this.training,
@@ -21,7 +32,10 @@ class Home extends StatelessWidget {
   final VoidCallback onProfile;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final catalog = ref.watch(profilesProvider);
+    final profiles = catalog.asData?.value;
+    final activeProfile = profiles?.where((p) => p.active).firstOrNull;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final current = active;
@@ -35,6 +49,22 @@ class Home extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
+        if (activeProfile != null)
+          Card(
+            child: ListTile(
+              title: Text('${activeProfile.status} · ${activeProfile.key}'),
+              subtitle: Text(
+                '${activeProfile.seatCount}-max · ${activeProfile.stackMbb ~/ 1000} BB · 3 BB open\n${activeProfile.tree}',
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.push<void>(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => ProfileInspector(activeProfile),
+                ),
+              ),
+            ),
+          ),
         const Text(
           'Offline demo • Synthetic data only',
           style: TextStyle(color: Colors.amber),
@@ -107,10 +137,21 @@ class Home extends StatelessWidget {
         ),
         const SizedBox(height: 22),
         Text(
-          'No verified solutions installed. These artificial frequencies are not poker advice. Demo scores stay out of personal statistics.',
+          '${profiles != null && !profiles.any((p) => p.verified) ? 'No verified solutions installed. ' : ''}These artificial frequencies are not poker advice. Demo scores stay out of personal statistics.',
           style: theme.textTheme.bodyMedium?.copyWith(
             color: colors.onSurfaceVariant,
           ),
+        ),
+        ListTile(
+          key: const ValueKey('manage'),
+          leading: const Icon(Icons.file_upload_outlined),
+          title: const Text('Import solutions'),
+          subtitle: Text(
+            catalog.hasError
+                ? 'Could not load catalog. Retry'
+                : 'Coverage and profile management',
+          ),
+          onTap: () => _manage(context),
         ),
         Align(
           alignment: Alignment.centerLeft,
@@ -133,7 +174,15 @@ class ProfileDetails extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        Text('Demo profile', style: type.headlineMedium),
+        Text('More', style: type.headlineMedium),
+        ListTile(
+          leading: const Icon(Icons.inventory_2_outlined),
+          title: const Text('Solution manager'),
+          subtitle: const Text('Import · Coverage · Switch profile'),
+          onTap: () => _manage(context),
+        ),
+        const Divider(),
+        Text('Demo profile', style: type.titleLarge),
         const SizedBox(height: 12),
         const Text(
           'Synthetic • Not for study',
@@ -149,7 +198,7 @@ class ProfileDetails extends StatelessWidget {
         Text('No rake · Demo only', style: type.titleLarge),
         const SizedBox(height: 8),
         const Text(
-          '0% · 0 BB cap · No collection · No drop\nThis restricted tree does not represent a casino or a solver export. No other spots are installed.',
+          '0% · 0 BB cap · No collection · No drop\nThis restricted tree does not represent a casino or a solver export.',
         ),
         const SizedBox(height: 20),
         Text('How to read feedback', style: type.titleLarge),

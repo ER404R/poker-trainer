@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "packId": "demo-6-100",
+  "revision": 1,
+  "status": "demo",
+  "source": {"name": "synthetic", "solverVersion": null, "precisionBb": null},
+  "seats": ["UTG","HJ","CO","BTN","SB","BB"],
+  "stackMbb": 100000,
+  "blindsMbb": [500,1000],
+  "anteMbb": 0,
+  "openToMbb": 3000,
+  "rake": {"percent": 0, "capMbb": 0, "rule": "none", "dropMbb": 0},
+  "tree": "Synthetic RFI only",
+  "nodes": [{
+    "id": "co-rfi",
+    "history": [["UTG","fold",0],["HJ","fold",0]],
+    "actor": "CO",
+    "actions": [{"id":"fold"},{"id":"raise","toMbb":3000}],
+    "hands": {"K7s":{"p":[0.7,0.3],"evBb":[0,0],"reach":1}}
+  }]
+}

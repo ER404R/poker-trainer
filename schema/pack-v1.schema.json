@@ -1,0 +1,265 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://poker-trainer.local/schemas/pack-v1.schema.json",
+  "title": "Poker Trainer strategy pack v1",
+  "description": "Internal versioned strategy pack format (spec section 7). Monetary fields ending in Mbb are thousandths of a BB (1000 Mbb = 1 BB); EV fields ending in Bb are BB. All numbers must be finite. The validator in lib/packs/pack.dart is the authoritative implementation; this schema mirrors its rules for tooling.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "packId",
+    "revision",
+    "status",
+    "source",
+    "seats",
+    "stackMbb",
+    "blindsMbb",
+    "openToMbb",
+    "rake",
+    "tree",
+    "nodes"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1,
+      "description": "Unsupported versions are rejected; only 1 is supported."
+    },
+    "packId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]+$",
+      "description": "Pack identity. Restricted charset keeps keys and file names safe. Together with revision forms the storage key packId@revision."
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Immutable revision number. A revision is never overwritten with different content; the SHA-256 digest of the raw file is the deduplication key."
+    },
+    "status": {
+      "enum": ["demo", "unverified", "verified"],
+      "description": "Self-declared separation of demo, unverified and verified data. The validator never trusts this flag and never lets it gate checks: metadata and 169-class coverage are verified for every pack and gaps are reported in verificationGaps."
+    },
+    "source": {
+      "type": "object",
+      "description": "Provenance metadata. The validator checks metadata and 169-class coverage for EVERY pack whatever the self-declared status; missing or invalid items become verification gaps, never hard rejects. Required non-empty strings: attribution, exportDate, solverBuild, postflopModel, evConvention, qualityNotes, permittedUse. settings must carry openToMbb=3000 and a non-negative flatCallCapMbb; validationRecord must be non-empty. Backup inclusion is governed separately by redistributable/personalBackup: a pack is kept in backups only when redistributable=true or personalBackup=true, otherwise a warning records the omission.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Source label. 'synthetic' marks demo-style data."
+        },
+        "attribution": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Who produced the data."
+        },
+        "permittedUse": {
+          "type": "string",
+          "minLength": 1,
+          "description": "How the data may be used; separate from the backup flags."
+        },
+        "exportDate": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Source/export date, ISO-8601."
+        },
+        "solverVersion": {
+          "type": ["string", "null"],
+          "description": "Solver version; null when unknown."
+        },
+        "solverBuild": {
+          "type": "string",
+          "description": "Solver build identifier."
+        },
+        "precisionBb": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "description": "Declared precision in BB."
+        },
+        "settings": {
+          "type": "object",
+          "description": "Calculation settings: sizes and flat-call limits. Required on every pack: openToMbb must be 3000 (the 3 BB open) and flatCallCapMbb a non-negative integer.",
+          "properties": {
+            "openToMbb": {
+              "const": 3000,
+              "description": "Open size in Mbb; must be 3000."
+            },
+            "flatCallCapMbb": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Flat-call limit in Mbb; non-negative."
+            }
+          },
+          "additionalProperties": true
+        },
+        "postflopModel": {
+          "type": "string",
+          "description": "Postflop model label."
+        },
+        "evConvention": {
+          "type": "string",
+          "description": "EV convention label (units and rounding)."
+        },
+        "qualityNotes": {
+          "type": "string",
+          "description": "Free-text quality notes."
+        },
+        "validationRecord": {
+          "description": "Validation record: non-empty object or string.",
+          "oneOf": [
+            {"type": "object", "minProperties": 1},
+            {"type": "string", "minLength": 1}
+          ]
+        },
+        "redistributable": {
+          "type": "boolean",
+          "description": "True when the pack may be included in shared backups/exports."
+        },
+        "personalBackup": {
+          "type": "boolean",
+          "description": "True when the pack may be included in a personal backup."
+        }
+      },
+      "additionalProperties": true
+    },
+    "seats": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 9,
+      "uniqueItems": true,
+      "items": {"type": "string"},
+      "description": "Seats in preflop action order for the table size: 4 CO BTN SB BB; prepend HJ (5), UTG (6), UTG LJ (7), UTG UTG+1 (8), UTG UTG+1 UTG+2 (9) before LJ. Must match seatsFor(count) exactly; aliases are mapped by adapters, never here."
+    },
+    "stackMbb": {
+      "enum": [100000, 200000],
+      "description": "Symmetric starting stacks: 100 or 200 BB (thousandths of a BB). No interpolation."
+    },
+    "blindsMbb": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {"type": "integer", "exclusiveMinimum": 0},
+      "const": [500, 1000]
+    },
+    "anteMbb": {
+      "type": "integer",
+      "const": 0,
+      "description": "No antes or straddles. Optional, defaults to 0."
+    },
+    "openToMbb": {
+      "type": "integer",
+      "const": 3000,
+      "description": "Opening raise target in Mbb, including blinds."
+    },
+    "rake": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["percent", "capMbb", "rule", "dropMbb"],
+      "properties": {
+        "percent": {"type": "number", "minimum": 0, "maximum": 100},
+        "capMbb": {"type": "integer", "minimum": 0, "description": "Cap in Mbb."},
+        "rule": {"type": "string", "minLength": 1, "description": "Named collection rule."},
+        "dropMbb": {"type": "integer", "minimum": 0, "description": "Drop in Mbb."}
+      },
+      "description": "Named, immutable solved rake profile."
+    },
+    "tree": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Human-readable betting tree label; restricted trees are identified here."
+    },
+    "nodes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/node"}
+    }
+  },
+  "$defs": {
+    "node": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "history", "actor", "actions", "hands"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]+$",
+          "description": "Unique within the pack."
+        },
+        "history": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "prefixItems": [
+              {"type": "string", "description": "Seat, must be in seats."},
+              {"enum": ["fold", "check", "call", "complete", "raise", "allIn"]},
+              {"type": "integer", "minimum": 0, "description": "Total voluntary street target including blinds for calls and raises; 0 for fold/check."}
+            ]
+          },
+          "description": "Ordered prior actions. The betting engine rejects out-of-turn and inconsistent lines."
+        },
+        "actor": {
+          "type": "string",
+          "description": "Acting seat, must be in seats and not folded in history."
+        },
+        "actions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id"],
+            "properties": {
+              "id": {"enum": ["fold", "check", "call", "complete", "raise", "allIn"]},
+              "toMbb": {"type": "integer", "exclusiveMinimum": 0, "description": "Required for raise and distinct across raise options. call, complete and allIn may carry the explicit correct size (validated by the betting engine). fold and check take no size."}
+            }
+          },
+          "description": "Modeled actions at exact sizes. A raise to the full stack is one choice (allIn)."
+        },
+        "hands": {
+          "type": "object",
+          "description": "Hand rows keyed by standard class name (AA..22, AKs style). Missing rows are never folds. Verified packs must account for all 169 classes; explicit unreachable markers count.",
+          "propertyNames": {
+            "pattern": "^([AKQJT98765432])\\1$|^(A[KQJT98765432]|K[QJT98765432]|Q[JT98765432]|J[T98765432]|T[98765432]|9[8765432]|8[765432]|7[65432]|6[5432]|5[432]|4[32]|32)[so]$"
+          },
+          "additionalProperties": {"$ref": "#/$defs/handRow"}
+        }
+      }
+    },
+    "handRow": {
+      "type": "object",
+      "description": "Either an explicit unreachable marker or a strategy vector aligned with node actions.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["unreachable"],
+          "properties": {"unreachable": {"const": true}, "reach": {"const": 0}}
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["p"],
+          "properties": {
+            "p": {
+              "type": "array",
+              "minItems": 1,
+              "items": {"type": "number", "minimum": 0, "maximum": 1},
+              "description": "Probabilities aligned with node actions; sum within 0.0001 of one (rounded sums are normalized inside tolerance)."
+            },
+            "evBb": {
+              "type": ["array", "null"],
+              "items": {"type": "number"},
+              "description": "Action EVs in BB. Missing EV only via absence or null; length must match actions."
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "Conditional eligibility weight; missing is unknown. Reach 0 is an explicit unreachable marker."
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -15,6 +15,8 @@ library;
 
 import 'dart:math' as math;
 
+import '../packs/classes.dart' as cards;
+
 /// Provisional near-tie tolerance in BB (spec §6), shown until a documented
 /// solver uncertainty is available.
 const double kEvToleranceBb = 0.01;
@@ -33,7 +35,7 @@ const double kDemoOpenToBb = 3;
 /// never zero, and choosing its unsupported raise is an error.
 const String kMissingEvHandName = '55';
 
-const String _ranks = 'AKQJT98765432';
+const String _ranks = cards.ranks;
 const List<String> _suits = ['♠', '♥', '♦', '♣'];
 
 enum HandClass { pair, suited, offsuit }
@@ -98,22 +100,14 @@ class Hand {
 final List<Hand> hands = List<Hand>.unmodifiable(_buildDemoHands());
 
 List<Hand> _buildDemoHands() {
-  final out = <Hand>[];
-  for (var i = 0; i < 13; i++) {
-    for (var j = 0; j < 13; j++) {
-      final name = i == j
-          ? '${_ranks[i]}${_ranks[j]}'
-          : i < j
-          ? '${_ranks[i]}${_ranks[j]}s'
-          : '${_ranks[j]}${_ranks[i]}o'; // higher rank first
-      out.add(_demoHand(name, i, j));
-    }
-  }
-  return out;
+  return [
+    for (final (i, name) in cards.handNames.indexed)
+      _demoHand(name, i ~/ 13, i % 13),
+  ];
 }
 
 Hand _demoHand(String name, int row, int col) {
-  final combos = row == col ? 6 : (row < col ? 4 : 12);
+  final combos = cards.comboCount(name);
   if (name == 'K7s') {
     // Spec §7 example row: {"K7s":{"p":[0.7,0.3],"evBb":[0,0]}}.
     return Hand(name: name, combos: combos, raise: 0.3, foldEv: 0, raiseEv: 0);

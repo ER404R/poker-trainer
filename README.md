@@ -1,14 +1,14 @@
-# Poker Trainer — offline demo
+# Poker Trainer — offline study
 
-Milestone 1 of [the V1 specification](PokerTrainer-V1-r2.md). This is a
-software demonstration, **not a study-ready strategy**. It uses no solver,
+Implementation of [the V1 specification](PokerTrainer-V1-r2.md). The included
+data is for software demonstration, **not a study-ready strategy**. It uses no solver,
 account, backend, analytics or remote content. Sessions are local to the device.
 
 ## Try it
 
 1. Install `build/app/outputs/flutter-apk/app-debug.apk` after building below.
    Put the device in airplane mode. From Home choose **Start demo · 10 hands**.
-2. The only spot is synthetic 6-max NLHE cash, 100 BB symmetric stacks,
+2. The ten-hand demo spot is synthetic 6-max NLHE cash, 100 BB symmetric stacks,
    0.5/1 BB blinds, no ante. UTG and HJ fold; CO can fold or raise **to**
    3 BB. BTN, SB and BB remain. This is a restricted tree, with a demo-only
    0% rake, 0 BB cap, no collection or drop.
@@ -24,6 +24,33 @@ account, backend, analytics or remote content. Sessions are local to the device.
    Check missed and extra raise combinations separately and inspect the
    hand-by-hand differences. **Retry** resets the drawing.
 
+## Import a profile
+
+1. Use [the partial sample](fixtures/partial.json) or run `dart run tool/fixture.dart`
+   to write two larger synthetic files to `build/fixtures/`. Each contains
+   17 six-handed spots at one depth (100 or 200 BB). Their action patterns
+   exercise the software, not poker strategy. No sample is eligible for
+   verification. To copy a sample to a disposable Android emulator:
+   `adb -s emulator-5576 push build/fixtures/synthetic-6-100.json /sdcard/Download/`.
+2. Open **More → Solution manager**. Use the system picker, review the
+   preview and warnings, then confirm. JSON is UTF-8, max 8 MiB. The reader
+   bounds the stream even if a document provider omits its length. Parsing,
+   replay, hash and validation happen off the UI isolate. See
+   [schema v1](schema/pack-v1.schema.json) for the file shape. Monetary targets
+   are integers in 0.001 BB, including posted blinds. EVs are in BB. Arrays
+   use the exact node action order. Missing rows do **not** mean fold.
+3. Activate an installed revision. To roll back, activate an older revision;
+   the newer data remains available. A matching content hash is a duplicate.
+   Never edit an installed revision in place: increment `revision`. Coverage
+   is specific to the table size, depth, opening, rake, scenario and tree.
+4. An imported file cannot verify itself. Before local verification check
+   the export rights, source and build, rake notices, betting tree, units,
+   precision and reach semantics. For **every** tested node compare at least
+   ten representative hands including mixed rows, raises and available EVs.
+   Also compare every opening position's aggregate raise frequency. Record
+   evidence, discrepancies and rounding tolerances. If checks are incomplete
+   keep the revision unverified. A verified subset is still partial coverage.
+
 ## Build and check
 
 Use the stable Flutter SDK with the Android toolchain and/or Linux desktop
@@ -33,13 +60,19 @@ toolchain. See `flutter doctor -v`. From the project root:
 flutter pub get
 flutter devices
 flutter run -d "$DEVICE_ID"
-dart format --output=none --set-exit-if-changed lib test integration_test
+dart format --output=none --set-exit-if-changed lib test integration_test tool
 flutter analyze
 flutter test
 flutter test integration_test/demo_test.dart -d "$DEVICE_ID"
+flutter test integration_test/catalog_test.dart -d "$DEVICE_ID"
 flutter build apk --debug
 flutter build linux
 ```
+
+For the same checks in one pass, `bash tool/check.sh` runs host checks and
+generates the sample files; `bash tool/check.sh linux emulator-5576` adds
+integration tests and regular builds. Replace the emulator ID with your
+own **disposable** test device.
 
 For Linux, if desktop support is disabled, enable it first with
 `flutter config --enable-linux-desktop`. The executable is
@@ -67,8 +100,9 @@ development tooling network permission. No broad storage permissions are used.
   puts the prompt in feedback mode. Advancing moves to the next prompt.
   Reopening a session never requires re-dealing the hand.
 - Riverpod coordinates the UI and repository. Drift schema v1 stores demo
-  sessions, reference snapshots and attempts separately from any future
-  personal study data. The integration test uses its own temporary database,
+  sessions, reference snapshots and attempts separately from personal data.
+  Version 2 adds the catalog without replacing that history.
+  The integration test uses its own temporary database,
   closing and reopening it both during feedback and after completion. Use a
   disposable emulator for Android integration tests: installing a test build
   with a different signature can uninstall the existing app and its data.
@@ -107,6 +141,15 @@ development tooling network permission. No broad storage permissions are used.
   combinations, score 63.3. Local screenshots are in `build/qa/` (not
   source-controlled).
 
+### Milestone 2 checks
+
+`bash tool/check.sh` passed formatting, analysis and 153 tests. On the offline
+Android 16 emulator `flutter test integration_test/catalog_test.dart -d emulator-5576`
+passed import, profile activation, rollback and reopen. A separate `adb install -r`
+upgrade from v1 to v2 preserved Q♦7♦ and feedback. Picking the 100 BB fixture
+from Downloads opened the preview and installed it as demo only. Screenshots:
+`build/qa/` (local only).
+
 ## Scope and data gaps
 
 - There are **zero verified profiles**. Missing: every table size 4–9 at both
@@ -117,7 +160,6 @@ development tooling network permission. No broad storage permissions are used.
 - No personal statistics or scheduling are computed from demo sessions.
   Range drawings are practice-only and not yet archived. Further exercises,
   lessons, maths, backups and other V1 functionality are later milestones.
-- No sample import is supported yet. Internal JSON validation, preview and
-  profile management come in milestone 2. A vendor adapter needs a real
+- Only the internal format is supported. A vendor adapter needs a real
   authorized export. Keep private exports out of version control (`private/`
   is ignored). No purchases, scraping or solver access are required.

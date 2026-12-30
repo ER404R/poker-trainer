@@ -13,12 +13,14 @@ import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
+import '../packs/catalog.dart';
 import 'model.dart';
 
-/// Schema version 1. Bump this and add a migration step when the layout
-/// changes; the versioning contract (spec §8) matters even though demo data
-/// is disposable.
-const int kDemoSchemaVersion = 1;
+/// Schema version 2: adds the pack catalog tables (spec §8) on top of the
+/// milestone 1 demo layout. Bump this and add a migration step when the
+/// layout changes; the versioning contract (spec §8) matters even though
+/// demo data is disposable.
+const int kDemoSchemaVersion = 2;
 
 class _DemoDb extends GeneratedDatabase {
   _DemoDb(super.executor);
@@ -75,6 +77,15 @@ CREATE TABLE demo_attempts (
   local_date TEXT NOT NULL,
   UNIQUE (session_id, prompt_index)
 )''');
+      // Milestone 2: additive pack catalog tables (spec §8).
+      await Catalog.createPackTables(this);
+    },
+    onUpgrade: (migrator, from, to) async {
+      // Additive v1 -> v2: the demo tables are untouched; the pack catalog
+      // is added alongside them, preserving existing demo sessions.
+      if (from < 2) {
+        await Catalog.createPackTables(this);
+      }
     },
   );
 }
@@ -93,6 +104,14 @@ class DemoRepository {
     : _db = _DemoDb(NativeDatabase(File(path)));
 
   final _DemoDb _db;
+
+  /// The shared database, so the pack catalog (and later milestones) bind to
+  /// the same store as the demo sessions.
+  GeneratedDatabase get database => _db;
+
+  /// The pack catalog over this database, wired via the catalog library's
+  /// creation function (dependency stays demo -> catalog, no cycle).
+  late final Catalog catalog = createCatalog(_db);
 
   /// All sessions, newest first, including unfinished ones (spec §1: review
   /// a saved session after restart). One query: sessions joined with
