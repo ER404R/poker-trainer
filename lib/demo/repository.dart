@@ -14,13 +14,11 @@ import 'package:drift/native.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
 import '../packs/catalog.dart';
+import '../study/store.dart';
 import 'model.dart';
 
-/// Schema version 2: adds the pack catalog tables (spec §8) on top of the
-/// milestone 1 demo layout. Bump this and add a migration step when the
-/// layout changes; the versioning contract (spec §8) matters even though
-/// demo data is disposable.
-const int kDemoSchemaVersion = 2;
+/// v1 demo, v2 pack catalog, v3 training sessions and drawings.
+const int kDemoSchemaVersion = 3;
 
 class _DemoDb extends GeneratedDatabase {
   _DemoDb(super.executor);
@@ -79,6 +77,7 @@ CREATE TABLE demo_attempts (
 )''');
       // Milestone 2: additive pack catalog tables (spec §8).
       await Catalog.createPackTables(this);
+      await StudyStore.create(this);
     },
     onUpgrade: (migrator, from, to) async {
       // Additive v1 -> v2: the demo tables are untouched; the pack catalog
@@ -86,6 +85,7 @@ CREATE TABLE demo_attempts (
       if (from < 2) {
         await Catalog.createPackTables(this);
       }
+      if (from < 3) await StudyStore.create(this);
     },
   );
 }

@@ -33,11 +33,11 @@ void main() {
     await catalog.activate(pack.key);
     final revision = await Isolate.run(() {
       final raw = jsonDecode(syntheticPack()) as Map<String, dynamic>;
-      return validatePack(jsonEncode(raw..['revision'] = 2));
+      return validatePack(jsonEncode(raw..['revision'] = 3));
     });
     await catalog.install(revision);
     await catalog.activate(revision.key);
-    expect((await catalog.list()).singleWhere((p) => p.active).revision, 2);
+    expect((await catalog.list()).singleWhere((p) => p.active).revision, 3);
     await catalog.activate(pack.key);
     await expectLater(
       Isolate.run(() => validatePack('{"schemaVersion": 99}')),
@@ -73,14 +73,25 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('More'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Solution manager'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Solution manager'));
     await tester.pumpAndSettle();
     expect(find.byType(SolutionManager), findsOneWidget);
     final useRevision = find.byKey(ValueKey('use_${revision.key}'));
-    await tester.scrollUntilVisible(useRevision, 160);
+    await tester.scrollUntilVisible(
+      useRevision,
+      160,
+      scrollable: find
+          .descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
     await tester.tap(useRevision);
     await tester.pumpAndSettle();
-    expect((await restored.list()).singleWhere((p) => p.active).revision, 2);
+    expect((await restored.list()).singleWhere((p) => p.active).revision, 3);
     expect(find.byKey(ValueKey('verify_${revision.key}')), findsNothing);
   });
 }

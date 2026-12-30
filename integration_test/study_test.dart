@@ -1,0 +1,174 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:poker_trainer/demo/controller.dart';
+import 'package:poker_trainer/demo/fixture.dart';
+import 'package:poker_trainer/demo/repository.dart';
+import 'package:poker_trainer/main.dart';
+import 'package:poker_trainer/packs/catalog.dart';
+import 'package:poker_trainer/packs/pack.dart';
+import 'package:poker_trainer/study/engine.dart';
+import 'package:poker_trainer/study/history.dart';
+import 'package:poker_trainer/study/player.dart';
+import 'package:poker_trainer/study/question.dart';
+import 'package:poker_trainer/study/store.dart';
+import 'package:poker_trainer/study/types.dart';
+
+void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  testWidgets('Offline exercise modes save independent responses', (
+    tester,
+  ) async {
+    final db = DemoRepository.memory();
+    addTearDown(db.close);
+    final pack = validatePack(syntheticPack());
+    await db.catalog.install(pack);
+    final store = StudyStore(db.database);
+    Future<void> tap(String key) async {
+      final item = find.byKey(ValueKey(key));
+      await tester.ensureVisible(item);
+      await tester.pumpAndSettle();
+      await tester.tap(item);
+      await tester.pumpAndSettle();
+    }
+
+    for (final mode in Mode.values.where((m) => m != Mode.contrast)) {
+      final exercise = switch (mode) {
+        Mode.diagnostic || Mode.checkpoint => Mode.frequency,
+        Mode.daily || Mode.repair => Mode.drill,
+        _ => mode,
+      };
+      final prompts = selectPrompts(
+        pack,
+        mode: exercise,
+        seed: 51,
+        node: mode == Mode.boundary ? 'vs-four' : 'co-rfi',
+        count: 1,
+      );
+      final run = await store.start(pack.key, mode, 51, prompts);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: StudyPlayer(
+            key: ValueKey(run.id),
+            pack: pack,
+            run: run,
+            store: store,
+            onClose: () {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Reference:'), findsNothing);
+      if (mode == Mode.learn) {
+        await tap('hint');
+        expect(find.textContaining('Reference:'), findsOneWidget);
+      }
+      if (mode == Mode.rng) {
+        expect(find.textContaining('Ticket '), findsWidgets);
+      }
+      if (exercise == Mode.frequency) {
+        tester.widget<Slider>(find.byType(Slider).first).onChanged!(1);
+        await tester.pumpAndSettle();
+        await tap('submit');
+      } else {
+        await tap('action-0');
+      }
+      if (!mode.assessment) await tap('advance');
+      expect(find.byType(Summary), findsOneWidget);
+      final saved = (await store.history(pack.key)).first;
+      expect(saved.finished, isTrue);
+      expect(saved.mode, mode);
+      final response = saved.answers.single;
+      expect(response.assisted, mode == Mode.learn);
+      expect(response.split != null, exercise == Mode.frequency);
+    }
+  });
+
+  testWidgets('Install exercises, drill, relaunch during a blind assessment', (
+    tester,
+  ) async {
+    final dir = await Directory.systemTemp.createTemp('study');
+    final path = '${dir.path}/study.db';
+    var db = DemoRepository.withPath(path);
+    addTearDown(() async {
+      await db.close();
+      await dir.delete(recursive: true);
+    });
+    Future<void> start() async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [repositoryProvider.overrideWithValue(db)],
+          child: const PokerTrainer(),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> tap(Finder finder) async {
+      await tester.ensureVisible(finder);
+      await tester.pumpAndSettle();
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    await start();
+    final install = find.byKey(const ValueKey('examples'));
+    final list = find
+        .descendant(
+          of: find.byType(ListView),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.scrollUntilVisible(install, 180, scrollable: list);
+    await tap(install);
+    for (
+      var i = 0;
+      i < 80 && find.text('Choose exercise').evaluate().isEmpty;
+      i++
+    ) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tap(find.text('Choose exercise'));
+    final launch = find.byKey(const ValueKey('launch'));
+    await tester.scrollUntilVisible(launch, 150, scrollable: list);
+    await tap(launch);
+    final action = find.byKey(const ValueKey('action-0'));
+    await tap(action);
+    expect(find.text('Matrix'), findsOneWidget);
+    await tap(find.byKey(const ValueKey('advance')));
+    final catalog = Catalog(db.database);
+    final profile = (await catalog.list()).singleWhere((p) => p.active);
+    final pack = await catalog.load(profile.key);
+    final store = StudyStore(db.database);
+    final drill = (await store.history(profile.key)).single;
+    expect(drill.index, 1);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+    await store.finish(drill);
+    final prompts = selectPrompts(pack, seed: 33, mode: Mode.test, count: 2);
+    await store.start(profile.key, Mode.test, 33, prompts);
+    await start();
+    await tap(action);
+    expect(find.text('Matrix'), findsNothing);
+    expect(find.byType(AnswerCard), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+    await db.close();
+    db = DemoRepository.withPath(path);
+    await start();
+    expect(find.text('Ranges'), findsNothing);
+    expect(
+      tester.widget<Question>(find.byType(Question)).prompt.toJson(),
+      prompts.last.toJson(),
+    );
+    await tap(action);
+    expect(find.byType(Summary), findsOneWidget);
+    expect(
+      (await StudyStore(db.database).history(profile.key)).first.answers,
+      hasLength(2),
+    );
+  });
+}

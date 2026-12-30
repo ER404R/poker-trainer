@@ -1,9 +1,13 @@
+import 'dart:isolate';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'demo/fixture.dart';
 import 'demo/model.dart';
 import 'packs/inspector.dart';
 import 'packs/manager.dart';
+import 'packs/pack.dart';
 import 'packs/providers.dart';
 
 void _manage(BuildContext context) {
@@ -153,6 +157,7 @@ class Home extends ConsumerWidget {
           ),
           onTap: () => _manage(context),
         ),
+        const _Examples(),
         Align(
           alignment: Alignment.centerLeft,
           child: TextButton(
@@ -163,6 +168,55 @@ class Home extends ConsumerWidget {
       ],
     );
   }
+}
+
+class _Examples extends ConsumerStatefulWidget {
+  const _Examples();
+  @override
+  ConsumerState<_Examples> createState() => _ExamplesState();
+}
+
+class _ExamplesState extends ConsumerState<_Examples> {
+  bool saving = false;
+
+  Future<void> install() async {
+    final catalog = ref.read(catalogProvider);
+    setState(() => saving = true);
+    try {
+      final packs = await Isolate.run(
+        () => [
+          for (final depth in [100, 200])
+            validatePack(syntheticPack(depth: depth)),
+        ],
+      );
+      for (final pack in packs) {
+        await catalog.install(pack);
+      }
+      await catalog.activate(packs.first.key);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not install examples: $error')),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => saving = false);
+        ref.invalidate(profilesProvider);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    key: const ValueKey('examples'),
+    leading: const Icon(Icons.science_outlined),
+    title: const Text('Try all exercises · demo'),
+    subtitle: const Text(
+      'Install synthetic 6-max 100 & 200 BB profiles and switch to 100 BB. No solver data.',
+    ),
+    onTap: saving ? null : install,
+  );
 }
 
 class ProfileDetails extends StatelessWidget {

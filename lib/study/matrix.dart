@@ -1,0 +1,1072 @@
+/// Milestone 3 (spec §4, §5 Reconstruct, §6A, §6E): the study matrix screen —
+/// a Material 3 multi-action 13x13 grid and reconstruction editor for
+/// imported spots. Pushed as a route on its own Scaffold/AppBar; designed for
+/// 360x800 phones (scaled theme text, wide panels capped at 900 dp).
+///
+/// Reference mode shows proportional action bands per cell with exact values,
+/// combinations, reach and EVs on tap. Reconstruction mode starts every hand
+/// at the baseline (fold for RFI, a selectable legal action otherwise),
+/// paints arbitrary 100% splits with a brush, drag, undo and clear, requires
+/// 100% per cell, and reports score, boundary score, coverage, missed/extra
+/// combos by selected action and hand family, individual cells and the three
+/// largest weighted differences. An optional matched second spot adds a
+/// difference grid with both profile labels visible.
+library;
+
+import 'dart:math' as math;
+
+import 'package:flutter/gestures.dart' show DragStartBehavior;
+import 'package:flutter/material.dart';
+
+import '../packs/classes.dart';
+import '../packs/labels.dart';
+import '../packs/pack.dart';
+import 'grid_score.dart';
+
+/// Stable action colours (spec §4: stable action colours with text or
+/// patterns; every dialog and legend names the action explicitly).
+const Color kMatrixFold = Color(0xFF52647A);
+const Color kMatrixCheck = Color(0xFF8A97A8);
+const Color kMatrixCall = Color(0xFFF2B33D);
+const Color kMatrixComplete = Color(0xFFFFD666);
+const Color kMatrixRaise = Color(0xFF63E6BE);
+const Color kMatrixAllIn = Color(0xFFE57368);
+const Color kMatrixSurface = Color(0xFF101820);
+const Color kMatrixRaised = Color(0xFF192630);
+const Color kMatrixHighlight = Color(0xFFF2B33D);
+
+Color actionColor(String id) => switch (id) {
+  'fold' => kMatrixFold,
+  'check' => kMatrixCheck,
+  'call' => kMatrixCall,
+  'complete' => kMatrixComplete,
+  'raise' => kMatrixRaise,
+  'allIn' => kMatrixAllIn,
+  _ => kMatrixFold,
+};
+
+/// Brush presets for the paint brush: arbitrary 100% splits of one action.
+const List<double> kBrushValues = <double>[0.0, 0.25, 0.5, 0.75, 1.0];
+
+enum _View { grid, list, diff }
+
+/// The 13x13 matrix and reconstruction editor for one imported spot.
+class StudyMatrix extends StatefulWidget {
+  const StudyMatrix({
+    super.key,
+    required this.pack,
+    required this.spot,
+    this.hand,
+    this.reconstruct = false,
+    this.otherPack,
+    this.otherSpot,
+    this.onSave,
+    this.previous,
+    this.onPractise,
+  });
+
+  final Pack pack;
+  final Spot spot;
+
+  /// Hand highlighted in reference mode (inspector target).
+  final String? hand;
+
+  /// Start directly in reconstruction mode.
+  final bool reconstruct;
+
+  /// Optional matched spot for the difference grid (spec §4).
+  final Pack? otherPack;
+  final Spot? otherSpot;
+
+  /// Called once with the complete submitted grid for persistence.
+  final Future<void> Function(Map<String, List<double>>)? onSave;
+
+  /// A previously submitted grid: starts as a read-only result.
+  final Map<String, List<double>>? previous;
+
+  /// Launches a practice set from the three largest weighted differences.
+  final void Function(List<String>)? onPractise;
+
+  @override
+  State<StudyMatrix> createState() => _StudyMatrixState();
+}
+
+class _StudyMatrixState extends State<StudyMatrix> {
+  late Map<String, List<double>> _answers;
+  final List<Map<String, List<double>>> _undoStack = [];
+  GridResult? _result;
+  _View _view = _View.grid;
+  bool _zoomEnabled = true;
+  double _brush = 1.0;
+  late int _paintAction;
+  late int _baselineAction;
+  late int _reportAction;
+
+  // Drag-painting stroke bookkeeping.
+  bool _strokeActive = false;
+  bool _strokeChanged = false;
+  final GlobalKey _gridKey = GlobalKey();
+
+  static const double _gutter = 26.0;
+  static const double _headerHeight = 20.0;
+
+  @override
+  void initState() {
+    super.initState();
+    _baselineAction = baselineActionIndex(widget.spot);
+    // RFI paints the opening action by default; other spots start on the
+    // baseline action.
+    final raise = widget.spot.actions.indexWhere((a) => a.$1 == 'raise');
+    _paintAction = raise >= 0 ? raise : _baselineAction;
+    _reportAction = _paintAction;
+    final previous = widget.previous;
+    if (previous != null) {
+      _answers = _copy(previous);
+      _result = scoreGrid(widget.spot, _answers);
+      _view = _View.grid;
+    } else {
+      _answers = {};
+    }
+  }
+
+  bool get _locked => _result != null;
+  bool get _editing => widget.reconstruct && !_locked;
+
+  static Map<String, List<double>> _copy(Map<String, List<double>> src) => {
+    for (final e in src.entries) e.key: List<double>.of(e.value),
+  };
+
+  List<double> get _baseline =>
+      List<double>.filled(widget.spot.actions.length, 0)
+        ..[_baselineAction] = 1.0;
+
+  List<double> _vector(String name) => _answers[name] ?? _baseline;
+
+  /// The complete submitted grid: every available and reachable cell carries
+  /// its full action vector (baseline where untouched).
+  Map<String, List<double>> _completeAnswers() {
+    final out = <String, List<double>>{};
+    for (final String name in handNames) {
+      final Strategy? hand = widget.spot.hands[name];
+      if (hand == null || !hand.reachable) continue;
+      out[name] = List<double>.of(_vector(name));
+    }
+    return out;
+  }
+
+  // ---- Undo / clear ----------------------------------------------------------
+
+  void _pushUndo() {
+    _undoStack.add(_copy(_answers));
+    if (_undoStack.length > 64) _undoStack.removeAt(0);
+  }
+
+  void _undo() {
+    if (_undoStack.isEmpty || _locked) return;
+    setState(() => _answers = _undoStack.removeLast());
+  }
+
+  Future<void> _clear() async {
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: kMatrixRaised,
+        title: const Text('Clear range?'),
+        content: const Text('Removes every hand you painted.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Keep'),
+          ),
+          FilledButton(
+            key: const ValueKey('clearConfirm'),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Clear'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true || _locked) return;
+    setState(() {
+      _pushUndo();
+      _answers = {};
+    });
+  }
+
+  // ---- Painting (reconstruct) -------------------------------------------------
+
+  /// Paints [_brush] into [_paintAction]; the remaining mass is distributed
+  /// equally over the other actions so every cell sums to 100%.
+  void _paint(String name, {bool forStroke = false}) {
+    if (!_editing) return;
+    final Strategy? hand = widget.spot.hands[name];
+    if (hand == null || !hand.reachable) return;
+    final int n = widget.spot.actions.length;
+    final double v = _brush.clamp(0.0, 1.0);
+    final List<double> q = List<double>.filled(n, 0);
+    q[_paintAction] = v;
+    if (n > 1) {
+      final double rest = (1.0 - v) / (n - 1);
+      for (int k = 0; k < n; k++) {
+        if (k != _paintAction) q[k] = rest;
+      }
+    }
+    _answers[name] = q;
+    if (forStroke) _strokeChanged = true;
+    setState(() {});
+  }
+
+  void _paintAtGlobal(Offset globalPosition) {
+    final box = _gridKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null) return;
+    final Offset local = box.globalToLocal(globalPosition);
+    final double cellWidth = (box.size.width - _gutter) / 13;
+    final double cellHeight = (box.size.height - _headerHeight) / 13;
+    final int col = ((local.dx - _gutter) / cellWidth).floor();
+    final int row = ((local.dy - _headerHeight) / cellHeight).floor();
+    if (row < 0 || row > 12 || col < 0 || col > 12) return;
+    _paint(handNames[row * 13 + col], forStroke: true);
+  }
+
+  void _onStrokeStart(Offset globalPosition) {
+    if (_strokeActive) return;
+    final box = _gridKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null) return;
+    _strokeActive = true;
+    _strokeChanged = false;
+    _pushUndo();
+    _paintAtGlobal(globalPosition);
+  }
+
+  void _onStrokeUpdate(DragUpdateDetails details) {
+    if (!_strokeActive) return;
+    _paintAtGlobal(details.globalPosition);
+  }
+
+  void _onStrokeEnd() {
+    if (!_strokeActive) return;
+    _strokeActive = false;
+    if (!_strokeChanged && _undoStack.isNotEmpty) {
+      _undoStack.removeLast();
+    }
+  }
+
+  /// Cycle one cell's painted action through the brush presets (list view).
+  void _cycle(String name) {
+    if (!_editing) return;
+    final double current = _vector(name)[_paintAction];
+    final double next = kBrushValues.firstWhere(
+      (v) => v > current + 1e-9,
+      orElse: () => 0.0,
+    );
+    _pushUndo();
+    _brush = next;
+    _paint(name);
+  }
+
+  /// Arbitrary split editor: sliders per action. Apply stays disabled until
+  /// the sliders sum to exactly 100% (spec §5: require 100% per cell) and
+  /// the reference is never revealed before submission (spec §4).
+  Future<void> _editSplit(String name) async {
+    if (!_editing) return;
+    final int n = widget.spot.actions.length;
+    final List<int> values = [
+      for (final double v in _vector(name)) (v * 100).round(),
+    ];
+    final bool? apply = await showDialog<bool>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          final int total = values.fold(0, (a, b) => a + b);
+          return AlertDialog(
+            backgroundColor: kMatrixRaised,
+            title: Text('$name • ${comboCount(name)} combos'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (int k = 0; k < n; k++)
+                  Row(
+                    children: [
+                      SizedBox(
+                        width: 110,
+                        child: Text(
+                          choiceLabel(widget.spot, k, widget.pack.stackMbb),
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ),
+                      Expanded(
+                        child: Slider(
+                          key: ValueKey('splitSlider_$k'),
+                          min: 0,
+                          max: 100,
+                          divisions: 100,
+                          value: values[k].toDouble(),
+                          label: '${values[k]}%',
+                          onChanged: (double v) =>
+                              setDialogState(() => values[k] = v.round()),
+                        ),
+                      ),
+                      SizedBox(
+                        width: 44,
+                        child: Text('${values[k]}%', textAlign: TextAlign.end),
+                      ),
+                    ],
+                  ),
+                Text(
+                  'Total $total%',
+                  key: const ValueKey('splitTotal'),
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: total == 100 ? kMatrixRaise : kMatrixAllIn,
+                  ),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                key: const ValueKey('splitApply'),
+                onPressed: total == 100
+                    ? () => Navigator.of(context).pop(true)
+                    : null,
+                child: const Text('Apply'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    if (!mounted || apply != true) return;
+    setState(() {
+      _pushUndo();
+      _answers[name] = _normalise(values);
+    });
+  }
+
+  static List<double> _normalise(List<int> percent) {
+    final int total = percent.fold(0, (a, b) => a + b);
+    if (total == 0) {
+      return List<double>.filled(percent.length, 0);
+    }
+    final List<double> out = [for (final int p in percent) p / total];
+    // Correct rounding drift on the largest weight.
+    final double residual = 1.0 - out.fold(0.0, (a, b) => a + b);
+    if (residual != 0) {
+      int largest = 0;
+      for (int k = 1; k < out.length; k++) {
+        if (out[k] > out[largest]) largest = k;
+      }
+      out[largest] += residual;
+    }
+    return out;
+  }
+
+  // ---- Submit -----------------------------------------------------------------
+
+  bool _saving = false;
+  String? _saveError;
+
+  /// Submit: persist the complete grid through [StudyMatrix.onSave] first.
+  /// A failed save keeps the grid editable and reports the error so the
+  /// player can retry (spec §4: preserve the work across interruption).
+  Future<void> _submit() async {
+    if (_saving) return;
+    final Map<String, List<double>> map = _completeAnswers();
+    setState(() {
+      _saving = true;
+      _saveError = null;
+    });
+    try {
+      await widget.onSave?.call(map);
+      if (!mounted) return;
+      setState(() {
+        _answers = map;
+        _result = scoreGrid(widget.spot, map);
+        _saving = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _saveError = 'Could not save the drawing: $error';
+      });
+    }
+  }
+
+  void _retry() {
+    setState(() {
+      _answers = {};
+      _result = null;
+      _saveError = null;
+      _undoStack.clear();
+    });
+  }
+
+  // ---- Reference detail dialog --------------------------------------------------
+
+  void _showHandDetails(String name) {
+    final Strategy? hand = widget.spot.hands[name];
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: kMatrixRaised,
+        title: Text('$name • ${comboCount(name)} combos'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (hand == null)
+              const Text('No data for this hand (unavailable).')
+            else if (!hand.reachable)
+              const Text('Unreachable at this spot.')
+            else ...[
+              for (int k = 0; k < widget.spot.actions.length; k++)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 2),
+                  child: Text(
+                    '${choiceLabel(widget.spot, k, widget.pack.stackMbb)} '
+                    '${percentage(hand.p[k])} • EV '
+                    '${hand.evBb == null ? 'unavailable' : '${hand.evBb![k].toStringAsFixed(2)} BB'}',
+                  ),
+                ),
+              if (hand.reach != null)
+                Text(
+                  'Reach ${percentage(hand.reach!)}',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+            ],
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ---- Grid -------------------------------------------------------------------
+
+  Widget _grid(BoxConstraints constraints) {
+    final double cell = math.max(
+      4.0,
+      math.min(
+        (constraints.maxWidth - _gutter) / 13,
+        (constraints.maxHeight - _headerHeight) / 13,
+      ),
+    );
+    final labelStyle = Theme.of(context).textTheme.labelSmall;
+    final Widget grid = Column(
+      key: _gridKey,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          height: _headerHeight,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(width: _gutter),
+              for (int c = 0; c < 13; c++)
+                SizedBox(
+                  width: cell,
+                  child: Text(
+                    ranks[c],
+                    textAlign: TextAlign.center,
+                    style: labelStyle,
+                  ),
+                ),
+            ],
+          ),
+        ),
+        for (int r = 0; r < 13; r++)
+          SizedBox(
+            height: cell,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  width: _gutter,
+                  child: Center(child: Text(ranks[r], style: labelStyle)),
+                ),
+                for (int c = 0; c < 13; c++) _cell(handNames[r * 13 + c], cell),
+              ],
+            ),
+          ),
+      ],
+    );
+    final Widget painted = GestureDetector(
+      dragStartBehavior: DragStartBehavior.down,
+      onPanStart: _editing ? (d) => _onStrokeStart(d.globalPosition) : null,
+      onPanUpdate: _editing ? _onStrokeUpdate : null,
+      onPanEnd: _editing ? (_) => _onStrokeEnd() : null,
+      onPanCancel: _editing ? _onStrokeEnd : null,
+      child: grid,
+    );
+    return _zoomEnabled
+        ? InteractiveViewer(
+            minScale: 1,
+            maxScale: 3.5,
+            panEnabled: !_editing,
+            child: Center(child: painted),
+          )
+        : Center(child: painted);
+  }
+
+  Widget _nameChip(String name, double cell) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
+      decoration: BoxDecoration(
+        color: kMatrixSurface.withValues(alpha: 0.82),
+        borderRadius: BorderRadius.circular(3),
+      ),
+      child: Text(
+        name,
+        style: TextStyle(
+          fontSize: (cell * 0.34).clamp(6.0, 11.0),
+          fontWeight: FontWeight.w700,
+          color: Colors.white,
+          height: 1.1,
+        ),
+      ),
+    );
+  }
+
+  Widget _cell(String name, double cell) {
+    final bool highlighted =
+        !_editing && widget.hand != null && widget.hand == name;
+    Widget child;
+    if (_view == _View.diff && widget.otherSpot != null) {
+      child = _diffCell(name, cell);
+    } else if (!_editing) {
+      // Reference bands (also shown for a read-only previous result).
+      child = GestureDetector(
+        key: ValueKey('cell_$name'),
+        onTap: () => _showHandDetails(name),
+        child: Stack(
+          children: [
+            Positioned.fill(child: _bands(name)),
+            Center(child: FittedBox(child: _nameChip(name, cell))),
+            if (highlighted)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: Container(
+                    margin: const EdgeInsets.all(1),
+                    decoration: BoxDecoration(
+                      border: Border.all(color: kMatrixHighlight, width: 2),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      );
+    } else {
+      // Painted user split.
+      final List<double> q = _vector(name);
+      final Strategy? hand = widget.spot.hands[name];
+      final bool unavailable = hand == null || !hand.reachable;
+      child = GestureDetector(
+        key: ValueKey('cell_$name'),
+        onTap: unavailable ? null : () => _editSplit(name),
+        child: Stack(
+          children: [
+            Positioned.fill(child: _userBands(q, unavailable)),
+            Center(child: FittedBox(child: _nameChip(name, cell))),
+            if (!unavailable && q[_paintAction] > 0 && q[_paintAction] < 1)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: Text(
+                  '${(q[_paintAction] * 100).round()}%',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: (cell * 0.30).clamp(6.0, 10.0),
+                    fontWeight: FontWeight.w700,
+                    color: kMatrixSurface,
+                    height: 1.1,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      );
+    }
+    return SizedBox(
+      key: ValueKey('slot_$name'),
+      width: cell,
+      height: cell,
+      child: child,
+    );
+  }
+
+  Widget _bands(String name) {
+    final Strategy? hand = widget.spot.hands[name];
+    if (hand == null) {
+      return Container(
+        margin: const EdgeInsets.all(1),
+        decoration: BoxDecoration(
+          color: kMatrixFold.withValues(alpha: 0.2),
+          borderRadius: BorderRadius.circular(4),
+          border: Border.all(color: kMatrixSurface),
+        ),
+        child: const Center(
+          child: Icon(Icons.help_outline, size: 10, color: Colors.white38),
+        ),
+      );
+    }
+    if (!hand.reachable) {
+      return Container(
+        margin: const EdgeInsets.all(1),
+        decoration: BoxDecoration(
+          color: kMatrixSurface,
+          borderRadius: BorderRadius.circular(4),
+          border: Border.all(color: Colors.white24),
+        ),
+        child: const Center(
+          child: Icon(Icons.block, size: 10, color: Colors.white38),
+        ),
+      );
+    }
+    return _stackBands(hand.p);
+  }
+
+  Widget _userBands(List<double> q, bool unavailable) {
+    if (unavailable) return _bands('');
+    return _stackBands(q);
+  }
+
+  Widget _stackBands(List<double> p) {
+    return Container(
+      margin: const EdgeInsets.all(1),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(color: kMatrixSurface),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          for (int k = 0; k < p.length; k++)
+            if (p[k] > 0)
+              Expanded(
+                flex: math.max(1, (p[k] * 1000).round()),
+                child: ColoredBox(
+                  color: actionColor(widget.spot.actions[k].$1),
+                ),
+              ),
+        ],
+      ),
+    );
+  }
+
+  Widget _diffCell(String name, double cell) {
+    final Strategy? a = widget.spot.hands[name];
+    final Strategy? b = widget.otherSpot!.hands[name];
+    final double pa = (a != null && a.reachable) ? a.p[_paintAction] : 0;
+    final double pb = (b != null && b.reachable) ? b.p[_paintAction] : 0;
+    final double delta = pa - pb;
+    final Color color = delta > 0
+        ? kMatrixRaise.withValues(
+            alpha: (0.25 + 0.75 * delta.abs()).clamp(0, 1),
+          )
+        : delta < 0
+        ? kMatrixAllIn.withValues(
+            alpha: (0.25 + 0.75 * delta.abs()).clamp(0, 1),
+          )
+        : kMatrixSurface;
+    return GestureDetector(
+      key: ValueKey('cell_$name'),
+      onTap: () => _showHandDetails(name),
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: Container(
+              margin: const EdgeInsets.all(1),
+              decoration: BoxDecoration(
+                color: color,
+                borderRadius: BorderRadius.circular(4),
+                border: Border.all(color: kMatrixSurface),
+              ),
+            ),
+          ),
+          Center(
+            child: FittedBox(
+              child: Text(
+                delta == 0
+                    ? name
+                    : '$name\n${delta > 0 ? '+' : ''}${(delta * 100).round()}pp',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: (cell * 0.28).clamp(5.0, 9.0),
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
+                  height: 1.1,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _legend() {
+    Widget swatch(Color color, String label) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 12,
+          height: 12,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(2),
+          ),
+        ),
+        const SizedBox(width: 4),
+        Text(label, style: Theme.of(context).textTheme.labelSmall),
+      ],
+    );
+    return Wrap(
+      spacing: 12,
+      runSpacing: 4,
+      children: [
+        for (final (String, int?) action in widget.spot.actions)
+          swatch(actionColor(action.$1), actionLabel(action)),
+        if (_view == _View.diff) ...[
+          swatch(kMatrixRaise, '${widget.pack.id} higher'),
+          swatch(kMatrixAllIn, '${widget.pack.id} lower'),
+        ],
+      ],
+    );
+  }
+
+  // ---- List view (accessible editor) -------------------------------------------
+
+  Widget _list() {
+    return ListView.builder(
+      itemCount: handNames.length,
+      itemBuilder: (context, index) {
+        final String name = handNames[index];
+        final Strategy? hand = widget.spot.hands[name];
+        final double user = _editing ? _vector(name)[_paintAction] : 0;
+        return ListTile(
+          key: ValueKey('row_$name'),
+          dense: true,
+          title: Text(name),
+          subtitle: Text(
+            '${comboCount(name)} combos'
+            '${hand == null ? ' • unavailable' : ''}'
+            '${hand != null && !hand.reachable ? ' • unreachable' : ''}',
+          ),
+          onTap: _editing
+              ? (hand != null && hand.reachable ? () => _editSplit(name) : null)
+              : () => _showHandDetails(name),
+          trailing: _editing
+              ? TextButton(
+                  key: ValueKey('cycle_$name'),
+                  onPressed: hand != null && hand.reachable
+                      ? () => _cycle(name)
+                      : null,
+                  child: Text('${(user * 100).round()}%'),
+                )
+              : Text(
+                  hand == null || !hand.reachable
+                      ? '—'
+                      : percentage(hand.p[_paintAction]),
+                ),
+        );
+      },
+    );
+  }
+
+  // ---- Results (locked after submit or previous) --------------------------------
+
+  Widget _resultView() {
+    final GridResult result = _result!;
+    final ActionBreakdown breakdown = result.byAction[_reportAction];
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      children: [
+        Text(
+          'Score ${result.score.toStringAsFixed(1)} • boundary '
+          '${result.boundaryScore?.toStringAsFixed(1) ?? 'n/a'} • '
+          'coverage ${result.scoredClasses}/${result.totalClasses}'
+          '${result.weightedByReach ? '' : ' • combo-weighted fallback (reach unavailable)'}',
+          key: const ValueKey('scoreLine'),
+          style: Theme.of(context).textTheme.bodyMedium,
+        ),
+        const SizedBox(height: 8),
+        if (widget.spot.actions.length > 1) ...[
+          DropdownButtonFormField<int>(
+            key: const ValueKey('reportAction'),
+            decoration: const InputDecoration(labelText: 'Report action'),
+            initialValue: _reportAction,
+            items: [
+              for (int k = 0; k < widget.spot.actions.length; k++)
+                DropdownMenuItem<int>(
+                  value: k,
+                  child: Text(
+                    choiceLabel(widget.spot, k, widget.pack.stackMbb),
+                  ),
+                ),
+            ],
+            onChanged: (int? v) => setState(() => _reportAction = v ?? 0),
+          ),
+          const SizedBox(height: 8),
+        ],
+        Text(
+          '${breakdown.actionId}: extra ${breakdown.extraCombos.toStringAsFixed(1)} '
+          '• missed ${breakdown.missedCombos.toStringAsFixed(1)} combos',
+          key: const ValueKey('breakdownLine'),
+          style: Theme.of(context).textTheme.bodyMedium,
+        ),
+        for (final String family in kReportFamilies)
+          Text(
+            '$family: extra ${breakdown.byFamily[family]!.$1.toStringAsFixed(1)}, '
+            'missed ${breakdown.byFamily[family]!.$2.toStringAsFixed(1)}',
+            key: ValueKey('familyRow_$family'),
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        const SizedBox(height: 8),
+        if (result.cells.isEmpty)
+          const Text('Grid matched the reference exactly.')
+        else ...[
+          Text(
+            'Individual cells',
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+          for (final CellDifference c in result.cells)
+            Text(
+              '${c.hand}: ${choiceLabel(widget.spot, c.actionIndex, widget.pack.stackMbb)} '
+              '${percentage(c.user)} vs ${percentage(c.reference)}',
+              key: ValueKey('cellDiff_${c.hand}'),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+        ],
+        const SizedBox(height: 8),
+        if (widget.onPractise != null && result.differences.isNotEmpty)
+          OutlinedButton.icon(
+            key: const ValueKey('practiseButton'),
+            onPressed: () => widget.onPractise!(result.differences),
+            icon: const Icon(Icons.refresh),
+            label: const Text('Practise these hands'),
+          ),
+      ],
+    );
+  }
+
+  // ---- Build ------------------------------------------------------------------
+
+  @override
+  Widget build(BuildContext context) {
+    final String title =
+        '${widget.spot.actor} • ${widget.spot.state.scenario} • ${widget.pack.id}';
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(title, style: Theme.of(context).textTheme.titleMedium),
+        actions: [
+          IconButton(
+            key: const ValueKey('zoomToggle'),
+            tooltip: 'Toggle zoom',
+            onPressed: () => setState(() => _zoomEnabled = !_zoomEnabled),
+            icon: Icon(_zoomEnabled ? Icons.zoom_in : Icons.zoom_out),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 900),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (_view == _View.diff && widget.otherPack != null)
+                        Text(
+                          'A: ${widget.pack.id}@${widget.pack.revision} ${widget.spot.id}\n'
+                          'B: ${widget.otherPack!.id}@${widget.otherPack!.revision} ${widget.otherSpot!.id}',
+                          key: const ValueKey('diffLabels'),
+                          style: Theme.of(context).textTheme.labelMedium,
+                        ),
+                      if (!_locked) ...[
+                        SegmentedButton<_View>(
+                          segments: [
+                            const ButtonSegment(
+                              value: _View.grid,
+                              label: Text('Grid'),
+                            ),
+                            const ButtonSegment(
+                              value: _View.list,
+                              label: Text('List'),
+                            ),
+                            if (widget.otherSpot != null && !_editing)
+                              const ButtonSegment(
+                                value: _View.diff,
+                                label: Text('Diff'),
+                              ),
+                          ],
+                          selected: {_view},
+                          showSelectedIcon: false,
+                          onSelectionChanged: (s) =>
+                              setState(() => _view = s.first),
+                        ),
+                        const SizedBox(height: 8),
+                        if (_editing)
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              SegmentedButton<double>(
+                                segments: [
+                                  for (final double v in kBrushValues)
+                                    ButtonSegment(
+                                      value: v,
+                                      label: Text('${(v * 100).round()}'),
+                                    ),
+                                ],
+                                selected: {_brush},
+                                showSelectedIcon: false,
+                                onSelectionChanged: (s) =>
+                                    setState(() => _brush = s.first),
+                              ),
+                              PopupMenuButton<int>(
+                                key: const ValueKey('paintAction'),
+                                tooltip: 'Painted action',
+                                onSelected: (int v) =>
+                                    setState(() => _paintAction = v),
+                                itemBuilder: (BuildContext context) => [
+                                  for (
+                                    int k = 0;
+                                    k < widget.spot.actions.length;
+                                    k++
+                                  )
+                                    PopupMenuItem<int>(
+                                      value: k,
+                                      child: Text(
+                                        choiceLabel(
+                                          widget.spot,
+                                          k,
+                                          widget.pack.stackMbb,
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                                child: Chip(
+                                  label: Text(
+                                    actionLabel(
+                                      widget.spot.actions[_paintAction],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              if (widget.spot.actions.length > 1)
+                                PopupMenuButton<int>(
+                                  key: const ValueKey('baselineAction'),
+                                  tooltip: 'Baseline action',
+                                  onSelected: (int v) =>
+                                      setState(() => _baselineAction = v),
+                                  itemBuilder: (BuildContext context) => [
+                                    for (
+                                      int k = 0;
+                                      k < widget.spot.actions.length;
+                                      k++
+                                    )
+                                      PopupMenuItem<int>(
+                                        value: k,
+                                        child: Text(
+                                          'Start: ${choiceLabel(widget.spot, k, widget.pack.stackMbb)}',
+                                        ),
+                                      ),
+                                  ],
+                                  child: Chip(
+                                    label: Text(
+                                      'Start: ${actionLabel(widget.spot.actions[_baselineAction])}',
+                                    ),
+                                  ),
+                                ),
+                              IconButton(
+                                key: const ValueKey('undoButton'),
+                                tooltip: 'Undo',
+                                onPressed: _undoStack.isEmpty ? null : _undo,
+                                icon: const Icon(Icons.undo),
+                              ),
+                              IconButton(
+                                key: const ValueKey('clearButton'),
+                                tooltip: 'Clear',
+                                onPressed: _clear,
+                                icon: const Icon(Icons.layers_clear),
+                              ),
+                            ],
+                          ),
+                        const SizedBox(height: 4),
+                        if (_view == _View.grid) _legend(),
+                        if (_editing && _view == _View.list)
+                          Text(
+                            'Tap a percentage to cycle the painted action; '
+                            'tap the row for an exact split.',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                      ],
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: _locked
+                      ? _resultView()
+                      : _view == _View.grid
+                      ? LayoutBuilder(builder: (context, c) => _grid(c))
+                      : Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          child: _list(),
+                        ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (_saveError != null)
+                        Text(
+                          _saveError!,
+                          key: const ValueKey('saveError'),
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: kMatrixAllIn),
+                        ),
+                      Row(
+                        children: [
+                          const Spacer(),
+                          if (_locked && widget.previous == null)
+                            OutlinedButton(
+                              key: const ValueKey('retryButton'),
+                              onPressed: _retry,
+                              child: const Text('Retry'),
+                            ),
+                          if (_editing)
+                            FilledButton(
+                              key: const ValueKey('submitButton'),
+                              onPressed: _saving ? null : _submit,
+                              child: Text(_saving ? 'Saving…' : 'Submit'),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

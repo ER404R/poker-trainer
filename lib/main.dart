@@ -4,7 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'demo/controller.dart';
 import 'demo/model.dart';
 import 'home.dart';
+import 'packs/pack.dart';
+import 'packs/providers.dart';
 import 'ranges/ranges.dart';
+import 'study/player.dart';
+import 'study/providers.dart';
+import 'study/types.dart';
+import 'study/workspace.dart';
 import 'training/training.dart';
 
 void main() {
@@ -66,6 +72,7 @@ class _ShellState extends ConsumerState<_Shell> {
   _Tab tab = _Tab.home;
   bool busy = false;
   Ranges? rangeEditor;
+  (Pack, Run)? playing;
 
   void select(int index) => setState(() {
     tab = _Tab.values[index];
@@ -118,6 +125,18 @@ class _ShellState extends ConsumerState<_Shell> {
   }
 
   Widget page(List<Session> sessions) {
+    final profiles = ref.watch(profilesProvider).asData?.value;
+    final profile = profiles?.where((p) => p.active).firstOrNull;
+    if (profile != null && tab != _Tab.more) {
+      return Workspace(
+        key: ValueKey(profile.key),
+        profile: profile,
+        profiles: profiles!,
+        tab: tab.name,
+        select: (name) => select(_Tab.values.byName(name).index),
+        play: (pack, run) => setState(() => playing = (pack, run)),
+      );
+    }
     final active = sessions.where((s) => !s.finished).firstOrNull;
     void inspect(Hand hand) => openRange(hand: hand);
     return switch (tab) {
@@ -150,6 +169,39 @@ class _ShellState extends ConsumerState<_Shell> {
 
   @override
   Widget build(BuildContext context) {
+    final gate = ref.watch(assessmentProvider);
+    if (!gate.hasValue) {
+      return Scaffold(
+        body: Center(
+          child: gate.hasError
+              ? FilledButton(
+                  onPressed: () => ref.invalidate(assessmentProvider),
+                  child: const Text('Could not restore session. Retry'),
+                )
+              : const CircularProgressIndicator(),
+        ),
+      );
+    }
+    final current = playing ?? gate.asData?.value;
+    if (current != null) {
+      return StudyPlayer(
+        key: ValueKey(current.$2.id),
+        pack: current.$1,
+        run: current.$2,
+        store: ref.watch(storeProvider),
+        onClose: () {
+          ref.invalidate(runsProvider(current.$1.key));
+          ref.invalidate(assessmentProvider);
+          setState(() {
+            playing = null;
+            tab = _Tab.home;
+          });
+        },
+      );
+    }
+    final builtIn =
+        !(ref.watch(profilesProvider).asData?.value.any((p) => p.active) ??
+            false);
     final wide = MediaQuery.sizeOf(context).width >= 700;
     final history = ref.watch(sessionsProvider);
     return Scaffold(
@@ -176,7 +228,7 @@ class _ShellState extends ConsumerState<_Shell> {
                   constraints: const BoxConstraints(maxWidth: 900),
                   child: IndexedStack(
                     sizing: StackFit.expand,
-                    index: tab == _Tab.ranges ? 1 : 0,
+                    index: builtIn && tab == _Tab.ranges ? 1 : 0,
                     children: [
                       history.when(
                         data: page,
@@ -189,7 +241,7 @@ class _ShellState extends ConsumerState<_Shell> {
                           ),
                         ),
                       ),
-                      rangeEditor ?? const SizedBox.shrink(),
+                      if (builtIn) rangeEditor ?? const SizedBox.shrink(),
                     ],
                   ),
                 ),

@@ -117,10 +117,11 @@ String syntheticPack({int depth = 100}) {
   return jsonEncode({
     'schemaVersion': 1,
     'packId': 'synthetic-6-$depth',
-    'revision': 1,
+    'revision': 2,
     'status': 'demo',
     'source': {
       'name': 'synthetic',
+      'family': 'synthetic-v1',
       'solverVersion': null,
       'precisionBb': null,
       'redistributable': true,

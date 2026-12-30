@@ -24,6 +24,27 @@ account, backend, analytics or remote content. Sessions are local to the device.
    Check missed and extra raise combinations separately and inspect the
    hand-by-hand differences. **Retry** resets the drawing.
 
+## Profile training
+
+On the built-in Home screen tap **Try all exercises · demo** to install
+two synthetic, restricted trees without a file transfer. Switch profiles in
+**More → Solution manager**. Use **Train** to filter by seat, scenario and
+specific decision. The timer defaults to off. The test prompt list is frozen:
+even after restart the app returns to the assessment before exposing solutions.
+In a drill use number keys for actions and Enter to advance. **Review** shows
+individual answers, status counts, EV coverage, notes, bookmarks and retries.
+**Ranges** opens the multi-action matrix, comparison and drawing history.
+
+The generator covers all six action types, including SB completion, BB
+option, multi-size raises, squeezes, cold 4-bets and shoves. A missing
+reach weight means uniform practice within that spot. Boundary drills use
+mixed hands and adjacent changes in dominant action. Frequency estimates
+score a full vector, while RNG execution uses 100 largest-remainder tickets.
+An unsupported near tie is not an error. EV contradictions are flagged,
+not graded. An unverified import can be inspected but cannot start training.
+Drift schema v3 adds immutable session prompts, atomic attempts, saved
+filters and complete drawings, keyed to one installed revision.
+
 ## Import a profile
 
 1. Use [the partial sample](fixtures/partial.json) or run `dart run tool/fixture.dart`
