@@ -1,0 +1,216 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'demo/controller.dart';
+import 'demo/model.dart';
+import 'home.dart';
+import 'ranges/ranges.dart';
+import 'training/training.dart';
+
+void main() {
+  runApp(const ProviderScope(child: PokerTrainer()));
+}
+
+class PokerTrainer extends StatelessWidget {
+  const PokerTrainer({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    const mint = Color(0xff63e6be);
+    return MaterialApp(
+      title: 'Poker Trainer',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        useMaterial3: true,
+        colorScheme: ColorScheme.fromSeed(
+          brightness: Brightness.dark,
+          seedColor: mint,
+          primary: mint,
+          surface: const Color(0xff101820),
+          surfaceContainer: const Color(0xff192630),
+        ),
+        filledButtonTheme: FilledButtonThemeData(
+          style: FilledButton.styleFrom(
+            minimumSize: const Size(64, 50),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+          ),
+        ),
+      ),
+      home: const _Shell(),
+    );
+  }
+}
+
+enum _Tab {
+  home('Home', Icons.home_outlined),
+  train('Train', Icons.style_outlined),
+  ranges('Ranges', Icons.grid_on_rounded),
+  review('Review', Icons.history_rounded),
+  more('More', Icons.more_horiz);
+
+  const _Tab(this.label, this.icon);
+  final String label;
+  final IconData icon;
+}
+
+class _Shell extends ConsumerStatefulWidget {
+  const _Shell();
+
+  @override
+  ConsumerState<_Shell> createState() => _ShellState();
+}
+
+class _ShellState extends ConsumerState<_Shell> {
+  _Tab tab = _Tab.home;
+  bool busy = false;
+  Ranges? rangeEditor;
+
+  void select(int index) => setState(() {
+    tab = _Tab.values[index];
+    // Build the editor only on first visit, then keep the drawing across tabs.
+    if (tab == _Tab.ranges) rangeEditor ??= const Ranges();
+  });
+
+  Future<void> save(
+    Future<void> Function(Sessions) action, {
+    _Tab? then,
+  }) async {
+    if (busy) return;
+    setState(() => busy = true);
+    try {
+      await action(ref.read(sessionsProvider.notifier));
+      if (mounted && then != null) select(then.index);
+    } catch (error, stack) {
+      debugPrint('$error\n$stack');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Could not save. Check the current hand and try again.',
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  void openRange({Hand? hand, bool reconstruct = false}) {
+    Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => Scaffold(
+          appBar: AppBar(title: const Text('Demo range')),
+          body: SafeArea(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 900),
+                child: Ranges(initialHand: hand, reconstruct: reconstruct),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget page(List<Session> sessions) {
+    final active = sessions.where((s) => !s.finished).firstOrNull;
+    void inspect(Hand hand) => openRange(hand: hand);
+    return switch (tab) {
+      _Tab.train when active != null => Drill(
+        session: active,
+        busy: busy,
+        inspect: inspect,
+        onAnswer: (raised) => save((s) => s.answer(active, raised)),
+        onNext: () => save(
+          (s) => s.next(active),
+          then: active.index + 1 == active.prompts.length ? _Tab.review : null,
+        ),
+      ),
+      _Tab.review => Review(sessions: sessions, inspect: inspect),
+      _Tab.more => const ProfileDetails(),
+      _Tab.ranges => const SizedBox.shrink(), // Kept mounted below.
+      _ => Home(
+        key: ValueKey(tab),
+        training: tab == _Tab.train,
+        active: active,
+        busy: busy,
+        onStart: () => active != null
+            ? select(_Tab.train.index)
+            : save((s) => s.start(), then: _Tab.train),
+        onReconstruct: () => openRange(reconstruct: true),
+        onProfile: () => select(_Tab.more.index),
+      ),
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final wide = MediaQuery.sizeOf(context).width >= 700;
+    final history = ref.watch(sessionsProvider);
+    return Scaffold(
+      body: SafeArea(
+        child: Row(
+          children: [
+            if (wide)
+              NavigationRail(
+                selectedIndex: tab.index,
+                labelType: NavigationRailLabelType.all,
+                scrollable: true,
+                onDestinationSelected: busy ? null : select,
+                destinations: [
+                  for (final entry in _Tab.values)
+                    NavigationRailDestination(
+                      icon: Icon(entry.icon),
+                      label: Text(entry.label),
+                    ),
+                ],
+              ),
+            Expanded(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 900),
+                  child: IndexedStack(
+                    sizing: StackFit.expand,
+                    index: tab == _Tab.ranges ? 1 : 0,
+                    children: [
+                      history.when(
+                        data: page,
+                        loading: () =>
+                            const Center(child: CircularProgressIndicator()),
+                        error: (_, _) => Center(
+                          child: FilledButton(
+                            onPressed: () => ref.invalidate(sessionsProvider),
+                            child: const Text('Could not load sessions. Retry'),
+                          ),
+                        ),
+                      ),
+                      rangeEditor ?? const SizedBox.shrink(),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+      bottomNavigationBar: wide
+          ? null
+          : NavigationBar(
+              selectedIndex: tab.index,
+              onDestinationSelected: busy ? null : select,
+              destinations: [
+                for (final entry in _Tab.values)
+                  NavigationDestination(
+                    icon: Icon(entry.icon),
+                    label: entry.label,
+                  ),
+              ],
+            ),
+    );
+  }
+}
