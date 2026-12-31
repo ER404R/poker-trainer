@@ -16,14 +16,56 @@ import 'package:poker_trainer/study/types.dart';
 Pack demoPack() => validatePack(syntheticPack());
 
 /// Non-demo variant of the fixture: the streak chip is hidden for demo
-/// packs, so the chip contract is asserted on this one. Verification is
-/// irrelevant to the Question widget.
+/// packs, so the chip contract is asserted on this one. The pack status is
+/// irrelevant to the Question widget — the app ignores it entirely.
 Pack studyPack() {
   final Map<String, dynamic> raw =
       jsonDecode(syntheticPack()) as Map<String, dynamic>;
   raw['status'] = 'unverified';
   return validatePack(jsonEncode(raw));
 }
+
+/// A minimal pack for near-tie and mix-shape cases: AA is a true 50/50 tie,
+/// KK folds against a 0.005 BB gap (near tie), QQ is a 99/1 mix.
+Pack tinyPack() => validatePack('''
+{
+  "schemaVersion": 1,
+  "packId": "tiny-6-100",
+  "revision": 1,
+  "status": "demo",
+  "source": {
+    "name": "synthetic",
+    "attribution": "test",
+    "exportDate": "2026-01-01",
+    "solverBuild": "test",
+    "postflopModel": "test",
+    "evConvention": "test",
+    "qualityNotes": "test",
+    "permittedUse": "test",
+    "redistributable": true
+  },
+  "seats": ["UTG", "HJ", "CO", "BTN", "SB", "BB"],
+  "stackMbb": 100000,
+  "blindsMbb": [500, 1000],
+  "anteMbb": 0,
+  "openToMbb": 3000,
+  "rake": {"percent": 0, "capMbb": 0, "rule": "none", "dropMbb": 0},
+  "tree": "Test tree",
+  "nodes": [
+    {
+      "id": "co-rfi",
+      "actor": "CO",
+      "history": [["UTG", "fold", 0], ["HJ", "fold", 0]],
+      "actions": [{"id": "fold"}, {"id": "raise", "toMbb": 3000}],
+      "hands": {
+        "AA": {"p": [0.5, 0.5], "evBb": [0, 0], "reach": 1},
+        "KK": {"p": [0, 1], "evBb": [0, 0.005], "reach": 1},
+        "QQ": {"p": [0.99, 0.01], "evBb": [0, 0], "reach": 1}
+      }
+    }
+  ]
+}
+''');
 
 Prompt prompt(
   String hand, {
@@ -63,7 +105,7 @@ void main() {
     bool busy = false,
     Attempt? answer,
     int streak = 0,
-    int best = 0,
+    bool unscored = false,
     Pack? pack,
   }) => Question(
     pack: pack ?? demoPack(),
@@ -74,7 +116,7 @@ void main() {
     busy: busy,
     answer: answer,
     streak: streak,
-    best: best,
+    unscored: unscored,
     submit: submitted.add,
     onNext: () => nextCount++,
     onMatrix: () => matrixCount++,
@@ -102,24 +144,42 @@ void main() {
   ) async {
     await pump(tester, question(prompt: prompt('K7s')));
 
-    // Progress, profile and the compact spot table (spec §4).
+    // Progress and the friendly spot label replace the old profile meta
+    // (brief §5).
     expect(find.text('Question 1 / 10'), findsOneWidget);
     expect(find.text('Demo'), findsOneWidget);
-    expect(find.textContaining('6-max · 100 BB'), findsOneWidget);
-    for (final String seat in <String>['UTG', 'HJ', 'CO', 'BTN', 'SB', 'BB']) {
-      expect(find.text(seat), findsOneWidget);
-    }
-    expect(find.text('You'), findsOneWidget);
-    expect(find.text('Dealer'), findsOneWidget);
-    expect(find.text('Fold'), findsWidgets); // UTG and HJ folded.
-    expect(find.text('Pot 1.5 BB'), findsOneWidget);
-    expect(find.textContaining('To call 1 BB'), findsOneWidget);
+    expect(find.text('CO · Open first in'), findsOneWidget);
+
+    // One compact history row: every seat exactly once, sizes included,
+    // no 'fold' vs 'folded' duplicates. Tap opens the full table sheet.
+    expect(find.byKey(const ValueKey<String>('seat-strip')), findsOneWidget);
     expect(find.text('UTG fold'), findsOneWidget);
     expect(find.text('HJ fold'), findsOneWidget);
-    expect(find.text('CO — you'), findsOneWidget);
-    expect(find.text('K♠'), findsOneWidget);
-    expect(find.text('7♠'), findsOneWidget);
-    expect(find.text('K7s'), findsWidgets); // hero label and hand name.
+    expect(find.text('CO you'), findsOneWidget);
+    expect(find.text('BTN 100'), findsOneWidget);
+    expect(find.text('SB 99.5'), findsOneWidget);
+    expect(find.text('BB 99'), findsOneWidget);
+    expect(find.text('UTG folded'), findsNothing);
+    expect(find.text('CO — you'), findsNothing);
+    // The full table is not always on: it opens as a sheet.
+    expect(find.text('Dealer'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey<String>('seat-strip')));
+    await tester.pumpAndSettle();
+    expect(find.text('Dealer'), findsOneWidget);
+    expect(find.text('Stack BB'), findsOneWidget);
+    // Dismiss the sheet by tapping outside it.
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Pot 1.5 BB'), findsOneWidget);
+    expect(find.textContaining('To call 1 BB'), findsOneWidget);
+    // The position lives in the centered spot label only.
+    expect(find.text('Position · CO'), findsNothing);
+    // Crisp cards render rank and suit as separate glyphs.
+    expect(find.text('K'), findsOneWidget);
+    expect(find.text('7'), findsOneWidget);
+    expect(find.text('♠'), findsNWidgets(2));
+    expect(find.text('K7s'), findsWidgets); // hero hand class.
 
     // Labelled, neutral action buttons, zero-based keys.
     expect(find.byKey(const ValueKey<String>('action-0')), findsOneWidget);
@@ -142,7 +202,7 @@ void main() {
     expect(submitted, hasLength(1));
   });
 
-  testWidgets('feedback shows facts, comparison and anchored Next', (
+  testWidgets('feedback shows the headline, capped facts and anchored Next', (
     tester,
   ) async {
     await pump(
@@ -150,38 +210,57 @@ void main() {
       question(prompt: prompt('K7s'), answer: const Attempt(choice: 1)),
     );
 
-    expect(find.text('You raised to 3 BB.'), findsOneWidget);
-    expect(
-      find.text('Reference: Fold 70% · Raise to 3 BB 30%.'),
-      findsOneWidget,
-    );
-    // The verdict banner carries one unambiguous wording; the fine-grained
-    // fact chip stays as its child.
+    // The anchored chip says what was chosen once; the card does not repeat it.
+    expect(find.text('You raised to 3 BB.'), findsNothing);
+    expect(find.text('You chose Raise to 3 BB'), findsOneWidget);
+    // Brief §4: one plain verdict word, and proportional bars instead of a
+    // duplicate reference line.
     expect(
       find.byKey(const ValueKey<String>('verdict-banner')),
       findsOneWidget,
     );
-    expect(find.text('Correct'), findsOneWidget);
-    expect(find.byKey(const ValueKey<String>('verdict-fact')), findsOneWidget);
-    expect(find.text('In range'), findsOneWidget);
-    expect(
-      find.textContaining('Estimate the full split next.'),
-      findsOneWidget,
-    );
+    expect(find.text('Mix'), findsOneWidget);
+    expect(find.text('Fold'), findsOneWidget); // bar label.
+    expect(find.text('70%'), findsOneWidget);
+    expect(find.text('Raise to 3 BB'), findsOneWidget); // bar label.
+    expect(find.text('30%'), findsOneWidget);
+    expect(find.text('You'), findsOneWidget); // chosen action marker.
+    expect(find.text('Most played'), findsOneWidget); // unique dominant marker.
+    expect(find.text('In range'), findsNothing);
+    expect(find.text('Near tie'), findsNothing);
+    expect(find.text('Error'), findsNothing);
+    expect(find.text('Reference: Fold 70% · Raise to 3 BB 30%.'), findsNothing);
+    expect(find.text('Raise to 3 BB is in the chart at 30%.'), findsNothing);
+    expect(find.textContaining('Estimate the full split next.'), findsNothing);
+    // Every secondary fact sits behind the single 'Details' tile.
+    expect(find.text('EV loss 0.00 BB.'), findsNothing);
+    expect(find.textContaining('Nearest contrast:'), findsNothing);
+    final details = find.byKey(const ValueKey<String>('details'));
+    expect(details, findsOneWidget);
+    await tester.ensureVisible(details);
+    await tester.pumpAndSettle();
+    await tester.tap(details);
+    await tester.pumpAndSettle();
     expect(find.text('EV loss 0.00 BB.'), findsOneWidget);
     expect(find.textContaining('Nearest contrast:'), findsOneWidget);
 
-    // Post-answer actions: matrix, practise and the mixed-split offer.
+    // The chart entry stays easy and outside the tile; practise, estimate
+    // and the suited/offsuit counterpart fold into Details.
     final matrix = find.byKey(const ValueKey<String>('matrix'));
+    expect(find.text('See chart'), findsOneWidget);
+    await tester.ensureVisible(matrix);
+    await tester.pumpAndSettle();
+    await tester.tap(matrix);
+    expect(matrixCount, 1);
+
     final practise = find.byKey(const ValueKey<String>('practise'));
     final frequency = find.byKey(const ValueKey<String>('frequency'));
-    for (final Finder target in <Finder>[matrix, practise, frequency]) {
+    for (final Finder target in <Finder>[practise, frequency]) {
       await tester.ensureVisible(target);
       await tester.pumpAndSettle();
       await tester.tap(target);
     }
     await tester.pumpAndSettle();
-    expect(matrixCount, 1);
     expect(practiseCount, 1);
     expect(frequencyCount, 1);
 
@@ -195,7 +274,6 @@ void main() {
     expect(find.textContaining('Counterpart K7o:'), findsOneWidget);
 
     // Next stays anchored in the bottom bar (one thumb, spec §6A.B).
-    expect(find.text('You chose Raise to 3 BB'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey<String>('advance')));
     await tester.pumpAndSettle();
     expect(nextCount, 1);
@@ -210,8 +288,13 @@ void main() {
         prompt: prompt('K7s', mode: Mode.learn),
         assessment: true,
         answer: const Attempt(choice: 1),
+        pack: studyPack(),
       ),
     );
+    // The live streak never shows during an assessment: a reset after a
+    // wrong answer would leak the verdict.
+    expect(find.byKey(const ValueKey<String>('streak-chip')), findsNothing);
+    expect(find.textContaining('Streak '), findsNothing);
     expect(find.text('Answer recorded.'), findsNothing);
     expect(find.textContaining('You chose Raise to 3 BB.'), findsOneWidget);
     expect(
@@ -292,7 +375,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(submitted.single.split, <double>[1, 0]);
 
-    // After answering: the graded estimate, not the action buttons.
+    // After answering: the graded estimate is scored in the banner, not left
+    // as 'Not graded', and the reveal facts sit behind the tile.
     await pump(
       tester,
       question(
@@ -300,9 +384,19 @@ void main() {
         answer: const Attempt(split: <double>[1, 0]),
       ),
     );
-    expect(find.text('You submitted a split estimate.'), findsOneWidget);
+    expect(find.text('Score 70 / 100'), findsOneWidget);
+    expect(find.text('Not graded'), findsNothing);
+    expect(find.text('You submitted a split estimate.'), findsNothing);
     expect(
-      find.text('Your estimate: Fold 100% · Raise to 3 BB 0%.'),
+      find.text('Your estimate: Fold 100% · Raise to 3 BB 0%. Best: Fold.'),
+      findsNothing,
+    );
+    await tester.ensureVisible(find.byKey(const ValueKey<String>('details')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('details')));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Your estimate: Fold 100% · Raise to 3 BB 0%. Best: Fold.'),
       findsOneWidget,
     );
     expect(find.text('Frequency score 70 / 100.'), findsOneWidget);
@@ -329,18 +423,38 @@ void main() {
       ),
     );
     expect(find.text('Ticket 12 maps to Fold.'), findsOneWidget);
+    expect(find.text('Valid action · '), findsOneWidget);
+    expect(find.byIcon(Icons.cancel), findsNothing);
+    expect(
+      find.text('Reference mapping: Fold 00–69 · Raise to 3 BB 70–99.'),
+      findsNothing,
+    );
+    // RNG keeps the ticket vocabulary as its tappable tag (brief §4) while
+    // the banner word stays the chart verdict: execution and validity are
+    // separate facts, never merged.
+    expect(find.byKey(const ValueKey<String>('verdict-fact')), findsOneWidget);
+    expect(find.text('Ticket miss'), findsOneWidget);
+    expect(find.text('Mix'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const ValueKey<String>('details')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('details')));
+    await tester.pumpAndSettle();
+    expect(find.text('Ticket 12 maps to Fold.'), findsOneWidget);
     expect(
       find.text('Reference mapping: Fold 00–69 · Raise to 3 BB 70–99.'),
       findsOneWidget,
     );
-    // The banner reports the execution miss unambiguously; the fact chip
-    // keeps the RNG wording.
     expect(
       find.byKey(const ValueKey<String>('verdict-banner')),
       findsOneWidget,
     );
-    expect(find.text('Wrong'), findsOneWidget);
-    expect(find.text('Ticket miss'), findsOneWidget);
+    await tester.ensureVisible(
+      find.byKey(const ValueKey<String>('verdict-fact')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('verdict-fact')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('help-title')), findsOneWidget);
   });
 
   testWidgets('unlimited sessions, busy guard and skipped status', (
@@ -403,6 +517,95 @@ void main() {
     expect(submitted.single.choice, 1);
   });
 
+  testWidgets('feedback at 360×800 with 1.4 scale stays tappable', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      question(prompt: prompt('K7s'), answer: const Attempt(choice: 1)),
+      scale: 1.4,
+    );
+    expect(find.text('Mix'), findsOneWidget);
+    final advance = find.byKey(const ValueKey<String>('advance'));
+    await tester.ensureVisible(advance);
+    await tester.pumpAndSettle();
+    await tester.tap(advance);
+    await tester.pumpAndSettle();
+    expect(nextCount, 1);
+  });
+
+  testWidgets('a near tie reads positive with its tag', (tester) async {
+    await pump(tester, question(pack: tinyPack(), prompt: prompt('KK')));
+    await tester.tap(find.byKey(const ValueKey<String>('action-0')));
+    await tester.pumpAndSettle();
+    await pump(
+      tester,
+      question(
+        pack: tinyPack(),
+        prompt: prompt('KK'),
+        answer: const Attempt(choice: 0),
+      ),
+    );
+    expect(find.text('Correct'), findsOneWidget);
+    expect(find.text('Also acceptable (within 0.01 BB)'), findsOneWidget);
+    expect(find.text('Wrong'), findsNothing);
+  });
+
+  testWidgets('a 50/50 chart implies no single best action', (tester) async {
+    await pump(tester, question(pack: tinyPack(), prompt: prompt('AA')));
+    await tester.tap(find.byKey(const ValueKey<String>('action-0')));
+    await tester.pumpAndSettle();
+    await pump(
+      tester,
+      question(
+        pack: tinyPack(),
+        prompt: prompt('AA'),
+        answer: const Attempt(choice: 0),
+      ),
+    );
+    expect(find.text('Mix'), findsOneWidget);
+    expect(find.text('Fold'), findsOneWidget);
+    expect(find.text('Raise to 3 BB'), findsOneWidget);
+    expect(find.text('50%'), findsNWidgets(2));
+    expect(find.text('You'), findsOneWidget);
+    // Tied shares carry no chart marker.
+    expect(find.text('Most played'), findsNothing);
+  });
+
+  testWidgets('a 99/1 chart keeps both shares readable', (tester) async {
+    await pump(tester, question(pack: tinyPack(), prompt: prompt('QQ')));
+    await tester.tap(find.byKey(const ValueKey<String>('action-1')));
+    await tester.pumpAndSettle();
+    await pump(
+      tester,
+      question(
+        pack: tinyPack(),
+        prompt: prompt('QQ'),
+        answer: const Attempt(choice: 1),
+      ),
+    );
+    expect(find.text('Mix'), findsOneWidget);
+    expect(find.text('Fold'), findsOneWidget);
+    expect(find.text('99%'), findsOneWidget);
+    expect(find.text('Raise to 3 BB'), findsOneWidget);
+    expect(find.text('1%'), findsOneWidget);
+    expect(
+      find.text('Most played'),
+      findsOneWidget,
+    ); // Fold is the unique main play.
+    await pump(
+      tester,
+      question(
+        pack: tinyPack(),
+        prompt: prompt('QQ'),
+        answer: const Attempt(choice: 0),
+      ),
+    );
+    expect(find.text('Correct · '), findsOneWidget);
+    expect(find.text('99%'), findsOneWidget);
+    expect(find.byIcon(Icons.cancel), findsNothing);
+  });
+
   testWidgets('AnswerCard reuses the feedback for history review', (
     tester,
   ) async {
@@ -422,14 +625,22 @@ void main() {
       find.byKey(const ValueKey<String>('verdict-banner')),
       findsOneWidget,
     );
-    expect(find.text('Correct'), findsOneWidget);
-    expect(find.text('In range'), findsOneWidget);
-    expect(
-      find.text('Reference: Fold 70% · Raise to 3 BB 30%.'),
-      findsOneWidget,
-    );
-    // The hand identity stays visible in review.
+    expect(find.text('Mix'), findsOneWidget);
+    expect(find.text('Fold'), findsOneWidget);
+    expect(find.text('70%'), findsOneWidget);
+    expect(find.text('Raise to 3 BB'), findsOneWidget);
+    expect(find.text('30%'), findsOneWidget);
+    expect(find.text('Reference: Fold 70% · Raise to 3 BB 30%.'), findsNothing);
+    // Review keeps every secondary fact, outcome sentence included, behind
+    // the single tile.
     expect(find.text('K7s · K♠ 7♠'), findsOneWidget);
+    expect(find.text('You raised to 3 BB.'), findsNothing);
+    expect(find.textContaining('Nearest contrast:'), findsNothing);
+    await tester.ensureVisible(find.byKey(const ValueKey<String>('details')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('details')));
+    await tester.pumpAndSettle();
+    expect(find.text('You raised to 3 BB.'), findsOneWidget);
     expect(find.textContaining('Nearest contrast:'), findsOneWidget);
 
     await pump(
@@ -448,33 +659,70 @@ void main() {
       find.text('Timed out — no answer recorded. Not recorded as a fold.'),
       findsOneWidget,
     );
-    // A skipped/timeout attempt has no grade: the banner says so explicitly.
+    // A skipped/timeout attempt has no verdict copy: the banner says so.
     expect(find.text('Not graded'), findsOneWidget);
-    expect(find.text('Unknown'), findsOneWidget);
   });
 
-  testWidgets('streak chip shows the in-memory streak and stored best', (
-    tester,
-  ) async {
+  testWidgets('streak chip shows the in-memory streak only', (tester) async {
     // The chip is neutral information, never a verdict: it shows the current
-    // streak and the personal best exactly as the player passes them. Demo
-    // packs hide the chip entirely (no Best-streak tile to explain it).
+    // streak only — the personal best lives in setup and the summary. Demo
+    // packs hide the chip entirely.
     await pump(tester, question(prompt: prompt('K7s'), pack: studyPack()));
     expect(find.byKey(const ValueKey<String>('streak-chip')), findsOneWidget);
-    expect(find.text('Streak 0 · local best 0'), findsOneWidget);
+    expect(find.text('Streak 0'), findsOneWidget);
+    expect(find.textContaining('local best'), findsNothing);
 
     await pump(
       tester,
-      question(prompt: prompt('K7s'), streak: 2, best: 7, pack: studyPack()),
+      question(prompt: prompt('K7s'), streak: 2, pack: studyPack()),
     );
-    expect(find.text('Streak 2 · local best 7'), findsOneWidget);
+    expect(find.text('Streak 2'), findsOneWidget);
     // No verdict wording leaks into the pre-answer header.
-    expect(find.text('Correct'), findsNothing);
-    expect(find.text('Wrong'), findsNothing);
+    expect(find.textContaining('Correct ·'), findsNothing);
+    expect(find.textContaining('Chart:'), findsNothing);
   });
 
   testWidgets('streak chip is hidden for demo packs', (tester) async {
     await pump(tester, question(prompt: prompt('K7s')));
     expect(find.byKey(const ValueKey<String>('streak-chip')), findsNothing);
+  });
+
+  testWidgets('practice runs add one muted not-scored line', (tester) async {
+    await pump(
+      tester,
+      question(
+        prompt: prompt('K7s'),
+        answer: const Attempt(choice: 1),
+        unscored: true,
+      ),
+    );
+    expect(find.byKey(const ValueKey<String>('unscored-note')), findsOneWidget);
+    expect(find.text('Practice — not scored'), findsOneWidget);
+
+    await pump(
+      tester,
+      question(prompt: prompt('K7s'), answer: const Attempt(choice: 1)),
+    );
+    expect(find.text('Practice — not scored'), findsNothing);
+  });
+
+  testWidgets('the header help button opens the help sheet', (tester) async {
+    await pump(tester, question(prompt: prompt('K7s')));
+    await tester.tap(find.byKey(const ValueKey<String>('help')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('help-title')), findsOneWidget);
+    expect(find.text('Help'), findsOneWidget);
+    // The Practice entry says plainly what is and is not kept; scroll the
+    // sheet list to reach it.
+    await tester.scrollUntilVisible(
+      find.text('Practice'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.text('Practice'), findsOneWidget);
+    expect(find.textContaining('not saved to Review'), findsOneWidget);
+    expect(find.textContaining('best streak'), findsOneWidget);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
   });
 }

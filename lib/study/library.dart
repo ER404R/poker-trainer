@@ -17,12 +17,9 @@
 ///   [practise] after the matrix route is popped (spec §6A.A.4).
 ///
 /// The app ships one chart set, so there is nothing to compare against:
-/// browse, reconstruct and practise all work on the single pack.
-///
-/// [previewOnly] (set by the Workspace for the unverified chart) makes the
-/// whole tab a read-only preview: no reconstruction, drawings or practice,
-/// and the status always reads 'Unverified · preview only' — the honest
-/// status of the one chart the app ships.
+/// browse, reconstruct and practise all work on the single pack. The header
+/// is one plain chart-identity line (brief §8); spot tiles carry friendly
+/// labels only, and each tile menu offers 'Reconstruct this spot'.
 library;
 
 import 'dart:math';
@@ -43,7 +40,6 @@ class StudyLibrary extends StatefulWidget {
     required this.pack,
     required this.store,
     required this.practise,
-    this.previewOnly = false,
   });
 
   /// The one chart the app ships.
@@ -54,10 +50,6 @@ class StudyLibrary extends StatefulWidget {
   /// Launches a practice set from the top gaps (spec §6A.A.4). The matrix
   /// route is popped before this fires.
   final ValueChanged<List<Prompt>> practise;
-
-  /// Read-only preview for the unverified chart (set by the Workspace):
-  /// browsing only, no reconstruction, drawings or practice.
-  final bool previewOnly;
 
   @override
   State<StudyLibrary> createState() => _StudyLibraryState();
@@ -72,22 +64,14 @@ class _StudyLibraryState extends State<StudyLibrary> {
   @override
   void initState() {
     super.initState();
-    // Unverified previews never fetch drawings.
-    if (!widget.previewOnly) _refreshDrawings();
+    _refreshDrawings();
   }
 
   Future<void> _refreshDrawings() async {
-    if (widget.previewOnly) return;
     final drawings = await widget.store.drawings(widget.pack.key);
     if (!mounted) return;
     setState(() => _drawings = drawings);
   }
-
-  /// The status line: preview is always 'Unverified · preview only';
-  /// otherwise the chart's own status (demo, unverified or verified).
-  String get _statusLabel => widget.previewOnly
-      ? 'Unverified · preview only'
-      : (widget.pack.demo ? 'Demo' : widget.pack.status);
 
   /// Filter choices: only positions and scenarios this pack actually
   /// contains, in canonical seat/scenario order.
@@ -126,17 +110,16 @@ class _StudyLibraryState extends State<StudyLibrary> {
     return null;
   }
 
-  void _open(Spot spot, {Drawing? previous}) {
+  void _open(Spot spot, {Drawing? previous, bool reconstruct = false}) {
     final NavigatorState navigator = Navigator.of(context);
-    final bool editable = previous == null && !widget.previewOnly;
+    final bool editable = previous == null;
     navigator
         .push<void>(
           MaterialPageRoute(
             builder: (_) => StudyMatrix(
               pack: widget.pack,
               spot: spot,
-              reconstruct: editable && _reconstruct,
-              previewOnly: widget.previewOnly,
+              reconstruct: editable && reconstruct,
               previous: previous?.answers,
               onSave: editable
                   ? (Map<String, List<double>> map) =>
@@ -175,23 +158,58 @@ class _StudyLibraryState extends State<StudyLibrary> {
     }).toList();
   }
 
-  Widget _spotTile(Spot spot) {
-    // Honest partial packs: report rows the source actually provided.
-    final partial = spot.hands.length < kHandClassCount;
-    final notes = <String>[
-      spot.id,
-      if (partial) '${spot.hands.length}/$kHandClassCount rows',
+  /// Situation part of a spot label: the friendly label minus its
+  /// 'Hero · ' prefix, because the hero position is the section header.
+  String _situation(Spot spot) {
+    final String label = preflopSpotLabel(spot);
+    final int split = label.indexOf(' · ');
+    return split < 0 ? label : label.substring(split + 3);
+  }
+
+  /// Spots grouped by hero position in canonical seat order: the position is
+  /// the section header and the row title carries only the situation, so a
+  /// row never repeats its position.
+  List<(String, List<Spot>)> get _positionGroups {
+    final byActor = <String, List<Spot>>{};
+    for (final Spot spot in _visibleSpots) {
+      byActor.putIfAbsent(spot.actor, () => <Spot>[]).add(spot);
+    }
+    final seats = <String>[
+      for (final String seat in widget.pack.seats)
+        if (byActor.containsKey(seat)) seat,
+      for (final String actor in byActor.keys)
+        if (!widget.pack.seats.contains(actor)) actor,
     ];
+    return [for (final String seat in seats) (seat, byActor[seat]!)];
+  }
+
+  Widget _spotTile(Spot spot) {
+    // Brief §8: plain label only — no node id, no row counts. Partial packs
+    // stay honest inside the matrix, which marks unavailable cells. One
+    // trailing affordance keeps the row quiet: tap opens the current mode,
+    // the menu reconstructs this spot directly.
     return ListTile(
       key: ValueKey('node_${spot.id}'),
       title: Text(
-        preflopSpotLabel(spot),
+        _situation(spot),
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
       ),
-      subtitle: Text(notes.join(' • ')),
-      trailing: const Icon(Icons.chevron_right),
-      onTap: () => _open(spot),
+      trailing: PopupMenuButton<String>(
+        key: ValueKey('spot-menu_${spot.id}'),
+        icon: const Icon(Icons.more_vert),
+        tooltip: 'Spot options',
+        onSelected: (String value) {
+          if (value == 'reconstruct') _open(spot, reconstruct: true);
+        },
+        itemBuilder: (BuildContext context) => const [
+          PopupMenuItem<String>(
+            value: 'reconstruct',
+            child: Text('Reconstruct this spot'),
+          ),
+        ],
+      ),
+      onTap: () => _open(spot, reconstruct: _reconstruct),
     );
   }
 
@@ -217,43 +235,47 @@ class _StudyLibraryState extends State<StudyLibrary> {
     required List<String> options,
     required ValueChanged<String?> onChanged,
   }) {
-    return SizedBox(
-      height: kMinInteractiveDimension,
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<String>(
-          key: key,
-          isDense: true,
-          isExpanded: true,
-          value: value ?? '',
-          hint: Text(hint, maxLines: 1, overflow: TextOverflow.ellipsis),
-          items: [
-            DropdownMenuItem<String>(
-              value: '',
-              child: Text(hint, maxLines: 1, overflow: TextOverflow.ellipsis),
-            ),
-            for (final String option in options)
+    final colors = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.surfaceContainer,
+        border: Border.all(
+          color: value == null ? colors.outlineVariant : colors.primary,
+        ),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: SizedBox(
+        height: kMinInteractiveDimension,
+        child: DropdownButtonHideUnderline(
+          child: DropdownButton<String>(
+            key: key,
+            padding: const EdgeInsets.only(left: 12, right: 6),
+            isDense: true,
+            isExpanded: true,
+            value: value ?? '',
+            hint: Text(hint, maxLines: 1, overflow: TextOverflow.ellipsis),
+            items: [
               DropdownMenuItem<String>(
-                value: option,
-                child: Text(
-                  option,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                value: '',
+                child: Text(hint, maxLines: 1, overflow: TextOverflow.ellipsis),
               ),
-          ],
-          onChanged: (String? v) =>
-              onChanged(v == null || v.isEmpty ? null : v),
+              for (final String option in options)
+                DropdownMenuItem<String>(
+                  value: option,
+                  child: Text(
+                    option,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+            ],
+            onChanged: (String? v) =>
+                onChanged(v == null || v.isEmpty ? null : v),
+          ),
         ),
       ),
     );
   }
-
-  static Map<String, dynamic> _rakeMap(Pack pack) => {
-    'percent': pack.rake.percent,
-    'capMbb': pack.rake.capMbb,
-    'rule': pack.rake.rule,
-    'dropMbb': pack.rake.dropMbb,
-  };
 
   @override
   Widget build(BuildContext context) {
@@ -274,14 +296,15 @@ class _StudyLibraryState extends State<StudyLibrary> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      // Brief §8: header 'Ranges' + one plain identity line.
                       Text(
-                        '${pack.key} • $_statusLabel',
+                        'Ranges',
                         key: const ValueKey('libraryProfile'),
-                        style: theme.textTheme.titleMedium,
+                        style: theme.textTheme.headlineMedium,
                       ),
                       Text(
-                        '${pack.seats.length}-max • ${bb(pack.stackMbb)} stack • '
-                        '${rakeLabel(_rakeMap(pack))}',
+                        chartIdentity(pack),
+                        key: const ValueKey('library-identity'),
                         style: theme.textTheme.bodySmall,
                       ),
                       const SizedBox(height: 8),
@@ -313,9 +336,10 @@ class _StudyLibraryState extends State<StudyLibrary> {
                           ),
                         ],
                       ),
-                      if (!widget.previewOnly) ...[
-                        const SizedBox(height: 8),
-                        SegmentedButton<bool>(
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        width: double.infinity,
+                        child: SegmentedButton<bool>(
                           key: const ValueKey('modeToggle'),
                           segments: const [
                             ButtonSegment<bool>(
@@ -332,23 +356,59 @@ class _StudyLibraryState extends State<StudyLibrary> {
                           onSelectionChanged: (Set<bool> s) =>
                               setState(() => _reconstruct = s.first),
                         ),
-                      ],
+                      ),
+                      if (_reconstruct)
+                        const Padding(
+                          padding: EdgeInsets.only(top: 4),
+                          child: Text(
+                            'Tap a spot to draw its range',
+                            key: ValueKey('reconstruct-hint'),
+                            style: TextStyle(fontSize: 12),
+                          ),
+                        ),
                     ],
                   ),
                 ),
                 Expanded(
                   child: ListView(
+                    key: ValueKey((_actor, _scenario)),
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                     children: [
                       Text(
                         'Spots (${visible.length} of ${pack.nodes.length})',
                         key: const ValueKey('spotCount'),
-                        style: theme.textTheme.titleSmall,
+                        style: theme.textTheme.bodySmall,
                       ),
                       if (visible.isEmpty)
                         const Text('No spots match these filters.'),
-                      for (final Spot spot in visible) _spotTile(spot),
-                      if (!widget.previewOnly && _drawings.isNotEmpty) ...[
+                      // Position sections: header carries the position and
+                      // its spot count, rows carry only the situation.
+                      for (final (String actor, List<Spot> spots)
+                          in _positionGroups) ...[
+                        Padding(
+                          padding: const EdgeInsets.only(top: 14, bottom: 2),
+                          child: Row(
+                            children: [
+                              Text(
+                                actor,
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  color: theme.colorScheme.primary,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                '${spots.length} '
+                                '${spots.length == 1 ? 'spot' : 'spots'}',
+                                style: theme.textTheme.bodySmall,
+                              ),
+                              const SizedBox(width: 12),
+                              const Expanded(child: Divider()),
+                            ],
+                          ),
+                        ),
+                        for (final Spot spot in spots) _spotTile(spot),
+                      ],
+                      if (_drawings.isNotEmpty) ...[
                         const SizedBox(height: 12),
                         Text(
                           'Previous drawings',

@@ -878,7 +878,7 @@ class _ContrastDrillState extends State<ContrastDrill> {
       final ContrastPair? pair = _openPair;
       if (pair == null) {
         return Text(
-          'Saved record ${record['labelA']} vs ${record['labelB']} — open the pair profiles to view vectors.',
+          'This comparison is no longer available in the current ranges.',
           key: const ValueKey('recordUnresolved'),
         );
       }
@@ -993,19 +993,7 @@ class _ContrastDrillState extends State<ContrastDrill> {
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 900),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    '${widget.pack.demo ? 'Demo · synthetic' : 'Study'} · ${widget.pack.key}',
-                    style: widget.pack.demo
-                        ? const TextStyle(color: Colors.amber)
-                        : Theme.of(context).textTheme.labelLarge,
-                  ),
-                  const SizedBox(height: 8),
-                  _body(),
-                ],
-              ),
+              child: SizedBox(width: double.infinity, child: _body()),
             ),
           ),
         ),

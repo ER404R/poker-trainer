@@ -5,12 +5,23 @@ import 'backup/page.dart';
 import 'maths/glossary.dart';
 import 'maths/page.dart';
 import 'packs/labels.dart';
+import 'packs/pack.dart';
 import 'packs/providers.dart';
+import 'study/help.dart';
 import 'study/lessons.dart';
+import 'study/providers.dart';
 import 'study/settings.dart';
+import 'study/types.dart';
 
+/// One primary destination: the current session, or setup for a new one.
 class Home extends ConsumerWidget {
-  const Home({super.key});
+  const Home({super.key, required this.onStartDrill, required this.onPlay});
+
+  /// Primary CTA destination: the Preflop tab setup.
+  final VoidCallback onStartDrill;
+
+  /// Resume an unfinished run straight into the player.
+  final void Function(Pack, Run) onPlay;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -18,15 +29,10 @@ class Home extends ConsumerWidget {
     final colors = theme.colorScheme;
     final chart = ref.watch(chartProvider);
     return ListView(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      padding: const EdgeInsets.all(16),
       children: [
-        Text(
-          'Poker Trainer',
-          style: theme.textTheme.headlineMedium?.copyWith(
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        const SizedBox(height: 16),
+        Text('Poker Trainer', style: theme.textTheme.headlineMedium),
+        const SizedBox(height: 20),
         chart.when(
           loading: () => const Center(
             child: Padding(
@@ -43,105 +49,323 @@ class Home extends ConsumerWidget {
               ),
             ),
           ),
-          // One honest chart line: the single bundled chart set and its
-          // honesty status. There is no import and no profile management.
-          data: (pack) => Row(
-            children: [
-              Expanded(
-                child: Text(
-                  '${pack.id} · ${pack.seats.length}-max · '
-                  '${bb(pack.stackMbb)} · ${rakeLabel(<String, dynamic>{'percent': pack.rake.percent, 'capMbb': pack.rake.capMbb, 'rule': pack.rake.rule, 'dropMbb': pack.rake.dropMbb})}',
-                  key: const ValueKey('chart-info'),
-                  style: theme.textTheme.titleSmall,
+          data: (pack) {
+            final sessions = ref.watch(runsProvider(pack.key));
+            if (sessions.hasError) {
+              return OutlinedButton(
+                onPressed: () => ref.invalidate(runsProvider(pack.key)),
+                child: const Text('Could not load sessions. Retry'),
+              );
+            }
+            if (!sessions.hasValue) return const LinearProgressIndicator();
+            final active = sessions.requireValue
+                .where((r) => !r.finished)
+                .firstOrNull;
+            return Container(
+              padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topRight,
+                  end: Alignment.bottomLeft,
+                  colors: [colors.secondaryContainer, colors.surfaceContainer],
+                ),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              active == null ? 'Preflop' : active.mode.title,
+                              style: theme.textTheme.headlineSmall?.copyWith(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              active == null
+                                  ? 'Train opening ranges, 3-bets and responses.'
+                                  : active.unlimited
+                                  ? '${active.answers.length} hands answered'
+                                  : '${active.answers.length} of ${active.prompts.length} answered',
+                              style: theme.textTheme.bodyMedium,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      const _HoleCards(),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  FilledButton.icon(
+                    key: const ValueKey('home-primary'),
+                    icon: const Icon(Icons.play_arrow),
+                    onPressed: () {
+                      if (active != null) {
+                        onPlay(pack, active);
+                      } else {
+                        onStartDrill();
+                      }
+                    },
+                    label: Text(
+                      active == null ? 'Start a drill' : 'Resume session',
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: () => _showChartSheet(context, pack),
+                      borderRadius: BorderRadius.circular(12),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 48),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                chartIdentity(pack),
+                                key: const ValueKey('chart-info'),
+                                style: theme.textTheme.bodyMedium,
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            const Icon(Icons.info_outline, size: 18),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+        const SizedBox(height: 24),
+        Text('Study tools', style: theme.textTheme.titleMedium),
+        const SizedBox(height: 10),
+        const _MenuGroup(children: [MathsLink(), LessonLink()]),
+        const SizedBox(height: 24),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.lock_outline, color: colors.onSurfaceVariant, size: 16),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                'Offline · Saved on this device',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colors.onSurfaceVariant,
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.amber,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: const Text(
-                  'Unverified',
-                  key: ValueKey('chart-status'),
-                  style: TextStyle(color: Colors.black, fontSize: 12),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const MathsLink(),
-        const LessonLink(),
-        const SizedBox(height: 22),
-        Text(
-          'Bundled charts are unverified; previews stay unscored until a '
-          'verified revision ships.',
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: colors.onSurfaceVariant,
-          ),
-        ),
-        Text(
-          'Everything runs offline; charts and sessions stay on this device.',
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: colors.onSurfaceVariant,
-          ),
+            ),
+          ],
         ),
       ],
     );
   }
 }
 
-class ProfileDetails extends StatelessWidget {
-  const ProfileDetails({super.key, required this.statistics});
+class _HoleCards extends StatelessWidget {
+  const _HoleCards();
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: SizedBox(
+      width: 86,
+      height: 80,
+      child: Stack(
+        children: [
+          for (final (i, face, color) in const [
+            (0, 'K\n♥', Color(0xffb52340)),
+            (1, 'A\n♠', Color(0xff101820)),
+          ])
+            Positioned(
+              left: 6 + 30.0 * i,
+              top: 5 + 6.0 * i,
+              child: Transform.rotate(
+                angle: i == 0 ? -0.22 : 0.18,
+                child: Material(
+                  color: const Color(0xfff1f5f9),
+                  elevation: 3,
+                  borderRadius: BorderRadius.circular(6),
+                  child: SizedBox(
+                    width: 44,
+                    height: 62,
+                    child: Padding(
+                      padding: const EdgeInsets.all(6),
+                      child: Text(
+                        face,
+                        textScaler: TextScaler.noScaling,
+                        style: TextStyle(
+                          height: 1,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          color: color,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _MenuGroup extends StatelessWidget {
+  const _MenuGroup({required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    margin: EdgeInsets.zero,
+    clipBehavior: Clip.antiAlias,
+    child: ListTileTheme.merge(
+      iconColor: Theme.of(context).colorScheme.primary,
+      child: Column(
+        children: [
+          for (final (i, child) in children.indexed) ...[
+            if (i > 0) const Divider(height: 1, indent: 56),
+            child,
+          ],
+        ],
+      ),
+    ),
+  );
+}
+
+/// The 'What's this chart?' sheet (brief §1): the plain identity, the source
+/// attribution and a link to the full glossary.
+void _showChartSheet(BuildContext context, Pack pack) {
+  showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    builder: (BuildContext sheetContext) => SafeArea(
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              "What's this chart?",
+              key: const ValueKey('chart-sheet-title'),
+              textAlign: TextAlign.center,
+              style: Theme.of(sheetContext).textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 8),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(chartIdentity(pack)),
+                  if ('${pack.source['name'] ?? ''}'.isNotEmpty)
+                    Text('Source: ${pack.source['name']}'),
+                  if ('${pack.source['attribution'] ?? ''}'.isNotEmpty)
+                    Text('Attribution: ${pack.source['attribution']}'),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Each chart covers a specific position and bet size. '
+                    'Different stacks, stakes or opponents can change the best play.',
+                    style: Theme.of(sheetContext).textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+              child: TextButton.icon(
+                key: const ValueKey('chart-sheet-glossary'),
+                onPressed: () {
+                  Navigator.pop(sheetContext);
+                  Navigator.push<void>(
+                    context,
+                    MaterialPageRoute<void>(builder: (_) => const Glossary()),
+                  );
+                },
+                icon: const Icon(Icons.menu_book_outlined, size: 18),
+                label: const Text('Open glossary'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class MorePage extends StatelessWidget {
+  const MorePage({super.key, required this.statistics});
   final VoidCallback statistics;
 
   @override
   Widget build(BuildContext context) {
     final type = Theme.of(context).textTheme;
     return ListView(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(16),
       children: [
         Text('More', style: type.headlineMedium),
-        ListTile(
-          leading: const Icon(Icons.insights),
-          title: const Text('Statistics & review'),
-          subtitle: const Text('Sessions and evidence for the bundled chart'),
-          onTap: statistics,
+        const SizedBox(height: 16),
+        _MenuGroup(
+          children: [
+            ListTile(
+              leading: const Icon(Icons.history_rounded),
+              title: const Text('Review'),
+              onTap: statistics,
+            ),
+            const MathsLink(),
+            const LessonLink(),
+            ListTile(
+              leading: const Icon(Icons.menu_book_outlined),
+              title: const Text('Glossary'),
+              onTap: () => Navigator.push<void>(
+                context,
+                MaterialPageRoute(builder: (_) => const Glossary()),
+              ),
+            ),
+          ],
         ),
-        const MathsLink(),
-        const LessonLink(),
+        const SizedBox(height: 16),
+        _MenuGroup(
+          children: [
+            ListTile(
+              leading: const Icon(Icons.settings_outlined),
+              title: const Text('Settings'),
+              onTap: () => Navigator.push<void>(
+                context,
+                MaterialPageRoute(builder: (_) => const Settings()),
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.save_outlined),
+              title: const Text('Backup & restore'),
+              onTap: () => Navigator.push<void>(
+                context,
+                MaterialPageRoute(builder: (_) => const BackupPage()),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
         ListTile(
-          leading: const Icon(Icons.menu_book_outlined),
-          title: const Text('Glossary'),
-          onTap: () => Navigator.push<void>(
-            context,
-            MaterialPageRoute(builder: (_) => const Glossary()),
+          key: const ValueKey('more-help'),
+          leading: const Icon(Icons.help_outline),
+          title: const Text('How to read feedback'),
+          subtitle: const Text(
+            'A 50/50 mix means both actions are correct. Play each about half the time.',
           ),
-        ),
-        ListTile(
-          leading: const Icon(Icons.settings_outlined),
-          title: const Text('Settings'),
-          onTap: () => Navigator.push<void>(
-            context,
-            MaterialPageRoute(builder: (_) => const Settings()),
-          ),
-        ),
-        ListTile(
-          leading: const Icon(Icons.save_outlined),
-          title: const Text('Backup & restore'),
-          onTap: () => Navigator.push<void>(
-            context,
-            MaterialPageRoute(builder: (_) => const BackupPage()),
-          ),
-        ),
-        const Divider(),
-        Text('How to read feedback', style: type.titleLarge),
-        const SizedBox(height: 8),
-        const Text(
-          'Any action with a positive frequency is supported. A missing EV is unknown, not zero. The provisional near-tie tolerance is 0.01 BB.',
+          onTap: () => showHelpSheet(context),
         ),
         const SizedBox(height: 20),
         const Text(

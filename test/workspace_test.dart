@@ -1,23 +1,24 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:poker_trainer/demo/controller.dart';
 import 'package:poker_trainer/demo/fixture.dart';
+import 'package:poker_trainer/design.dart';
 import 'package:poker_trainer/demo/repository.dart';
 import 'package:poker_trainer/packs/pack.dart';
 import 'package:poker_trainer/study/history.dart';
 import 'package:poker_trainer/study/library.dart';
-import 'package:poker_trainer/study/preview.dart';
 import 'package:poker_trainer/study/store.dart';
 import 'package:poker_trainer/study/types.dart';
 import 'package:poker_trainer/study/workspace.dart';
 
 const Timeout kTimeout = Timeout(Duration(seconds: 60));
 
-/// Unverified variant of the synthetic pack: the honest status of the one
-/// bundled chart — browse and unscored previews only.
+/// Unverified variant of the synthetic pack. The app ignores pack status
+/// entirely (brief §1): this pack trains exactly like any other.
 Pack unverifiedPack() {
   final Json raw = jsonDecode(syntheticPack()) as Json;
   raw['status'] = 'unverified';
@@ -38,6 +39,7 @@ Future<void> pumpWorkspace(
     ProviderScope(
       overrides: [repositoryProvider.overrideWithValue(db)],
       child: MaterialApp(
+        theme: trainerTheme(),
         home: Scaffold(
           body: Workspace(
             pack: pack,
@@ -52,14 +54,25 @@ Future<void> pumpWorkspace(
   await tester.pumpAndSettle();
 }
 
+/// The selected state of a setup choice button is its fill and mint border
+/// (trainerTheme's secondaryContainer / primary); the button carries no
+/// check icon that could truncate a seat label.
+void expectSelected(WidgetTester tester, String key) {
+  final box =
+      tester.widget<Container>(find.byKey(ValueKey(key))).decoration!
+          as BoxDecoration;
+  expect(box.color, const Color(0xff20473f));
+  expect((box.border! as Border).top.color, const Color(0xff63e6be));
+}
+
 void narrow(WidgetTester tester) {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = const Size(360, 800);
   addTearDown(tester.view.reset);
 }
 
-/// Expands the collapsed 'More options' tile so its controls are built.
-/// The tile can sit below the fold, so scroll it into view first.
+/// Expands the collapsed 'Spot, exercise, session' tile so its controls are
+/// built. The tile can sit below the fold, so scroll it into view first.
 Future<void> expandMoreOptions(WidgetTester tester) async {
   final tile = find.byKey(const ValueKey('moreOptions'));
   await tester.ensureVisible(tile);
@@ -89,6 +102,7 @@ void main() {
         ProviderScope(
           overrides: [repositoryProvider.overrideWithValue(db)],
           child: MaterialApp(
+            theme: trainerTheme(),
             home: Scaffold(
               body: Workspace(
                 pack: pack,
@@ -141,6 +155,7 @@ void main() {
     expect(find.text('5 spots · Fold, raise or call.'), findsOneWidget);
     final launch = find.byKey(const ValueKey('launch'));
     await tester.ensureVisible(launch);
+    await tester.pumpAndSettle();
     await tester.tap(launch);
     await tester.pumpAndSettle();
     expect(started?.mode, Mode.drill);
@@ -175,23 +190,17 @@ void main() {
       tab: 'train',
       play: (_, run) => started = run,
     );
-    // Restored canonical filters are visible in the dropdowns once the
-    // advanced controls are expanded.
-    await expandMoreOptions(tester);
-    expect(find.text('Cold 4-bet'), findsOneWidget);
+    // Restored preferences are applied once the tile is expanded: the
+    // scenario survives in state (the focus chips carry it), the position
+    // chip row shows the restored seat.
+    expectSelected(tester, 'position_SB');
     // SB has no Facing 3-bet spot: the focus must drop the stale position.
     await tester.tap(find.byKey(const ValueKey('focus_Facing a 3-bet')));
     await tester.pumpAndSettle();
-    expect(
-      tester
-          .widget<ChoiceChip>(
-            find.byKey(const ValueKey('focus_Facing a 3-bet')),
-          )
-          .selected,
-      isTrue,
-    );
+    expectSelected(tester, 'focus_Facing a 3-bet');
     final launch = find.byKey(const ValueKey('launch'));
     await tester.ensureVisible(launch);
+    await tester.pumpAndSettle();
     await tester.tap(launch);
     await tester.pumpAndSettle();
     expect(started?.filters['scenario'], 'Facing 3-bet');
@@ -223,13 +232,14 @@ void main() {
       tab: 'train',
       play: (_, run) => started = run,
     );
-    await expandMoreOptions(tester);
-    expect(find.text('Facing 3-bet'), findsOneWidget);
+    // The restored position is visible in the chip row; Train all drops it.
+    expectSelected(tester, 'position_CO');
     await tester.tap(find.byKey(const ValueKey('focus_Train all')));
     await tester.pumpAndSettle();
-    expect(find.text('All scenarios'), findsOneWidget);
+    expectSelected(tester, 'position_all');
     final launch = find.byKey(const ValueKey('launch'));
     await tester.ensureVisible(launch);
+    await tester.pumpAndSettle();
     await tester.tap(launch);
     await tester.pumpAndSettle();
     expect(started?.filters['actor'], isNull);
@@ -269,21 +279,17 @@ void main() {
     );
     await pumpWorkspace(tester, db: db, pack: pack, tab: 'train');
     // The advanced controls are built lazily and stay hidden until tapped.
-    expect(find.byKey(const ValueKey('Hero')), findsNothing);
     expect(find.byKey(const ValueKey('Spot')), findsNothing);
     expect(find.byKey(const ValueKey('Exercise')), findsNothing);
-    expect(find.text('Cold 4-bet'), findsNothing);
+    expect(find.byKey(const ValueKey('practice')), findsNothing);
     await expandMoreOptions(tester);
     // Restored preferences are visible after expansion.
-    expect(find.byKey(const ValueKey('Hero')), findsOneWidget);
     expect(find.byKey(const ValueKey('Spot')), findsOneWidget);
     expect(find.byKey(const ValueKey('Exercise')), findsOneWidget);
-    expect(find.text('Cold 4-bet'), findsOneWidget);
+    expect(find.byKey(const ValueKey('Questions')), findsOneWidget);
   }, timeout: kTimeout);
 
-  testWidgets('Hero keeps a compatible focus and resets the spot', (
-    tester,
-  ) async {
+  testWidgets('position chip row promotes the position filter', (tester) async {
     narrow(tester);
     final pack = validatePack(syntheticPack());
     final db = DemoRepository.memory();
@@ -296,68 +302,27 @@ void main() {
       tab: 'train',
       play: (_, run) => started = run,
     );
-    await expandMoreOptions(tester);
-    await tester.tap(find.byKey(const ValueKey('focus_3-bet vs open')));
+    // Brief §3: 'All' plus one chip per seat, 48dp tap strips, promoted out
+    // of the collapsed tile.
+    expect(find.byKey(const ValueKey('position_all')), findsOneWidget);
+    expect(find.byKey(const ValueKey('position_CO')), findsOneWidget);
+    expectSelected(tester, 'position_all');
+    await tester.tap(find.byKey(const ValueKey('position_CO')));
     await tester.pumpAndSettle();
-    // Pick a spot first, then a position: the focus must survive.
-    await tester.ensureVisible(find.byKey(const ValueKey('Spot')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('Spot')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('BTN · vs CO open to 3 BB').last);
-    await tester.pumpAndSettle();
-    final hero = find.byKey(const ValueKey('Hero'));
-    await tester.ensureVisible(hero);
-    await tester.pumpAndSettle();
-    await tester.tap(hero);
-    await tester.pumpAndSettle();
-    // Only positions with a Facing open spot are offered, plus All.
-    expect(find.text('BTN'), findsOneWidget);
-    expect(find.text('BB'), findsOneWidget);
-    expect(find.text('UTG'), findsNothing);
-    await tester.tap(find.text('BTN'));
-    await tester.pumpAndSettle();
-    expect(
-      tester
-          .widget<ChoiceChip>(find.byKey(const ValueKey('focus_3-bet vs open')))
-          .selected,
-      isTrue,
-    );
+    expectSelected(tester, 'position_CO');
     final launch = find.byKey(const ValueKey('launch'));
     await tester.ensureVisible(launch);
     await tester.pumpAndSettle();
     await tester.tap(launch);
     await tester.pumpAndSettle();
-    expect(started?.filters['actor'], 'BTN');
-    expect(started?.filters['scenario'], 'Facing open');
-    expect(started?.filters['node'], isNull);
+    expect(started?.filters['actor'], 'CO');
   }, timeout: kTimeout);
 
-  /// Unverified preview setup: focus Facing a 3-bet, hero CO, and select the
-  /// single matching spot — CO facing BTN's 3-bet to 9 BB. T9s is reachable.
-  Future<void> selectThreeBetMatchup(WidgetTester tester) async {
-    await expandMoreOptions(tester);
-    await tester.tap(find.byKey(const ValueKey('focus_Facing a 3-bet')));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byKey(const ValueKey('Hero')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('Hero')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('CO'));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byKey(const ValueKey('Spot')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('Spot')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('CO · vs BTN 3-bet to 9 BB').last);
-    await tester.pumpAndSettle();
-  }
-
-  testWidgets('preview launches the exact hand for a real matchup', (
-    tester,
-  ) async {
+  testWidgets('practice toggle relaunches the loop unscored', (tester) async {
+    // Owner decision 2: Practice (unscored) is a setup option in the same
+    // loop — no separate preview route anywhere.
     narrow(tester);
-    final pack = unverifiedPack();
+    final pack = validatePack(syntheticPack());
     final db = DemoRepository.memory();
     addTearDown(db.close);
     Run? started;
@@ -368,76 +333,374 @@ void main() {
       tab: 'train',
       play: (_, run) => started = run,
     );
-    await selectThreeBetMatchup(tester);
-    // Exact hand entry appears once a specific spot is selected.
-    final field = find.byKey(const ValueKey('previewHand'));
-    expect(field, findsOneWidget);
-    await tester.enterText(field, 'T9s');
+    expect(find.textContaining('Preview'), findsNothing);
+    await expandMoreOptions(tester);
+    expect(find.text('Practice (unscored)'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const ValueKey('practice')));
     await tester.pumpAndSettle();
-    expect(find.text('Preview hand'), findsOneWidget);
-    await tester.tap(find.text('Preview hand'));
+    await tester.tap(find.byKey(const ValueKey('practice')));
     await tester.pumpAndSettle();
-    // One hand only, the exact class, the same unscored preview route.
-    expect(find.byType(PreflopPreview), findsOneWidget);
-    expect(find.text('Hand 1 / 1'), findsOneWidget);
-    expect(
-      find.descendant(
-        of: find.byType(PreflopPreview),
-        matching: find.text('T9s'),
-      ),
-      findsOneWidget,
+    // The launch button carries the practice verb and the count.
+    final launch = find.byKey(const ValueKey('launch'));
+    expect(find.text('Practice · 10 hands'), findsOneWidget);
+    await tester.ensureVisible(launch);
+    await tester.pumpAndSettle();
+    await tester.tap(launch);
+    await tester.pumpAndSettle();
+    expect(started, isNotNull);
+    expect(started!.mode, Mode.drill);
+    expect(started!.filters['practice'], true);
+    // Practice is ephemeral (store.dart): nothing reaches Review — the
+    // persistent history stays empty.
+    final runs = await tester.runAsync(
+      () => StudyStore(db.database).history(pack.key),
     );
-    expect(started, isNull);
+    expect(runs, isEmpty);
   }, timeout: kTimeout);
 
-  testWidgets('preview hand validation and filter-change clearing', (
+  testWidgets('the more-open state persists across launches', (tester) async {
+    narrow(tester);
+    final pack = validatePack(syntheticPack());
+    final db = DemoRepository.memory();
+    addTearDown(db.close);
+    final store = StudyStore(db.database);
+    await tester.runAsync(
+      () => store.saveSetting('train:${pack.key}', {'moreOpen': true}),
+    );
+    await pumpWorkspace(tester, db: db, pack: pack, tab: 'train');
+    // A previously opened tile starts open.
+    expect(find.byKey(const ValueKey('Exercise')), findsOneWidget);
+    // Tap the tile header (the expanded tile's centre sits in its children).
+    final title = find.text('Session options');
+    await tester.ensureVisible(title);
+    await tester.pumpAndSettle();
+    await tester.tap(title);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('Exercise')), findsNothing);
+    final Json prefs =
+        await tester.runAsync(() => store.setting('train:${pack.key}')) ??
+        const {};
+    expect(prefs['moreOpen'], false);
+  }, timeout: kTimeout);
+
+  testWidgets('a launch preserves the panel open state', (tester) async {
+    // The launch save merges into the stored settings, so the panel state
+    // survives the launch that reads it (it is no longer overwritten).
+    narrow(tester);
+    final pack = validatePack(syntheticPack());
+    final db = DemoRepository.memory();
+    addTearDown(db.close);
+    final store = StudyStore(db.database);
+    Run? started;
+    await pumpWorkspace(
+      tester,
+      db: db,
+      pack: pack,
+      tab: 'train',
+      play: (_, run) => started = run,
+    );
+    await expandMoreOptions(tester);
+    expect(find.byKey(const ValueKey('Exercise')), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const ValueKey('launch')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('launch')));
+    await tester.pumpAndSettle();
+    expect(started, isNotNull);
+    final Json prefs = await store.setting('train:${pack.key}');
+    expect(prefs['moreOpen'], true);
+    expect(prefs['mode'], 'drill');
+  }, timeout: kTimeout);
+
+  testWidgets('every seat wraps into view, SB and BB included', (tester) async {
+    // Brief §3: no hidden horizontal scrolling — all six seats plus 'All'
+    // are laid out as a wrapping row of 48dp chips.
+    narrow(tester);
+    final pack = validatePack(syntheticPack());
+    final db = DemoRepository.memory();
+    addTearDown(db.close);
+    Run? started;
+    await pumpWorkspace(
+      tester,
+      db: db,
+      pack: pack,
+      tab: 'train',
+      play: (_, run) => started = run,
+    );
+    const seatKeys = ['UTG', 'HJ', 'CO', 'BTN', 'SB', 'BB', 'all'];
+    for (final seat in seatKeys) {
+      expect(find.byKey(ValueKey('position_$seat')), findsOneWidget);
+    }
+    // Seats sit in two compact rows of four flexible columns — never one
+    // full-width row per seat — and the launch stays above the fold.
+    final rects = [
+      for (final seat in seatKeys.take(6))
+        tester.getRect(find.byKey(ValueKey('position_$seat'))),
+    ];
+    expect(rects.map((r) => r.top).toSet().length, 2);
+    expect(rects.every((r) => r.width > 0 && r.width < 100), isTrue);
+    // 'All' takes the remaining row space: two columns' width with six seats.
+    final col = (360 - 32 - 20 - 24) / 4;
+    expect(
+      tester.getRect(find.byKey(const ValueKey('position_all'))).width,
+      closeTo(2 * col + 8, 1),
+    );
+    expect(
+      tester.getRect(find.byKey(const ValueKey('launch'))).bottom,
+      lessThan(600),
+    );
+    await tester.tap(find.byKey(const ValueKey('position_SB')));
+    await tester.pumpAndSettle();
+    expectSelected(tester, 'position_SB');
+    await tester.ensureVisible(find.byKey(const ValueKey('launch')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('launch')));
+    await tester.pumpAndSettle();
+    expect(started?.filters['actor'], 'SB');
+  }, timeout: kTimeout);
+
+  testWidgets('the focus group shows all four presets in a grid', (
     tester,
   ) async {
+    narrow(tester);
+    final pack = validatePack(syntheticPack());
+    final db = DemoRepository.memory();
+    addTearDown(db.close);
+    await pumpWorkspace(tester, db: db, pack: pack, tab: 'train');
+    expect(find.text('Focus'), findsOneWidget);
+    expect(find.text('Your position'), findsOneWidget);
+    for (final label in [
+      'Train all',
+      'Opening ranges',
+      '3-bet vs open',
+      'Facing a 3-bet',
+    ]) {
+      expect(find.byKey(ValueKey('focus_$label')), findsOneWidget);
+    }
+  }, timeout: kTimeout);
+
+  testWidgets('the summary shows only active options', (tester) async {
+    // The line before the CTA repeats deviations from default only —
+    // exercise, spot, timer and the pure-hand filter — never the count,
+    // focus or position the controls above already show.
+    narrow(tester);
+    final pack = validatePack(syntheticPack());
+    final db = DemoRepository.memory();
+    addTearDown(db.close);
+    final store = StudyStore(db.database);
+    await tester.runAsync(
+      () => store.saveSetting('train:${pack.key}', {
+        'mode': 'test',
+        'seconds': 10,
+        'excludeObvious': true,
+      }),
+    );
+    await pumpWorkspace(tester, db: db, pack: pack, tab: 'train');
+    expect(find.text('Test · Timer 10s · No pure hands'), findsOneWidget);
+    expect(find.textContaining('All positions'), findsNothing);
+  }, timeout: kTimeout);
+
+  testWidgets('practice launch keeps the saved scored settings', (
+    tester,
+  ) async {
+    // Practice is ephemeral: launching it must not overwrite the stored
+    // training settings, so the next launch restores the last scored
+    // configuration.
+    narrow(tester);
+    final pack = validatePack(syntheticPack());
+    final db = DemoRepository.memory();
+    addTearDown(db.close);
+    final store = StudyStore(db.database);
+    await tester.runAsync(
+      () => store.saveSetting('train:${pack.key}', {
+        'mode': 'test',
+        'count': 25,
+        'seconds': 5,
+      }),
+    );
+    Run? started;
+    await pumpWorkspace(
+      tester,
+      db: db,
+      pack: pack,
+      tab: 'train',
+      play: (_, run) => started = run,
+    );
+    await expandMoreOptions(tester);
+    await tester.ensureVisible(find.byKey(const ValueKey('practice')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('practice')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey('launch')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('launch')));
+    await tester.pumpAndSettle();
+    expect(started, isNotNull);
+    expect(started!.filters['practice'], true);
+    final Json prefs = await store.setting('train:${pack.key}');
+    expect(prefs['mode'], 'test');
+    expect(prefs['count'], 25);
+    expect(prefs['seconds'], 5);
+    expect(prefs.containsKey('practice'), isFalse);
+  }, timeout: kTimeout);
+
+  testWidgets('practice explains what survives', (tester) async {
+    narrow(tester);
+    final pack = validatePack(syntheticPack());
+    final db = DemoRepository.memory();
+    addTearDown(db.close);
+    await pumpWorkspace(tester, db: db, pack: pack, tab: 'train');
+    await expandMoreOptions(tester);
+    expect(find.text('Practice (unscored)'), findsOneWidget);
+    expect(
+      find.text('Only your best streak is saved. No session in Review.'),
+      findsOneWidget,
+    );
+    // No active options on defaults: nothing echoes the controls above.
+    expect(find.byKey(const ValueKey('setupSummary')), findsNothing);
+  }, timeout: kTimeout);
+
+  testWidgets('the study plan tile hosts the coach on scored packs', (
+    tester,
+  ) async {
+    // Baseline/daily/repair/checkpoint launch from the collapsed tile on the
+    // production Preflop tab; the primary setup stays compact.
     narrow(tester);
     final pack = unverifiedPack();
     final db = DemoRepository.memory();
     addTearDown(db.close);
     await pumpWorkspace(tester, db: db, pack: pack, tab: 'train');
-    await selectThreeBetMatchup(tester);
-    final field = find.byKey(const ValueKey('previewHand'));
-    final launch = find.byKey(const ValueKey('launch'));
-    // Unknown class: inline error, launch disabled.
-    await tester.enterText(field, 'ZZ9');
+    final tile = find.byKey(const ValueKey('study-plan'));
+    expect(tile, findsOneWidget);
+    expect(find.byKey(const ValueKey('daily')), findsNothing);
+    await tester.ensureVisible(tile);
     await tester.pumpAndSettle();
-    expect(find.text('Unknown hand class.'), findsOneWidget);
-    expect(tester.widget<FilledButton>(launch).onPressed, isNull);
-    // Known class, unreachable in this spot: only 22 is cut from the tree.
-    await tester.enterText(field, '22');
+    await tester.tap(tile);
     await tester.pumpAndSettle();
-    expect(find.text('22 is not reachable in this spot.'), findsOneWidget);
-    expect(tester.widget<FilledButton>(launch).onPressed, isNull);
-    // Empty deals random hands as before.
-    await tester.enterText(field, '');
+    // The baseline offer gates the daily launch until dismissed.
+    await tester.ensureVisible(find.text('Skip for now'));
     await tester.pumpAndSettle();
-    expect(find.text('Preview 10 hands'), findsOneWidget);
-    expect(tester.widget<FilledButton>(launch).onPressed, isNotNull);
-    // Any filter change clears the exact hand.
-    await tester.enterText(field, 'T9s');
+    await tester.tap(find.text('Skip for now'));
     await tester.pumpAndSettle();
-    expect(find.text('Preview hand'), findsOneWidget);
-    await tester.ensureVisible(find.byKey(const ValueKey('Spot')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('Spot')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('All matching spots').last);
-    await tester.pumpAndSettle();
-    expect(field, findsNothing);
-    await tester.tap(find.byKey(const ValueKey('Spot')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('CO · vs BTN 3-bet to 9 BB').last);
-    await tester.pumpAndSettle();
-    expect(field, findsOneWidget);
-    expect(find.text('Preview 10 hands'), findsOneWidget);
+    expect(find.byKey(const ValueKey('daily')), findsOneWidget);
   }, timeout: kTimeout);
 
-  testWidgets('unverified Preflop previews without storing anything', (
+  testWidgets('demo pack hides the study plan tile', (tester) async {
+    narrow(tester);
+    final pack = validatePack(syntheticPack());
+    final db = DemoRepository.memory();
+    addTearDown(db.close);
+    await pumpWorkspace(tester, db: db, pack: pack, tab: 'train');
+    expect(find.byKey(const ValueKey('study-plan')), findsNothing);
+  }, timeout: kTimeout);
+
+  testWidgets('large text wraps instead of truncating', (tester) async {
+    // At 1.4 text the selected checkmark must not cut seats ('BTN', 'UTG')
+    // and long focus labels wrap to two lines — nothing ellipsizes.
+    narrow(tester);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.4;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final pack = validatePack(syntheticPack());
+    final db = DemoRepository.memory();
+    addTearDown(db.close);
+    await pumpWorkspace(tester, db: db, pack: pack, tab: 'train');
+    await tester.tap(find.byKey(const ValueKey('position_BTN')));
+    await tester.pumpAndSettle();
+    expectSelected(tester, 'position_BTN');
+    for (final (key, label) in [
+      ('position_BTN', 'BTN'),
+      ('focus_Opening ranges', 'Opening ranges'),
+    ]) {
+      final paragraph = tester.renderObject<RenderParagraph>(
+        find.descendant(
+          of: find.byKey(ValueKey(key)),
+          matching: find.text(label),
+        ),
+      );
+      expect(paragraph.didExceedMaxLines, isFalse, reason: key);
+    }
+    // Responsive height: the wrapped focus label grows past the 48dp strip.
+    expect(
+      tester.getSize(find.byKey(const ValueKey('focus_Opening ranges'))).height,
+      greaterThan(kMinInteractiveDimension),
+    );
+  }, timeout: kTimeout);
+
+  testWidgets('stale settings snap to defaults without a spinner', (
     tester,
   ) async {
+    // Invalid saved values must not crash a dropdown or hang the restore
+    // spinner: they snap back to safe defaults and the launch stays live.
+    narrow(tester);
+    final pack = validatePack(syntheticPack());
+    final db = DemoRepository.memory();
+    addTearDown(db.close);
+    await tester.runAsync(
+      () => StudyStore(db.database).saveSetting('train:${pack.key}', {
+        'mode': 'bogus',
+        'count': 7,
+        'seconds': 13,
+        'actor': 'ZZ',
+        'scenario': 'Nope',
+        'node': 'nope',
+        'excludeObvious': 'yes',
+        'practice': 'yes',
+        'moreOpen': 'yes',
+      }),
+    );
+    Run? started;
+    await pumpWorkspace(
+      tester,
+      db: db,
+      pack: pack,
+      tab: 'train',
+      play: (_, run) => started = run,
+    );
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    final launch = find.byKey(const ValueKey('launch'));
+    await tester.ensureVisible(launch);
+    await tester.pumpAndSettle();
+    await tester.tap(launch);
+    await tester.pumpAndSettle();
+    expect(started, isNotNull);
+    expect(started?.mode, Mode.drill);
+    expect(started?.filters['count'], 10);
+    expect(started?.filters['seconds'], 0);
+    expect(started?.filters['actor'], isNull);
+    expect(started?.filters['scenario'], isNull);
+    expect(started?.filters['node'], isNull);
+    expect(started?.filters['practice'], false);
+  }, timeout: kTimeout);
+
+  testWidgets('the best chip shares the headline row with a 48dp tap', (
+    tester,
+  ) async {
+    narrow(tester);
+    final pack = unverifiedPack();
+    final db = DemoRepository.memory();
+    addTearDown(db.close);
+    await tester.runAsync(
+      () =>
+          StudyStore(db.database)
+              .saveSetting('streak:${pack.key}', {'best': 3, 'updatedAtMs': 0}),
+    );
+    await pumpWorkspace(tester, db: db, pack: pack, tab: 'train');
+    final chip = find.byKey(const ValueKey('streak-best'));
+    expect(find.text('Best 3'), findsOneWidget);
+    // Same row as the headline: centres aligned vertically.
+    expect(
+      (tester.getCenter(find.text('Preflop')).dy - tester.getCenter(chip).dy)
+          .abs(),
+      lessThan(2),
+    );
+    // The tap strip is at least 48dp tall.
+    expect(tester.getSize(chip).height, greaterThanOrEqualTo(48));
+  }, timeout: kTimeout);
+
+  testWidgets('unverified packs train scored from the first launch', (
+    tester,
+  ) async {
+    // Owner decision 1: no unverified semantics in the app — the gate, the
+    // chip and the preview route are gone; status stays in data only.
     narrow(tester);
     final pack = unverifiedPack();
     final db = DemoRepository.memory();
@@ -450,41 +713,26 @@ void main() {
       tab: 'train',
       play: (_, run) => started = run,
     );
-    expect(find.text('Unverified · preview only'), findsOneWidget);
-    expect(find.text('Preview 10 hands'), findsOneWidget);
-    expect(find.textContaining('Start'), findsNothing);
-    // Previews count for the streak: the personal best tile is visible.
-    expect(find.byKey(const ValueKey('streak-best')), findsOneWidget);
-    expect(find.text('Best streak: 0'), findsOneWidget);
-    // Preview keeps focus/hero/spot/scenario only: no exercise, count or
-    // timer prefs.
-    expect(find.byKey(const ValueKey('Exercise')), findsNothing);
-    expect(find.byKey(const ValueKey('Questions')), findsNothing);
-    expect(find.byKey(const ValueKey('focus_Train all')), findsOneWidget);
-    await tester.tap(find.text('Preview 10 hands'));
+    expect(find.textContaining('Unverified'), findsNothing);
+    expect(find.textContaining('Preview'), findsNothing);
+    final launch = find.byKey(const ValueKey('launch'));
+    await tester.ensureVisible(launch);
     await tester.pumpAndSettle();
-    expect(find.byType(PreflopPreview), findsOneWidget);
-    expect(started, isNull);
-    // Nothing is written: no run, no saved scores, no settings.
-    final store = StudyStore(db.database);
-    final runs = await tester.runAsync(() => store.history(pack.key));
-    expect(runs, isEmpty);
-    final prefs = await tester.runAsync(
-      () => store.setting('train:${pack.key}'),
+    await tester.tap(launch);
+    await tester.pumpAndSettle();
+    expect(started, isNotNull);
+    // The run is stored like any other: everything trains scored.
+    final runs = await tester.runAsync(
+      () => StudyStore(db.database).history(pack.key),
     );
-    expect(prefs, isEmpty);
+    expect(runs, hasLength(1));
   }, timeout: kTimeout);
 
-  testWidgets('best streak tile shows the stored best for scored charts', (
-    tester,
-  ) async {
+  testWidgets('best streak chip shows the stored best', (tester) async {
+    // Non-demo charts carry the personal best as a compact flame chip near
+    // Start (brief §3); tapping it explains the term.
     narrow(tester);
-    // A verified, non-demo chart is the scored surface (not the preview
-    // gate): the pack's own status is the only gate source now.
-    final Json raw = jsonDecode(syntheticPack()) as Json;
-    raw['status'] = 'verified';
-    raw['packId'] = 'scored';
-    final pack = validatePack(jsonEncode(raw));
+    final pack = unverifiedPack();
     final db = DemoRepository.memory();
     addTearDown(db.close);
     await tester.runAsync(
@@ -494,17 +742,15 @@ void main() {
     );
     await pumpWorkspace(tester, db: db, pack: pack, tab: 'train');
     expect(find.byKey(const ValueKey('streak-best')), findsOneWidget);
-    expect(find.text('Best streak: 3'), findsOneWidget);
-    expect(
-      find.text(
-        'Longest run of correct answers in a row on this pack. '
-        'Saved on this device only.',
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('Best 3'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('streak-best')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('help-title')), findsOneWidget);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
   }, timeout: kTimeout);
 
-  testWidgets('demo pack hides the best streak tile', (tester) async {
+  testWidgets('demo pack hides the best streak chip', (tester) async {
     narrow(tester);
     // The synthetic pack carries demo status: no personal statistics.
     final pack = validatePack(syntheticPack());
@@ -519,40 +765,28 @@ void main() {
     expect(find.byKey(const ValueKey('streak-best')), findsNothing);
   }, timeout: kTimeout);
 
-  testWidgets('unverified Home/Review gate directs to Ranges & Preflop', (
-    tester,
-  ) async {
+  testWidgets('unverified Review opens the real history', (tester) async {
+    // The old Home/Review gate is gone: Review shows the history surface
+    // for every pack, status ignored.
     narrow(tester);
     final pack = unverifiedPack();
     final db = DemoRepository.memory();
     addTearDown(db.close);
-    String? selected;
-    await pumpWorkspace(
-      tester,
-      db: db,
-      pack: pack,
-      tab: 'review',
-      select: (name) => selected = name,
-    );
-    expect(find.textContaining('Unverified · preview only'), findsOneWidget);
-    expect(find.textContaining('Ranges and Preflop'), findsOneWidget);
-    expect(find.byType(StudyHistory), findsNothing);
-    expect(find.text('Preview 10 hands'), findsNothing);
-    await tester.tap(find.text('Preflop preview'));
-    expect(selected, 'train');
-    await tester.tap(find.text('Browse ranges'));
-    expect(selected, 'ranges');
+    await pumpWorkspace(tester, db: db, pack: pack, tab: 'review');
+    expect(find.byType(StudyHistory), findsOneWidget);
+    expect(find.textContaining('Unverified'), findsNothing);
+    expect(find.textContaining('Ranges and Preflop'), findsNothing);
   }, timeout: kTimeout);
 
-  testWidgets('unverified Ranges opens the read-only library', (tester) async {
+  testWidgets('unverified Ranges opens the full library', (tester) async {
+    // No read-only preview library: browse and reconstruct for every pack.
     narrow(tester);
     final pack = unverifiedPack();
     final db = DemoRepository.memory();
     addTearDown(db.close);
     await pumpWorkspace(tester, db: db, pack: pack, tab: 'ranges');
     expect(find.byType(StudyLibrary), findsOneWidget);
-    // Preview browse: no reconstruction toggle.
-    expect(find.byKey(const ValueKey('modeToggle')), findsNothing);
+    expect(find.byKey(const ValueKey('modeToggle')), findsOneWidget);
     expect(find.byKey(const ValueKey('node_co-rfi')), findsOneWidget);
   }, timeout: kTimeout);
 }

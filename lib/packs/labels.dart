@@ -89,7 +89,33 @@ const double kFrequencyEpsilon = 1e-4;
 
 /// Display percentage, rounded to 2 decimals. A positive frequency that
 /// rounds away to zero stays explicitly tiny instead of showing 0%.
+/// Precision is the content in the matrix and list views; feedback and
+/// reveal rows use [mixPercentage] instead.
 String percentage(double frequency) {
   if (frequency > 0 && frequency < kFrequencyEpsilon) return '<0.01%';
   return '${(frequency * 100).toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '')}%';
+}
+
+/// Whole-percent share for feedback headline and reveal rows: mixes read as
+/// instructions ('Raise 62% / Fold 38%'), not solver noise.
+String mixPercentage(double frequency) {
+  if (frequency < kFrequencyEpsilon) return '0%';
+  if (frequency < .01) return '<1%';
+  if (frequency > .99 && frequency <= 1 - kFrequencyEpsilon) return '>99%';
+  return '${(frequency * 100).round()}%';
+}
+
+/// One plain chart-identity line shared by Home, Preflop and Ranges:
+/// '6-max · 100 BB · no rake · GTOpen'. The source label is the first word
+/// of the pack's source name ('GTOpen experimental' → 'GTOpen').
+String chartIdentity(Pack pack) =>
+    '${pack.seats.length}-max · ${bb(pack.stackMbb)} · '
+    '${rakeLabel(<String, dynamic>{'percent': pack.rake.percent, 'capMbb': pack.rake.capMbb, 'rule': pack.rake.rule, 'dropMbb': pack.rake.dropMbb})} · '
+    '${sourceLabel(pack)}';
+
+/// The short source label for the identity line.
+String sourceLabel(Pack pack) {
+  final String name = '${pack.source['name'] ?? ''}'.trim();
+  if (name.isEmpty) return 'chart';
+  return name.split(RegExp(r'\s+')).first;
 }

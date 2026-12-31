@@ -6,9 +6,13 @@ import '../packs/providers.dart';
 import 'store.dart';
 import 'types.dart';
 
-final storeProvider = Provider(
-  (ref) => StudyStore(ref.watch(repositoryProvider).database),
-);
+final storeProvider = Provider((ref) {
+  final store = StudyStore(ref.watch(repositoryProvider).database);
+  // The store owns the ephemeral practice database; close it with the
+  // provider so it never outlives the session that created it.
+  ref.onDispose(store.dispose);
+  return store;
+});
 
 /// Open the exact frozen assessment before routing to any solution views.
 /// The one chart ships bundled, so a pending run restores against it.

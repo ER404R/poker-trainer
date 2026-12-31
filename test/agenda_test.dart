@@ -21,8 +21,7 @@ void main() {
     addTearDown(db.close);
     final clock = DateTime(2026, 12, 31);
     final store = StudyStore(db.database, now: () => clock);
-    // The pack's own status is the only gate source now: a verified
-    // synthetic pack in a disposable DB exercises the scored path.
+    // A non-demo fixture exercises the scored path in a disposable DB.
     final data = jsonDecode(syntheticPack());
     data['status'] = 'verified';
     final pack = validatePack(jsonEncode(data));
@@ -37,7 +36,7 @@ void main() {
           home: Scaffold(
             body: Workspace(
               pack: pack,
-              tab: 'home',
+              tab: 'train',
               select: (_) {},
               play: (_, r) => started = r,
             ),
@@ -46,7 +45,14 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    // The coach (baseline/daily/repair launch) lives behind the collapsed
+    // 'Study plan' tile on the production Preflop tab.
+    final studyPlan = find.byKey(const ValueKey('study-plan'));
+    await tester.ensureVisible(studyPlan);
+    await tester.tap(studyPlan);
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Skip for now'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Skip for now'));
     await tester.pumpAndSettle();
     final daily = find.byKey(const ValueKey('daily'));

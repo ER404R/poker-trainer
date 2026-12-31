@@ -21,6 +21,7 @@ import '../packs/labels.dart';
 import '../packs/pack.dart';
 import 'engine.dart';
 import 'feedback.dart';
+import 'help.dart';
 import 'types.dart';
 
 // Dark, high-contrast palette for the question card (spec §4).
@@ -42,12 +43,12 @@ final BoxDecoration _cardDeco = BoxDecoration(
 
 String _two(int n) => n.toString().padLeft(2, '0');
 
-/// The decision screen body (spec §4): profile and session progress at the
-/// top, a compact table with positions, dealer, stacks, contributions and
-/// folded seats, then pot, hero cards and a readable action history.
-/// Labelled action buttons are anchored at the bottom; extra sizes wrap
-/// without truncation. Scroll the whole body; at 360 × 800 and with scaled
-/// text nothing overflows.
+/// The decision screen body (spec §4, brief §5): one compact progress row
+/// with streak and help in the header; the centered spot label and hero
+/// cards, then the feedback card once answered; pot, call and the single
+/// table/history strip below. Actions are anchored at the bottom with the
+/// compact confidence row above them. Scroll the whole body; at 360 × 800
+/// and with scaled text nothing overflows.
 class Question extends StatefulWidget {
   const Question({
     super.key,
@@ -59,7 +60,7 @@ class Question extends StatefulWidget {
     required this.busy,
     required this.answer,
     required this.streak,
-    required this.best,
+    required this.unscored,
     required this.submit,
     required this.onNext,
     required this.onMatrix,
@@ -86,8 +87,11 @@ class Question extends StatefulWidget {
   final Attempt? answer;
 
   /// In-memory consecutive-correct streak (correct +1, wrong 0, no verdict
-  /// unchanged) and the stored personal best for this pack.
-  final int streak, best;
+  /// unchanged). The personal best lives in the setup/summary, not here.
+  final int streak;
+
+  /// Practice run: the same card, one muted 'Practice — not scored' line.
+  final bool unscored;
 
   final ValueChanged<Attempt> submit;
   final VoidCallback onNext;
@@ -249,7 +253,6 @@ class _QuestionState extends State<Question> {
     final Spot? spot = spotOf(widget.pack, widget.prompt.node);
     final Attempt? answer = widget.answer;
     final bool answered = _answered;
-    final bool interactive = _interactive;
     final ({Grade grade, StudyFeedback feedback})? result = answer == null
         ? null
         : _feedbackFor(answer);
@@ -273,17 +276,6 @@ class _QuestionState extends State<Question> {
                 children: <Widget>[
                   if (MediaQuery.sizeOf(context).height < 540)
                     _header(context, spot),
-                  if (result != null)
-                    _FeedbackCard(
-                      result: result,
-                      pack: widget.pack,
-                      prompt: widget.prompt,
-                      spot: spot,
-                      busy: widget.busy,
-                      onMatrix: widget.onMatrix,
-                      onPractise: widget.onPractise,
-                      onFrequency: widget.onFrequency,
-                    ),
                   if (!widget.assessment &&
                       widget.prompt.reason.contains('fallback'))
                     const Text('No boundary hands available · regular drill'),
@@ -293,15 +285,34 @@ class _QuestionState extends State<Question> {
                           ) ??
                           false))
                     const Text('Practice · reach unavailable'),
+                  // One strong, centered spot label: the position line lives
+                  // here, never duplicated beside the cards (brief §5).
                   if (spot != null) ...<Widget>[
-                    SpotTable(pack: widget.pack, spot: spot),
-                    const SizedBox(height: 12),
-                    PotLine(spot: spot),
-                    const SizedBox(height: 12),
-                    HistoryTags(spot: spot, actor: spot.actor),
+                    Text(
+                      preflopSpotLabel(spot),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                     const SizedBox(height: 12),
                   ],
-                  HeroCards(prompt: widget.prompt, actor: spot?.actor ?? '—'),
+                  HeroCards(prompt: widget.prompt),
+                  if (result != null) ...<Widget>[
+                    const SizedBox(height: 12),
+                    _FeedbackCard(
+                      result: result,
+                      pack: widget.pack,
+                      prompt: widget.prompt,
+                      spot: spot,
+                      busy: widget.busy,
+                      unscored: widget.unscored,
+                      onMatrix: widget.onMatrix,
+                      onPractise: widget.onPractise,
+                      onFrequency: widget.onFrequency,
+                    ),
+                  ],
                   if (!answered && widget.prompt.mode == Mode.rng) ...<Widget>[
                     const SizedBox(height: 12),
                     _TicketCard(ticket: widget.prompt.ticket),
@@ -312,7 +323,7 @@ class _QuestionState extends State<Question> {
                       spot: spot,
                       stackMbb: widget.pack.stackMbb,
                       split: _split,
-                      enabled: interactive,
+                      enabled: _interactive,
                       onChanged: (int i, double v) =>
                           setState(() => _split[i] = v),
                     ),
@@ -326,14 +337,6 @@ class _QuestionState extends State<Question> {
                       hand: widget.prompt.hand,
                     ),
                   ],
-                  if (!answered) ...<Widget>[
-                    const SizedBox(height: 12),
-                    _ConfidenceRow(
-                      sure: _sure,
-                      enabled: interactive,
-                      onSure: (bool v) => setState(() => _sure = v),
-                    ),
-                  ],
                   if (answered && widget.assessment) ...<Widget>[
                     const SizedBox(height: 12),
                     _AssessmentAnsweredCard(
@@ -341,6 +344,12 @@ class _QuestionState extends State<Question> {
                       stackMbb: widget.pack.stackMbb,
                       answer: answer!,
                     ),
+                  ],
+                  if (spot != null) ...<Widget>[
+                    const SizedBox(height: 12),
+                    PotLine(spot: spot),
+                    const SizedBox(height: 10),
+                    _TableStrip(pack: widget.pack, spot: spot),
                   ],
                 ],
               ),
@@ -357,91 +366,73 @@ class _QuestionState extends State<Question> {
     );
   }
 
+  /// One compact row: progress, streak and the 48dp help entry — the mode
+  /// name lives in the parent's app bar, never twice (brief §5).
   Widget _header(BuildContext context, Spot? spot) {
     final int decided = widget.index + (_answered ? 1 : 0);
     final String progress = widget.total == 0
         ? 'Question ${widget.index + 1} · unlimited'
         : 'Question ${min(widget.index + 1, widget.total)} / ${widget.total}';
-    final String profile = <String>[
-      '${widget.pack.seats.length}-max',
-      bb(widget.pack.stackMbb),
-      if (spot != null) spot.state.scenario,
-      '${widget.pack.rake.percent}% · ${bb(widget.pack.rake.capMbb)} cap · '
-          '${widget.pack.rake.rule} · ${bb(widget.pack.rake.dropMbb)} drop',
-      '${widget.pack.id} r${widget.pack.revision}',
-    ].where((String s) => s.isNotEmpty).join(' · ');
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+      padding: const EdgeInsets.fromLTRB(16, 8, 4, 6),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           Row(
             children: <Widget>[
-              Flexible(
+              Expanded(
                 child: Text(
-                  widget.prompt.mode.title,
-                  style: Theme.of(context).textTheme.titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w700),
+                  progress,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: _muted,
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
               if (widget.pack.demo) const _DemoChip(),
               const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  progress,
-                  textAlign: TextAlign.right,
-                  style: const TextStyle(fontSize: 13, color: _muted),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 2),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: <Widget>[
-              // The profile meta ellipsizes instead of forcing the fixed
-              // streak chip off-screen at narrow widths or scaled text.
-              Flexible(
-                child: Text(
-                  profile,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12, color: _muted),
-                ),
-              ),
-              const SizedBox(width: 8),
-              // In-memory streak and stored personal best (never a verdict).
-              // Demo packs hide the chip: their workspace hides the
-              // Best-streak tile, so 'best' would have no explanation there.
-              if (!widget.pack.demo)
-                Semantics(
-                  label:
-                      'Streak ${widget.streak}. Personal best streak: ${widget.best}.',
-                  child: Container(
-                    key: const ValueKey<String>('streak-chip'),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0x33F2B33D),
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: const Color(0x66F2B33D)),
-                    ),
-                    child: Text(
-                      'Streak ${widget.streak} · local best ${widget.best}',
-                      style: const TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        color: _amber,
+              // In-memory streak only (brief §5): the personal best lives in
+              // setup and the summary, and the live streak is hidden during
+              // assessments so a reset never leaks the verdict. Tap for the
+              // one-line explanation.
+              if (!widget.pack.demo && !widget.assessment)
+                GestureDetector(
+                  onTap: () => showHelpSheet(context, term: 'Streak'),
+                  child: Semantics(
+                    label: 'Streak ${widget.streak}.',
+                    child: Container(
+                      key: const ValueKey<String>('streak-chip'),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0x33F2B33D),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: const Color(0x66F2B33D)),
+                      ),
+                      child: Text(
+                        'Streak ${widget.streak}',
+                        style: const TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: _amber,
+                        ),
                       ),
                     ),
                   ),
                 ),
+              IconButton(
+                key: const ValueKey<String>('help'),
+                onPressed: () => showHelpSheet(context),
+                icon: const Icon(Icons.help_outline, size: 20),
+                tooltip: 'Help',
+              ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           LinearProgressIndicator(
             // total == 0 is unlimited: no fixed progress fraction.
             value: widget.total == 0 ? 0 : decided / widget.total,
@@ -470,6 +461,16 @@ class _QuestionState extends State<Question> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
+              // Compact confidence row directly above the buttons (brief §5):
+              // optional and cost-free, never evidence of correctness.
+              if (!answered) ...<Widget>[
+                _ConfidenceRow(
+                  sure: _sure,
+                  enabled: interactive,
+                  onSure: (bool v) => setState(() => _sure = v),
+                ),
+                const SizedBox(height: 8),
+              ],
               if (answered)
                 Row(
                   children: <Widget>[
@@ -512,34 +513,65 @@ class _QuestionState extends State<Question> {
                   ),
                 )
               else if (actions.isNotEmpty)
-                // Neutral for every action: no answer revealed through colour.
-                // Pack order is kept; extra sizes wrap without truncation.
-                Wrap(
-                  alignment: WrapAlignment.center,
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: <Widget>[
-                    for (int i = 0; i < actions.length; i++)
-                      ElevatedButton(
-                        key: ValueKey<String>('action-$i'),
-                        onPressed: interactive ? () => _submitChoice(i) : null,
-                        style: ElevatedButton.styleFrom(
-                          minimumSize: const Size(96, 48),
-                          backgroundColor: _actionBg,
-                          foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                        ),
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            choiceLabel(spot!, i, widget.pack.stackMbb),
-                          ),
-                        ),
+                // Brief §5: full-width stacked buttons when three actions or
+                // fewer, a wrapping grid beyond that. Neutral styling: no
+                // colour or ordering reveals the answer; pack order is kept.
+                actions.length <= 3
+                    ? Column(
+                        children: <Widget>[
+                          for (int i = 0; i < actions.length; i++) ...<Widget>[
+                            if (i > 0) const SizedBox(height: 8),
+                            ElevatedButton(
+                              key: ValueKey<String>('action-$i'),
+                              onPressed: interactive
+                                  ? () => _submitChoice(i)
+                                  : null,
+                              style: ElevatedButton.styleFrom(
+                                minimumSize: const Size(double.infinity, 48),
+                                backgroundColor: _actionBg,
+                                foregroundColor: Colors.white,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                              ),
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  choiceLabel(spot!, i, widget.pack.stackMbb),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      )
+                    : Wrap(
+                        alignment: WrapAlignment.center,
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: <Widget>[
+                          for (int i = 0; i < actions.length; i++)
+                            ElevatedButton(
+                              key: ValueKey<String>('action-$i'),
+                              onPressed: interactive
+                                  ? () => _submitChoice(i)
+                                  : null,
+                              style: ElevatedButton.styleFrom(
+                                minimumSize: const Size(96, 48),
+                                backgroundColor: _actionBg,
+                                foregroundColor: Colors.white,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                              ),
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  choiceLabel(spot!, i, widget.pack.stackMbb),
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
-                  ],
-                ),
               if (_isLearn && !answered) ...<Widget>[
                 const SizedBox(height: 8),
                 OutlinedButton.icon(
@@ -616,22 +648,21 @@ class AnswerCard extends StatelessWidget {
             style: const TextStyle(fontSize: 13, color: _muted),
           ),
           const SizedBox(height: 6),
-          VerdictBanner(grade: g, rng: prompt.mode == Mode.rng),
-          const SizedBox(height: 6),
-          _FactsList(feedback: feedback),
-          if (spot != null)
-            _CounterpartToggle(
-              spot: spot,
-              stackMbb: pack.stackMbb,
-              hand: prompt.hand,
-            ),
+          FeedbackPanel(
+            feedback: feedback,
+            grade: g,
+            rng: prompt.mode == Mode.rng,
+            spot: spot,
+            hand: prompt.hand,
+            stackMbb: pack.stackMbb,
+          ),
         ],
       ),
     );
   }
 }
 
-// ---- shared board pieces (also used by the preview route) -------------------
+// ---- shared board pieces ---------------------------------------------------
 
 /// The compact spot table (spec §4): positions, dealer, stacks,
 /// contributions and folded seats, for any 4–9 seat pack. It fits the
@@ -768,7 +799,9 @@ class SpotTable extends StatelessWidget {
   }
 }
 
-/// Pot, amount to call, last raise and scenario (spec §4).
+/// Pot and amount to call, front and centre (spec §4): the pot is bold, the
+/// call is a mint chip so the price of acting is never buried. The total
+/// raise size is already in the spot title and action history.
 class PotLine extends StatelessWidget {
   const PotLine({super.key, required this.spot});
 
@@ -777,63 +810,132 @@ class PotLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final BettingState state = spot.state;
-    final String extra = <String>[
-      if (state.callMbb > 0) 'To call ${bb(state.callMbb)}',
-      if (state.lastRaiseMbb > 0) 'Last raise ${bb(state.lastRaiseMbb)}',
-      state.scenario,
-    ].join(' · ');
-    return Row(
+    // Wrap keeps pot and call on one line at real widths and degrades to a
+    // second line under huge text instead of overflowing.
+    return Wrap(
+      spacing: 10,
+      runSpacing: 6,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: <Widget>[
         Text(
           'Pot ${bb(state.potMbb)}',
-          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
         ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            extra,
-            style: const TextStyle(fontSize: 12, color: _muted),
+        if (state.callMbb > 0)
+          Container(
+            key: const ValueKey<String>('to-call'),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: const Color(0x2263E6BE),
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: const Color(0x6663E6BE)),
+            ),
+            child: Text(
+              'To call ${bb(state.callMbb)}',
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: _mint,
+              ),
+            ),
           ),
-        ),
       ],
     );
   }
 }
 
-/// Readable action history: ordered prior actions including folds, plus the
-/// actor tag (spec §4).
-class HistoryTags extends StatelessWidget {
-  const HistoryTags({super.key, required this.spot, required this.actor});
+/// One compact, readable history: wrapping chips
+/// where every seat appears exactly once — acted seats show their action
+/// with the size ('UTG fold', 'CO raise 3 BB'), the actor shows 'you', and
+/// untouched seats keep their stack ('BTN 100'). No 'fold' vs 'folded'
+/// duplicates. Tapping opens the full [SpotTable] sheet.
+class _TableStrip extends StatelessWidget {
+  const _TableStrip({required this.pack, required this.spot});
 
+  final Pack pack;
   final Spot spot;
-  final String actor;
 
-  String _label(String action, int target) => switch (action) {
+  /// Stack in BB without the unit: 99500 → '99.5', 1000 → '1'.
+  static String _bb(int mbb) {
+    final String s = (mbb / 1000).toStringAsFixed(1);
+    return s.replaceFirst(RegExp(r'\.?0+$'), '');
+  }
+
+  String _verb(String action, int target) => switch (action) {
     'fold' => 'fold',
     'check' => 'check',
-    'call' => 'call to ${bb(target)}',
-    'complete' => 'complete to ${bb(target)}',
-    'raise' => 'raise to ${bb(target)}',
+    'call' => 'call ${bb(target)}',
+    'complete' => 'complete ${bb(target)}',
+    'raise' => 'raise ${bb(target)}',
     'allIn' => 'all-in ${bb(target)}',
     _ => action,
   };
 
+  String _chip(String seat) {
+    final BettingState state = spot.state;
+    for (final (String s, String action, int target) in spot.history) {
+      if (s == seat) return '$seat ${_verb(action, target)}';
+    }
+    if (state.folded.contains(seat)) return '$seat fold';
+    if (seat == spot.actor) return '$seat you';
+    return '$seat ${_bb(pack.stackMbb - (state.contributions[seat] ?? 0))}';
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      spacing: 6,
-      runSpacing: 6,
-      children: <Widget>[
-        for (final (String seat, String action, int target) in spot.history)
-          _ActionTag('$seat ${_label(action, target)}'),
-        _ActionTag('$actor — you', highlight: true),
-      ],
+    return InkWell(
+      key: const ValueKey<String>('seat-strip'),
+      onTap: () => showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        isScrollControlled: true,
+        builder: (BuildContext sheetContext) => SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  preflopSpotLabel(spot),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 8),
+                SpotTable(pack: pack, spot: spot),
+              ],
+            ),
+          ),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              Icon(Icons.table_rows_outlined, size: 16, color: _muted),
+              SizedBox(width: 6),
+              Text('Table', style: TextStyle(color: _muted, fontSize: 13)),
+              Icon(Icons.expand_more, size: 18, color: _muted),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final String seat in pack.seats)
+                _Chip(_chip(seat), highlight: seat == spot.actor),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
 
-class _ActionTag extends StatelessWidget {
-  const _ActionTag(this.label, {this.highlight = false});
+class _Chip extends StatelessWidget {
+  const _Chip(this.label, {this.highlight = false});
 
   final String label;
   final bool highlight;
@@ -861,58 +963,87 @@ class _ActionTag extends StatelessWidget {
   }
 }
 
-/// Hero cards and hand class (spec §4).
+/// Hero cards and hand class (spec §4): two crisp playing cards centred as
+/// one unit, with the hand notation beside them in large bold type.
 class HeroCards extends StatelessWidget {
-  const HeroCards({super.key, required this.prompt, required this.actor});
+  const HeroCards({super.key, required this.prompt});
 
   final Prompt prompt;
-  final String actor;
 
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      alignment: WrapAlignment.center,
-      spacing: 10,
-      runSpacing: 10,
-      crossAxisAlignment: WrapCrossAlignment.center,
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: <Widget>[
-        Text(
-          'Hero · $actor',
-          style: const TextStyle(fontSize: 13, color: _muted),
-        ),
-        _CardChip(prompt.first),
-        _CardChip(prompt.second),
+        _PlayingCard(prompt.first),
+        const SizedBox(width: 10),
+        _PlayingCard(prompt.second),
+        const SizedBox(width: 12),
         Text(
           prompt.hand,
-          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
         ),
       ],
     );
   }
 }
 
-class _CardChip extends StatelessWidget {
-  const _CardChip(this.card);
+/// A crisp white playing card: rank in the corner, suit centred, soft lift.
+class _PlayingCard extends StatelessWidget {
+  const _PlayingCard(this.card);
 
+  /// One card string, e.g. 'K♠'.
   final String card;
 
   @override
   Widget build(BuildContext context) {
     final bool red = card.contains('♥') || card.contains('♦');
+    final Color ink = red ? _suitRed : _inkOnMint;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      width: 64,
+      height: 92,
       decoration: BoxDecoration(
-        color: const Color(0xFFF4F7F9),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white24),
+        color: const Color(0xFFF7FAFC),
+        borderRadius: BorderRadius.circular(14),
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.35),
+            blurRadius: 14,
+            offset: const Offset(0, 5),
+          ),
+        ],
       ),
-      child: Text(
-        card,
-        style: TextStyle(
-          fontSize: 34,
-          fontWeight: FontWeight.w700,
-          color: red ? _suitRed : _inkOnMint,
-        ),
+      child: Stack(
+        children: <Widget>[
+          if (card.length >= 2) ...<Widget>[
+            Positioned(
+              left: 8,
+              top: 6,
+              child: Text(
+                card[0],
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                  color: ink,
+                ),
+              ),
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 10,
+              child: Text(
+                card[1],
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 36, color: ink),
+              ),
+            ),
+          ] else
+            Center(
+              child: Text(card, style: TextStyle(fontSize: 28, color: ink)),
+            ),
+        ],
       ),
     );
   }
@@ -1099,32 +1230,41 @@ class _ConfidenceRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Wrap(
+      alignment: WrapAlignment.center,
       spacing: 8,
-      runSpacing: 8,
+      runSpacing: 2,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: <Widget>[
         const Text(
           'Confidence (optional)',
           style: TextStyle(fontSize: 12, color: _muted),
         ),
-        // 48dp tap strips for both confidence options.
-        SizedBox(
-          height: kMinInteractiveDimension,
-          child: ChoiceChip(
-            key: const ValueKey<String>('sure'),
-            label: const Text('Sure'),
-            selected: sure == true,
-            onSelected: enabled ? (_) => onSure(true) : null,
-          ),
-        ),
-        SizedBox(
-          height: kMinInteractiveDimension,
-          child: ChoiceChip(
-            key: const ValueKey<String>('unsure'),
-            label: const Text('Unsure'),
-            selected: sure == false,
-            onSelected: enabled ? (_) => onSure(false) : null,
-          ),
+        // Keep both options together if large type pushes them below the label.
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 8,
+          children: [
+            SizedBox(
+              height: kMinInteractiveDimension,
+              child: ChoiceChip(
+                key: const ValueKey<String>('sure'),
+                showCheckmark: false,
+                label: const Text('Sure'),
+                selected: sure == true,
+                onSelected: enabled ? (_) => onSure(true) : null,
+              ),
+            ),
+            SizedBox(
+              height: kMinInteractiveDimension,
+              child: ChoiceChip(
+                key: const ValueKey<String>('unsure'),
+                showCheckmark: false,
+                label: const Text('Unsure'),
+                selected: sure == false,
+                onSelected: enabled ? (_) => onSure(false) : null,
+              ),
+            ),
+          ],
         ),
       ],
     );
@@ -1171,9 +1311,11 @@ class _AssessmentAnsweredCard extends StatelessWidget {
   }
 }
 
-/// The post-answer feedback card (spec §6A.B: outcome and exact frequencies
-/// first, then Compare, Range and Practise this spot; Next stays anchored
-/// below for one-thumb reach).
+/// The post-answer feedback card (brief §4, §6): warnings once, the plain
+/// verdict word, proportional frequency bars, one easy 'See chart' entry, and
+/// every secondary fact and action (compare, drill, estimate) folded into a
+/// single 'Details' tile. Practice runs add one muted 'Practice — not scored'
+/// line.
 class _FeedbackCard extends StatelessWidget {
   const _FeedbackCard({
     required this.result,
@@ -1181,6 +1323,7 @@ class _FeedbackCard extends StatelessWidget {
     required this.prompt,
     required this.spot,
     required this.busy,
+    required this.unscored,
     required this.onMatrix,
     required this.onPractise,
     required this.onFrequency,
@@ -1191,72 +1334,281 @@ class _FeedbackCard extends StatelessWidget {
   final Prompt prompt;
   final Spot? spot;
   final bool busy;
+  final bool unscored;
   final VoidCallback onMatrix;
   final VoidCallback onPractise;
   final VoidCallback onFrequency;
 
   @override
   Widget build(BuildContext context) {
-    final StudyFeedback feedback = result.feedback;
-    final Grade g = result.grade;
-    final Spot? spot = this.spot;
-    final Strategy? row = spot?.hands[prompt.hand];
-    final bool mixed =
-        row != null &&
-        row.reachable &&
-        row.p.where((double x) => x > 0).length >= 2;
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: _cardDeco,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          VerdictBanner(grade: g, rng: prompt.mode == Mode.rng),
-          const SizedBox(height: 6),
-          _FactsList(feedback: feedback),
-          if (spot != null)
-            _CounterpartToggle(
-              spot: spot,
-              stackMbb: pack.stackMbb,
-              hand: prompt.hand,
-            ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: <Widget>[
-              OutlinedButton.icon(
-                key: const ValueKey<String>('matrix'),
-                onPressed: busy ? null : onMatrix,
-                icon: const Icon(Icons.grid_view, size: 18),
-                label: const Text('Matrix'),
-              ),
-              OutlinedButton.icon(
-                key: const ValueKey<String>('practise'),
-                onPressed: busy ? null : onPractise,
-                icon: const Icon(Icons.fitness_center, size: 18),
-                label: const Text('Practise this spot'),
-              ),
-              if (mixed)
-                OutlinedButton.icon(
-                  key: const ValueKey<String>('frequency'),
-                  onPressed: busy ? null : onFrequency,
-                  icon: const Icon(Icons.percent, size: 18),
-                  label: const Text('Estimate split'),
-                ),
-            ],
-          ),
-        ],
+      child: FeedbackPanel(
+        feedback: result.feedback,
+        grade: result.grade,
+        rng: prompt.mode == Mode.rng,
+        unscored: unscored,
+        busy: busy,
+        showActions: true,
+        // The anchored 'You chose …' chip next to Next already says it once.
+        hideChoiceOutcome: true,
+        spot: spot,
+        hand: prompt.hand,
+        stackMbb: pack.stackMbb,
+        onMatrix: onMatrix,
+        onPractise: onPractise,
+        onFrequency: onFrequency,
       ),
     );
   }
 }
 
-/// The typed §6A.C facts: warnings first, then each statement with an icon.
-class _FactsList extends StatelessWidget {
-  const _FactsList({required this.feedback});
+/// The shared feedback body: warnings, verdict banner, frequency bars, the
+/// easy chart entry and one 'Details' tile holding every secondary fact and
+/// action. Used by the live drill card and the history review card alike, so
+/// both deduplicate the same way.
+class FeedbackPanel extends StatelessWidget {
+  const FeedbackPanel({
+    super.key,
+    required this.feedback,
+    required this.grade,
+    required this.rng,
+    this.spot,
+    this.hand = '',
+    this.stackMbb = 0,
+    this.unscored = false,
+    this.busy = false,
+    this.showActions = false,
+    this.hideChoiceOutcome = false,
+    this.onMatrix,
+    this.onPractise,
+    this.onFrequency,
+  });
 
   final StudyFeedback feedback;
+  final Grade grade;
+  final bool rng;
+  final Spot? spot;
+  final String hand;
+  final int stackMbb;
+  final bool unscored;
+  final bool busy;
+  final bool showActions;
+  final bool hideChoiceOutcome;
+  final VoidCallback? onMatrix;
+  final VoidCallback? onPractise;
+  final VoidCallback? onFrequency;
+
+  @override
+  Widget build(BuildContext context) {
+    final List<MixEntry> mix = feedback.mix ?? const <MixEntry>[];
+    final List<Fact> facts = <Fact>[
+      for (final Fact fact in feedback.facts)
+        if (fact.text != feedback.detail &&
+            !(hideChoiceOutcome &&
+                fact.kind == FactKind.outcome &&
+                fact.text.startsWith('You')))
+          fact,
+    ];
+    final bool mixed = feedback.next == NextExercise.frequency;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        for (final String warning in feedback.warnings)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                const Icon(Icons.warning_amber, size: 14, color: _amber),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    warning,
+                    style: const TextStyle(fontSize: 12, color: _amber),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        VerdictBanner(feedback: feedback, grade: grade, rng: rng),
+        if (mix.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 12),
+          MixBars(mix: mix),
+        ],
+        if (unscored) ...<Widget>[
+          const SizedBox(height: 8),
+          Text(
+            'Practice — not scored',
+            key: const ValueKey<String>('unscored-note'),
+            style: const TextStyle(fontSize: 12, color: _muted),
+          ),
+        ],
+        if (showActions) ...<Widget>[
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            key: const ValueKey<String>('matrix'),
+            onPressed: busy ? null : onMatrix,
+            icon: const Icon(Icons.grid_view, size: 18),
+            label: const Text('See chart'),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(48),
+            ),
+          ),
+        ],
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Material(
+            type: MaterialType.transparency,
+            child: ExpansionTile(
+              key: const ValueKey<String>('details'),
+              tilePadding: EdgeInsets.zero,
+              childrenPadding: const EdgeInsets.only(bottom: 4),
+              title: Text(
+                'Details',
+                style: const TextStyle(fontSize: 13, color: _muted),
+              ),
+              children: <Widget>[
+                _FactsList(facts: facts),
+                if (spot != null)
+                  _CounterpartToggle(
+                    spot: spot!,
+                    stackMbb: stackMbb,
+                    hand: hand,
+                  ),
+                if (showActions)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: <Widget>[
+                        OutlinedButton.icon(
+                          key: const ValueKey<String>('practise'),
+                          onPressed: busy ? null : onPractise,
+                          icon: const Icon(Icons.fitness_center, size: 18),
+                          label: const Text('Drill this spot'),
+                        ),
+                        if (mixed)
+                          OutlinedButton.icon(
+                            key: const ValueKey<String>('frequency'),
+                            onPressed: busy ? null : onFrequency,
+                            icon: const Icon(Icons.percent, size: 18),
+                            label: const Text('Estimate the split'),
+                          ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Proportional frequency bars (brief §4): one row per supported action —
+/// label, share, and a bar scaled to the share. The chosen action is marked
+/// 'You' in mint; a different main play is marked 'Most played'. A genuine tie
+/// carries no chart marker, so no single best is implied. Small supported
+/// shares keep a visible stub instead of a zero-width bar.
+class MixBars extends StatelessWidget {
+  const MixBars({super.key, required this.mix});
+
+  final List<MixEntry> mix;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        for (final MixEntry entry in mix)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Text(
+                        entry.label,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    if (entry.chosen) ...<Widget>[
+                      const SizedBox(width: 6),
+                      Text(
+                        'You',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          color: _mint,
+                        ),
+                      ),
+                    ],
+                    if (entry.dominant &&
+                        !entry.chosen &&
+                        mix.length > 1) ...<Widget>[
+                      const SizedBox(width: 6),
+                      Text(
+                        'Most played',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white70,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(width: 8),
+                    Text(
+                      mixPercentage(entry.p),
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: Stack(
+                    children: <Widget>[
+                      Container(height: 8, color: Colors.white10),
+                      FractionallySizedBox(
+                        widthFactor: max(0.02, entry.p),
+                        child: Container(
+                          height: 8,
+                          color: entry.chosen
+                              ? _mint
+                              : entry.dominant
+                              ? const Color(0x9963E6BE)
+                              : Colors.white30,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// The typed §6A.C facts, each with an icon. Warnings render once above the
+/// verdict banner, never repeated here.
+class _FactsList extends StatelessWidget {
+  const _FactsList({required this.facts});
+
+  final List<Fact> facts;
 
   static IconData _icon(FactKind kind) => switch (kind) {
     FactKind.outcome => Icons.person_outline,
@@ -1278,24 +1630,7 @@ class _FactsList extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        for (final String warning in feedback.warnings)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 4),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                const Icon(Icons.warning_amber, size: 14, color: _amber),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    warning,
-                    style: const TextStyle(fontSize: 12, color: _amber),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        for (final Fact fact in feedback.facts)
+        for (final Fact fact in facts)
           Padding(
             padding: const EdgeInsets.only(bottom: 4),
             child: Row(
@@ -1322,96 +1657,110 @@ class _FactsList extends StatelessWidget {
   }
 }
 
-/// The post-answer verdict banner (shared by the feedback card, the review
-/// answer card and the preflop preview reveal): one unambiguous wording per
-/// [Grade] — error false 'Correct', true 'Wrong', null 'Not graded' — with
-/// the existing fine-grained fact chip kept as a child ('verdict-fact').
+/// The post-answer verdict banner (shared by the feedback card and the
+/// review answer card): the [StudyFeedback.headline] names the correct
+/// action in words next to the verdict icon (brief §4). The tag replaces
+/// the retired chip vocabulary and opens a one-line help sheet on tap.
 class VerdictBanner extends StatelessWidget {
-  const VerdictBanner({super.key, required this.grade, required this.rng});
+  const VerdictBanner({
+    super.key,
+    required this.feedback,
+    required this.grade,
+    required this.rng,
+  });
 
+  final StudyFeedback feedback;
   final Grade grade;
   final bool rng;
 
   @override
   Widget build(BuildContext context) {
-    final (String label, IconData icon, Color color) = switch (grade.error) {
-      false => ('Correct', Icons.check_circle, _good),
-      true => ('Wrong', Icons.cancel, _bad),
-      _ => ('Not graded', Icons.help_outline, _muted),
+    // A valid strategy can still miss a particular RNG ticket. Reserve red
+    // for a strategy error and explain the execution miss separately.
+    final validMiss =
+        rng &&
+        feedback.tag == 'Ticket miss' &&
+        (grade.supported == true || isNearTie(grade));
+    final verdict = grade.contradiction ? null : grade.error;
+    final (IconData icon, Color color) = switch (verdict) {
+      true when validMiss => (Icons.casino_outlined, _amber),
+      false => (Icons.check_circle, _good),
+      true => (Icons.cancel, _bad),
+      _ => (Icons.help_outline, _muted),
     };
-    final (Color bg, Color border) = switch (grade.error) {
+    final (Color bg, Color border) = switch (verdict) {
+      true when validMiss => (const Color(0x33FBBF24), const Color(0x66FBBF24)),
       false => (const Color(0x334ADE80), const Color(0x664ADE80)),
       true => (const Color(0x33F87171), const Color(0x66F87171)),
       _ => (Colors.white10, Colors.white12),
     };
-    return Container(
+    final String word = grade.contradiction
+        ? 'Not graded'
+        : feedback.headline ?? 'Not graded';
+    final term = feedback.tag ?? (helpTerms.containsKey(word) ? word : null);
+    final tag = feedback.tag;
+    final body = Container(
       // The banner is identified as a whole by 'verdict-banner'.
       key: const ValueKey<String>('verdict-banner'),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      constraints: const BoxConstraints(minHeight: kMinInteractiveDimension),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: border),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Icon(icon, size: 20, color: color),
-          const SizedBox(width: 8),
-          Flexible(
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w700,
-                color: color,
+          Row(
+            children: <Widget>[
+              Icon(icon, size: 20, color: color),
+              const SizedBox(width: 8),
+              Expanded(
+                child: DefaultTextStyle(
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: color,
+                  ),
+                  child: Wrap(
+                    children: [
+                      if (word == 'Mix' && verdict == false)
+                        const Text('Correct · '),
+                      if (word == 'Mix' && validMiss)
+                        const Text('Valid action · '),
+                      Text(word),
+                    ],
+                  ),
+                ),
               ),
-            ),
+              if (term != null)
+                const Icon(Icons.info_outline, size: 18, color: Colors.white70),
+            ],
           ),
-          const SizedBox(width: 8),
-          _VerdictChip(grade: grade, rng: rng),
+          if (tag != null &&
+              tag != 'Not in chart' &&
+              tag != 'No data for this hand')
+            Text(
+              tag,
+              key: const ValueKey<String>('verdict-fact'),
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+          if (feedback.detail != null) ...<Widget>[
+            const SizedBox(height: 4),
+            Text(
+              feedback.detail!,
+              style: const TextStyle(fontSize: 14, color: Colors.white),
+            ),
+          ],
         ],
       ),
     );
-  }
-}
-
-/// Verdict chip (spec §6: supported, near tie, unsupported and unknown stay
-/// distinct; RNG execution is graded separately). Shown only after answering,
-/// never before. Kept as the VerdictBanner's fact child.
-class _VerdictChip extends StatelessWidget {
-  const _VerdictChip({required this.grade, required this.rng});
-
-  final Grade grade;
-  final bool rng;
-
-  @override
-  Widget build(BuildContext context) {
-    final (String label, Color color) = rng
-        ? (grade.error == true
-              ? ('Ticket miss', _bad)
-              : ('Correct ticket', _good))
-        : switch ((grade.error, grade.supported, isNearTie(grade))) {
-            (true, _, _) => ('Error', _bad),
-            (_, _, true) => ('Near tie', _amber),
-            (_, true, _) => ('In range', _good),
-            (_, false, _) => ('Not in range', _bad),
-            _ => ('Unknown', _muted),
-          };
-    return Container(
-      key: const ValueKey<String>('verdict-fact'),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.18),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 10,
-          fontWeight: FontWeight.w700,
-          color: color,
-        ),
-      ),
+    if (term == null) return body;
+    return InkWell(
+      onTap: () => showHelpSheet(context, term: term),
+      borderRadius: BorderRadius.circular(12),
+      child: body,
     );
   }
 }

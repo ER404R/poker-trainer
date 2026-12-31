@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'design.dart';
 import 'home.dart';
 import 'packs/pack.dart';
 import 'packs/providers.dart';
@@ -18,28 +19,10 @@ class PokerTrainer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const mint = Color(0xff63e6be);
     return MaterialApp(
       title: 'Poker Trainer',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          brightness: Brightness.dark,
-          seedColor: mint,
-          primary: mint,
-          surface: const Color(0xff101820),
-          surfaceContainer: const Color(0xff192630),
-        ),
-        filledButtonTheme: FilledButtonThemeData(
-          style: FilledButton.styleFrom(
-            minimumSize: const Size(64, 50),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
-          ),
-        ),
-      ),
+      theme: trainerTheme(),
       home: const _Shell(),
     );
   }
@@ -72,9 +55,15 @@ class _ShellState extends ConsumerState<_Shell> {
 
   Widget page() {
     if (tab == _Tab.more) {
-      return ProfileDetails(statistics: () => select(_Tab.review.index));
+      return MorePage(statistics: () => select(_Tab.review.index));
     }
-    if (tab == _Tab.home) return Home(key: ValueKey(tab));
+    if (tab == _Tab.home) {
+      return Home(
+        key: ValueKey(tab),
+        onStartDrill: () => select(_Tab.train.index),
+        onPlay: (pack, run) => setState(() => playing = (pack, run)),
+      );
+    }
     // Train, Ranges and Review all work on the single bundled chart; the
     // chart loads once through chartProvider (rootBundle + validatePack).
     return ref
@@ -88,7 +77,7 @@ class _ShellState extends ConsumerState<_Shell> {
             ),
           ),
           data: (pack) => Workspace(
-            key: ValueKey(pack.key),
+            key: ValueKey((pack.key, tab)),
             pack: pack,
             tab: tab.name,
             select: (name) => select(_Tab.values.byName(name).index),

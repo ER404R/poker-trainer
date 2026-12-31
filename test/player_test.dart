@@ -37,6 +37,7 @@ void main() {
   });
 
   tearDown(() async {
+    await store.dispose();
     await repo.close();
   });
 
@@ -196,6 +197,13 @@ void main() {
 
   Future<void> tapKey(WidgetTester tester, String key) async {
     final target = find.byKey(ValueKey<String>(key));
+    if (key == 'finish' || key == 'discard') {
+      await tapKey(tester, 'session-menu');
+    }
+    if ((key == 'frequency' || key == 'practise') &&
+        target.evaluate().isEmpty) {
+      await tapKey(tester, 'details');
+    }
     await tester.ensureVisible(target);
     await tester.pumpAndSettle();
     await tester.tap(target);
@@ -233,10 +241,9 @@ void main() {
   testWidgets('streak grows on correct picks and resets on a wrong one', (
     tester,
   ) async {
-    // The streak chip is hidden for demo packs (their workspace hides the
-    // Best-streak tile), so the streak story runs on a scored chart: the
-    // pack's own status is the only gate source now. A distinct packId keeps
-    // it out of the demo fixture's key.
+    // The streak chip is hidden for demo packs, so the streak story runs on
+    // a non-demo chart. Owner decision 1: status never gates anything — the
+    // pack trains scored from the first launch regardless of status.
     final raw = jsonDecode(syntheticPack()) as Map<String, dynamic>;
     raw['packId'] = 'synthetic-verified';
     raw['status'] = 'verified';
@@ -249,20 +256,22 @@ void main() {
       promptOf(pureFoldHand()),
     ]);
     await pumpPlayer(tester, run, withPack: verified);
-    expect(find.text('Streak 0 · local best 0'), findsOneWidget);
+    // The header chip carries the in-memory streak only; the personal best
+    // lives in the store (asserted below), not in the question header.
+    expect(find.text('Streak 0'), findsOneWidget);
 
     await tapKey(tester, 'action-1'); // K7s raise: correct, +1.
-    expect(find.text('Streak 1 · local best 1'), findsOneWidget);
+    expect(find.text('Streak 1'), findsOneWidget);
     expect(await store.streakBest(verified.key), 1);
     await tapKey(tester, 'advance');
 
     await tapKey(tester, 'action-1'); // K7s raise again: correct, +1.
-    expect(find.text('Streak 2 · local best 2'), findsOneWidget);
+    expect(find.text('Streak 2'), findsOneWidget);
     expect(await store.streakBest(verified.key), 2);
     await tapKey(tester, 'advance');
 
     await tapKey(tester, 'action-1'); // pure-fold raise: wrong, reset to 0.
-    expect(find.text('Streak 0 · local best 2'), findsOneWidget);
+    expect(find.text('Streak 0'), findsOneWidget);
     // The personal best survives the miss.
     expect(await store.streakBest(verified.key), 2);
   });
@@ -270,12 +279,37 @@ void main() {
   testWidgets('app bar icons keep the 48dp touch floor', (tester) async {
     final run = await startRun();
     await pumpPlayer(tester, run);
-    for (final key in ['saveExit', 'skip', 'finish', 'discard']) {
+    for (final key in ['saveExit', 'skip', 'pause', 'session-menu']) {
       final Size size = tester.getSize(find.byKey(ValueKey<String>(key)));
       expect(size.width, greaterThanOrEqualTo(48), reason: key);
       expect(size.height, greaterThanOrEqualTo(48), reason: key);
     }
+    await tapKey(tester, 'session-menu');
+    for (final key in ['finish', 'discard']) {
+      expect(
+        tester.getSize(find.byKey(ValueKey(key))).height,
+        greaterThanOrEqualTo(48),
+      );
+    }
   });
+
+  testWidgets(
+    'practice exit is explicit and never offers saved notes or resume',
+    (tester) async {
+      await pumpPlayer(tester, await startRun(filters: {'practice': true}));
+      await tapKey(tester, 'action-0');
+      expect(find.byKey(const ValueKey('bookmark')), findsNothing);
+      expect(find.byKey(const ValueKey('note')), findsNothing);
+      await tapKey(tester, 'saveExit');
+      expect(find.text('Leave practice?'), findsOneWidget);
+      await tapKey(tester, 'discardKeep');
+      expect(closed, isEmpty);
+      await pressBack(tester);
+      await tapKey(tester, 'discardConfirm');
+      expect(closed, hasLength(1));
+      expect(await store.history(profile), isEmpty);
+    },
+  );
 
   testWidgets('manual skip and save on a narrow phone preserves feedback', (
     tester,
@@ -736,10 +770,14 @@ void main() {
     await tapKey(tester, 'finishConfirm');
     expect(find.byType(Summary), findsOneWidget);
 
-    // Inspect shows the study matrix for the selected hand — never another
-    // answer card.
-    final inspect = find.text('Inspect');
+    // 'See chart' (brief §7) shows the study matrix for the selected hand —
+    // never another answer card. The Review list builds lazily: scroll it
+    // into the viewport first, then tap.
+    final inspect = find.text('See chart');
     await tester.scrollUntilVisible(inspect, 240);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(inspect);
+    await tester.pumpAndSettle();
     await tester.tap(inspect);
     await tester.pumpAndSettle();
     final matrix = tester.widget<StudyMatrix>(find.byType(StudyMatrix));

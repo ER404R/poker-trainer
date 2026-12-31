@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../packs/classes.dart';
+import '../packs/labels.dart' show preflopSpotLabel;
 import '../packs/pack.dart';
 import 'diagnostic.dart';
 import 'grid_score.dart';
@@ -144,9 +145,15 @@ class _CoachState extends State<Coach> {
   Widget _retention(Schedule data) => ExpansionTile(
     title: const Text('Retention over time'),
     subtitle: Text(
-      'Corrected today: ${data.correctedToday} · Remembered later: ${data.rememberedLater}\nRetained: ${data.retained} · ${data.activeDays} active days',
+      '${data.activeDays} active ${data.activeDays == 1 ? 'day' : 'days'}',
     ),
     children: [
+      ListTile(
+        title: Text('Retained: ${data.retained}'),
+        subtitle: Text(
+          'Corrected today: ${data.correctedToday} · Remembered later: ${data.rememberedLater}',
+        ),
+      ),
       const Text(
         'Only unassisted first scheduled attempts count as later recall. Two later successes are needed, the last at least seven days after the mistake.',
       ),
@@ -160,7 +167,9 @@ class _CoachState extends State<Coach> {
               expandedCards.remove(c.id);
             }
           }),
-          title: Text('${c.node} · ${c.hand} · ${c.exercise}'),
+          title: Text(
+            '${preflopSpotLabel(spot(c.node))} · ${c.hand} · ${c.exercise}',
+          ),
           subtitle: Text(
             '${c.retained ? "Retained" : "${c.streak} scheduled successes"} · due ${c.due}',
           ),
@@ -327,7 +336,7 @@ class _CoachState extends State<Coach> {
           ),
         if (data != null && !offer && daily.isNotEmpty) ...[
           Text(
-            '$shortDue short reviews due · ${data.activeDays} active study days',
+            '$shortDue short ${shortDue == 1 ? 'review' : 'reviews'} due · ${data.activeDays} active ${data.activeDays == 1 ? 'day' : 'days'}',
           ),
           Text(
             weak == null
@@ -344,7 +353,9 @@ class _CoachState extends State<Coach> {
           ),
           for (final c in data.due.where((c) => c.exercise == 'range'))
             ListTile(
-              title: Text('Reconstruction due · ${c.node}'),
+              title: Text(
+                'Reconstruction due · ${preflopSpotLabel(spot(c.node))}',
+              ),
               onTap: () => reconstruct(spot(c.node)),
             ),
         ],
@@ -377,7 +388,7 @@ class _CoachState extends State<Coach> {
               'Optional checkpoint · ${base.prompts.length} questions',
             ),
             subtitle: Text(
-              '${days.length} more study days · same profile and exercise mix',
+              '${days.length} more study days · same exercise mix',
             ),
             onTap: () => widget.launch(
               Mode.checkpoint,

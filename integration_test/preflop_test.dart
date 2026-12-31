@@ -10,18 +10,19 @@ import 'package:poker_trainer/packs/labels.dart';
 import 'package:poker_trainer/packs/pack.dart';
 import 'package:poker_trainer/packs/providers.dart';
 import 'package:poker_trainer/study/matrix.dart';
-import 'package:poker_trainer/study/preview.dart';
+import 'package:poker_trainer/study/question.dart';
 import 'package:poker_trainer/study/store.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
-  testWidgets('Ranges and focused Preflop previews stay unscored', (
+  testWidgets('Ranges browse and the focused Preflop loop share one chart', (
     tester,
   ) async {
     // The shell loads the one bundled chart itself; the test reads the same
-    // asset to compute expectations.
+    // asset to compute expectations. Owner decision 1: the pack's status
+    // never gates anything — it may stay 'unverified' in data while the app
+    // shows no status semantics anywhere.
     final pack = validatePack(await rootBundle.loadString(kBundledChartAsset));
-    expect(pack.status, 'unverified');
     expect(pack.demo, isFalse);
     final db = DemoRepository.memory();
     addTearDown(db.close);
@@ -43,6 +44,9 @@ void main() {
       await tap(find.byKey(ValueKey(key)));
       await tap(find.text(value).last);
     }
+
+    // No status chip on the landing: the identity line carries no status.
+    expect(find.textContaining('Unverified'), findsNothing);
 
     // The bundled chart is 6-max: exercise CO facing BB's 3-bet to 9 BB.
     const hero = 'CO';
@@ -66,14 +70,14 @@ void main() {
       reason: '${pack.key}: ${target.id} needs a reachable T9s entry',
     );
     final row = target.hands['T9s']!;
+
+    // Ranges: filter to the exact spot and open its chart.
     await tap(find.text('Ranges'));
     await select('filterActor', hero);
     await select('filterScenario', 'Facing 3-bet');
     await tap(find.byKey(ValueKey('node_${target.id}')));
     final matrix = tester.widget<StudyMatrix>(find.byType(StudyMatrix));
     expect(matrix.spot.id, target.id);
-    expect(matrix.previewOnly, isTrue);
-    expect(find.text('Reconstruct'), findsNothing);
     await tap(find.byKey(const ValueKey('cell_T9s')));
     for (final (i, p) in row.p.indexed) {
       expect(
@@ -86,54 +90,26 @@ void main() {
     await tap(find.text('Close'));
     await tester.pageBack();
     await tester.pumpAndSettle();
+
+    // Preflop: the same spot trains in the scored loop. Focus pins the
+    // scenario; the promoted position chip row pins the seat; launch starts
+    // a normal run (no preview route anywhere).
     await tap(find.text('Preflop'));
     await tap(find.text('Facing a 3-bet').first);
-    await tap(find.byKey(const ValueKey('moreOptions')));
+    await tap(find.byKey(const ValueKey('position_$hero')));
     await tap(find.byKey(const ValueKey('launch')));
-    final preview = tester.widget<PreflopPreview>(find.byType(PreflopPreview));
-    final available = pack.nodes
-        .where((s) => s.state.scenario == 'Facing 3-bet')
-        .expand((s) => s.hands.values)
-        .where((h) => h.reachable)
-        .length;
-    expect(preview.prompts, hasLength(available.clamp(1, kPreviewHandLimit)));
-    for (final prompt in preview.prompts) {
-      final spot = pack.nodes.singleWhere((s) => s.id == prompt.node);
-      expect(spot.state.scenario, 'Facing 3-bet');
-      expect(spot.hands[prompt.hand]!.reachable, isTrue);
-    }
+    expect(find.byType(Question), findsOneWidget);
     await tap(find.byKey(const ValueKey('action-0')));
-    // The reveal shows the shared verdict banner, the unscored-preview note
-    // and the outcome/split rows below.
+    // The loop grades in-app: the shared verdict banner appears.
     expect(find.byKey(const ValueKey('verdict-banner')), findsOneWidget);
-    expect(find.byKey(const ValueKey('preview-streak-note')), findsOneWidget);
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    await select('Hero', hero);
-    await select('Spot', preflopSpotLabel(target));
-    final hand = find.byKey(const ValueKey('previewHand'));
-    await tester.ensureVisible(hand);
-    await tester.enterText(hand, 'T9s');
-    await tester.pumpAndSettle();
-    await tap(find.text('Preview hand'));
-    final single = tester.widget<PreflopPreview>(find.byType(PreflopPreview));
-    expect(single.prompts.single.node, target.id);
-    expect(single.prompts.single.hand, 'T9s');
-    // A fresh hand reveals nothing until an action is picked.
-    expect(find.byKey(const ValueKey('verdict-banner')), findsNothing);
-    await tap(find.byKey(const ValueKey('action-1')));
-    expect(find.byKey(const ValueKey('verdict-banner')), findsOneWidget);
-    for (final (i, p) in row.p.indexed) {
-      expect(
-        find.text('${choiceLabel(target, i, pack.stackMbb)} ${percentage(p)}'),
-        findsOneWidget,
-      );
-    }
-    await tap(find.text('Done'));
-    // Previews never store anything: no run, no drawings, no settings.
+    expect(find.textContaining('Unverified'), findsNothing);
+
+    // The scored launch is stored like any other: one run, saved filters.
     final store = StudyStore(db.database);
-    expect(await store.history(pack.key), isEmpty);
-    expect(await store.drawings(pack.key), isEmpty);
-    expect(await store.setting('train:${pack.key}'), isEmpty);
+    final runs = await store.history(pack.key);
+    expect(runs, hasLength(1));
+    expect(runs.single.filters['scenario'], 'Facing 3-bet');
+    expect(runs.single.filters['actor'], hero);
+    expect(runs.single.filters['practice'], false);
   });
 }

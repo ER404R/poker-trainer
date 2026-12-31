@@ -14,7 +14,7 @@ class MathsLink extends StatelessWidget {
   Widget build(BuildContext context) => ListTile(
     leading: const Icon(Icons.calculate_outlined),
     title: const Text('Maths & equity'),
-    subtitle: const Text('Drills and showdown calculator · no pack needed'),
+    subtitle: const Text('Drills and showdown calculator'),
     onTap: () => Navigator.push<void>(
       context,
       MaterialPageRoute(builder: (_) => const Maths()),

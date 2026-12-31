@@ -3,18 +3,15 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../maths/page.dart';
-import '../packs/classes.dart' show handNames, holdings;
 import '../packs/labels.dart';
 import '../packs/pack.dart';
 import 'coach.dart';
 import 'contrast.dart';
 import 'engine.dart';
+import 'help.dart';
 import 'history.dart';
-import 'lessons.dart';
 import 'library.dart';
 import 'matrix.dart';
-import 'preview.dart';
 import 'providers.dart';
 import 'store.dart';
 import 'types.dart';
@@ -43,9 +40,9 @@ class _WorkspaceState extends ConsumerState<Workspace> {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(message)));
 
-  // Personal best streak tile data. The future is cached so FutureBuilder
-  // never rebuilds on a fresh future; it is invalidated when the profile,
-  // the stored runs or a preview session changes.
+  // Personal best streak chip data. The future is cached so FutureBuilder
+  // never rebuilds on a fresh future; it is invalidated when the pack or
+  // the stored runs change.
   Future<int>? _streakBestFuture;
   List<Run>? _lastRuns;
 
@@ -60,17 +57,56 @@ class _WorkspaceState extends ConsumerState<Workspace> {
     if (oldWidget.pack.key != widget.pack.key) _invalidateStreakBest();
   }
 
-  Widget _streakBestTile() => FutureBuilder<int>(
+  /// Compact personal-best chip (brief §3): flame + 'Best N' near Start,
+  /// explanation on tap. The future is cached so FutureBuilder never
+  /// rebuilds on a fresh future; it is invalidated when the pack, the stored
+  /// runs or a session changes.
+  Widget _streakBestChip() => FutureBuilder<int>(
     future: _streakBest,
-    builder: (BuildContext context, AsyncSnapshot<int> snapshot) => ListTile(
-      key: const ValueKey<String>('streak-best'),
-      leading: const Icon(Icons.local_fire_department, color: Colors.amber),
-      title: Text('Best streak: ${snapshot.data ?? 0}'),
-      subtitle: const Text(
-        'Longest run of correct answers in a row on this pack. '
-        'Saved on this device only.',
-      ),
-    ),
+    builder: (BuildContext context, AsyncSnapshot<int> snapshot) =>
+        GestureDetector(
+          onTap: () => showHelpSheet(context, term: 'Streak'),
+          // The tap area is a 48dp strip even though the chip is smaller.
+          child: SizedBox(
+            key: const ValueKey<String>('streak-best'),
+            height: kMinInteractiveDimension,
+            child: Center(
+              child: Semantics(
+                label: 'Best streak: ${snapshot.data ?? 0}.',
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0x33F2B33D),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: const Color(0x66F2B33D)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.local_fire_department,
+                        size: 16,
+                        color: Colors.amber,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        'Best ${snapshot.data ?? 0}',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.amber,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
   );
 
   Future<void> start(
@@ -79,6 +115,7 @@ class _WorkspaceState extends ConsumerState<Workspace> {
     Json filters, {
     List<Prompt>? set,
     int? selectionSeed,
+    bool? moreOpen,
   }) async {
     if (busy) return;
     setState(() => busy = true);
@@ -101,10 +138,15 @@ class _WorkspaceState extends ConsumerState<Workspace> {
         notify('No eligible hands. Change the position, scenario or exercise.');
         return;
       }
-      if (set == null) {
-        await store.saveSetting('train:${pack.key}', {
+      // Practice is ephemeral and must not overwrite the saved training
+      // settings: the next launch restores the last scored configuration.
+      if (set == null && filters['practice'] != true) {
+        // Merge so keys the setup does not own (e.g. the panel open state)
+        // survive a launch without racing the panel toggle's own write.
+        await store.mergeSetting('train:${pack.key}', {
           ...filters,
           'mode': mode.name,
+          'moreOpen': ?moreOpen,
         });
       }
       if (!mounted) return;
@@ -120,57 +162,16 @@ class _WorkspaceState extends ConsumerState<Workspace> {
       if (mounted) widget.play(pack, run);
     } catch (error) {
       if (mounted) {
-        notify('Could not start. Resume any unfinished session first.');
+        notify(
+          error is StateError
+              ? 'Could not start. Resume any unfinished session first.'
+              : 'Could not start this session. Please try again.',
+        );
       }
     } finally {
       if (mounted) setState(() => busy = false);
     }
   }
-
-  /// Compact chart identity line: the bundled chart plus its honesty chip.
-  Widget chartInfo() {
-    final colors = Theme.of(context).colorScheme;
-    final status = pack.demo
-        ? 'Demo'
-        : (pack.status == 'verified' ? 'Verified' : 'Unverified');
-    final (background, foreground) = switch (status) {
-      'Verified' => (colors.primary, colors.onPrimary),
-      'Unverified' => (Colors.amber, Colors.black),
-      _ => (colors.surfaceContainerHighest, colors.onSurfaceVariant),
-    };
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              '${pack.id} · ${pack.seats.length}-max · ${bb(pack.stackMbb)} · '
-              '${rakeLabel(<String, dynamic>{'percent': pack.rake.percent, 'capMbb': pack.rake.capMbb, 'rule': pack.rake.rule, 'dropMbb': pack.rake.dropMbb})}',
-              key: const ValueKey('chart-info'),
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: background,
-              borderRadius: BorderRadius.circular(999),
-            ),
-            child: Text(
-              status,
-              key: const ValueKey('chart-status'),
-              style: TextStyle(color: foreground, fontSize: 12),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// The one bundled chart is unverified: Home/Review stay gated, while
-  /// Ranges and Preflop stay available for read-only browse and explicit
-  /// unscored previews.
-  bool get _previewOnly => !pack.demo && pack.status != 'verified';
 
   Widget _loadError() => Center(
     child: FilledButton(
@@ -181,53 +182,9 @@ class _WorkspaceState extends ConsumerState<Workspace> {
 
   @override
   Widget build(BuildContext context) {
-    if (_previewOnly && widget.tab != 'train' && widget.tab != 'ranges') {
-      return ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          chartInfo(),
-          const Text(
-            'Unverified · preview only. Browse ranges and run unscored '
-            'previews from the Ranges and Preflop tabs.',
-            key: ValueKey('unverifiedGate'),
-          ),
-          const Text(
-            'Bundled charts are unverified; previews stay unscored until a '
-            'verified revision ships.',
-          ),
-          Wrap(
-            spacing: 8,
-            children: [
-              TextButton(
-                onPressed: () => widget.select('ranges'),
-                child: const Text('Browse ranges'),
-              ),
-              TextButton(
-                onPressed: () => widget.select('train'),
-                child: const Text('Preflop preview'),
-              ),
-            ],
-          ),
-          const MathsLink(),
-          const LessonLink(),
-        ],
-      );
-    }
-    if (_previewOnly) {
-      // Unverified charts browse read-only and preview; they never enter
-      // the stored-training body.
-      return widget.tab == 'ranges'
-          ? StudyLibrary(
-              pack: pack,
-              store: store,
-              previewOnly: true,
-              practise: (_) {},
-            )
-          : previewBody(pack);
-    }
     final runs = ref.watch(runsProvider(pack.key));
     // Any stored-run change (e.g. a player session just closed) can move the
-    // personal best: drop the cached future so the tile reloads.
+    // personal best: drop the cached future so the chip reloads.
     if (runs.hasValue && !identical(runs.value, _lastRuns)) {
       _lastRuns = runs.value;
       _invalidateStreakBest();
@@ -239,70 +196,13 @@ class _WorkspaceState extends ConsumerState<Workspace> {
     return body(pack, runs.requireValue);
   }
 
-  /// Explicit unscored preview for the unverified chart: focus/hero/spot/
-  /// scenario only, no stored run, no saved scores, no settings writes.
-  Widget previewBody(Pack pack) => ListView(
-    padding: const EdgeInsets.all(12),
-    children: [
-      Text('Preflop', style: Theme.of(context).textTheme.headlineMedium),
-      chartInfo(),
-      const Text(
-        'Unverified · preview only',
-        key: ValueKey('previewWarning'),
-        style: TextStyle(color: Colors.amber),
-      ),
-      const Text(
-        'Previews are unscored: nothing is saved to training history.',
-      ),
-      // Previews count for the streak: the personal best persists, the
-      // session itself never does.
-      _streakBestTile(),
-      const SizedBox(height: 12),
-      _Setup(
-        pack: pack,
-        store: store,
-        busy: busy,
-        previewOnly: true,
-        onPreview: (prompts) => _openPreview(pack, prompts),
-      ),
-      ListTile(
-        leading: const Icon(Icons.grid_on),
-        title: const Text('Browse ranges'),
-        subtitle: const Text('Read-only study library'),
-        onTap: () => widget.select('ranges'),
-      ),
-    ],
-  );
-
-  Future<void> _openPreview(Pack pack, List<Prompt> prompts) async {
-    if (busy) return;
-    if (prompts.isEmpty) {
-      notify('No eligible hands. Change the position, scenario or spot.');
-      return;
-    }
-    setState(() => busy = true);
-    FocusScope.of(context).unfocus();
-    try {
-      await Navigator.of(context).push<void>(
-        MaterialPageRoute(
-          builder: (_) => PreflopPreview(
-            pack: pack,
-            prompts: prompts,
-            store: store,
-            packKey: pack.key,
-          ),
-        ),
-      );
-    } finally {
-      // The preview may have raised the personal best: reload the tile.
-      _invalidateStreakBest();
-      if (mounted) setState(() => busy = false);
-    }
-  }
-
   Widget body(Pack pack, List<Run> runs) {
     final active = runs.where((r) => !r.finished).firstOrNull;
-    final finished = runs.where((r) => r.finished).toList();
+    // Practice runs never enter Review: only the best streak persists for
+    // them, so the finished count and coach stay scored-only.
+    final finished = runs
+        .where((r) => r.finished && r.filters['practice'] != true)
+        .toList();
     void practise(List<Prompt> prompts) {
       if (active != null) {
         notify('Finish the current session first.');
@@ -364,12 +264,7 @@ class _WorkspaceState extends ConsumerState<Workspace> {
     );
 
     if (widget.tab == 'ranges') {
-      return StudyLibrary(
-        pack: pack,
-        store: store,
-        previewOnly: _previewOnly,
-        practise: practise,
-      );
+      return StudyLibrary(pack: pack, store: store, practise: practise);
     }
     if (widget.tab == 'review') {
       return StudyHistory(
@@ -378,6 +273,7 @@ class _WorkspaceState extends ConsumerState<Workspace> {
         inspect: inspect,
         retry: practise,
         annotate: annotate,
+        onPrimary: () => widget.select('train'),
         insights: Column(
           children: [
             coach(retention: true),
@@ -390,63 +286,54 @@ class _WorkspaceState extends ConsumerState<Workspace> {
         ),
       );
     }
-    final train = widget.tab == 'train';
     return ListView(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(16),
       children: [
-        Text(
-          train ? 'Preflop' : 'Poker Trainer',
-          style: Theme.of(context).textTheme.headlineMedium,
+        // Headline with the personal best right-aligned on the same row
+        // (brief §3); scored charts only — demo packs carry no statistics.
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: Text(
+                'Preflop',
+                style: Theme.of(context).textTheme.headlineMedium,
+              ),
+            ),
+            if (!pack.demo) _streakBestChip(),
+          ],
         ),
-        chartInfo(),
         if (pack.demo)
-          const Text(
-            'Synthetic demo · not for study or personal statistics',
-            style: TextStyle(color: Colors.amber),
-          )
-        else
-          // Scored charts only: demo packs carry no personal statistics.
-          _streakBestTile(),
-        const SizedBox(height: 12),
+          const Padding(
+            padding: EdgeInsets.only(top: 4),
+            child: Text(
+              'Synthetic demo · not for study or personal statistics',
+              style: TextStyle(color: Colors.amber),
+            ),
+          ),
+        const SizedBox(height: 8),
         if (active != null)
           FilledButton.icon(
             icon: const Icon(Icons.play_arrow),
             onPressed: () => widget.play(pack, active),
-            label: Text(
-              'Continue ${active.mode.title} · ${active.answers.length} answered',
-            ),
+            label: Text('Resume session · ${active.answers.length} answered'),
           )
-        else if (train)
+        else
           _Setup(
             pack: pack,
             store: store,
             busy: busy,
-            launch: (mode, filters) => start(pack, mode, filters),
-          )
-        else
-          FilledButton.icon(
-            icon: const Icon(Icons.play_arrow),
-            onPressed: () => widget.select('train'),
-            label: const Text('Choose exercise'),
+            launch: (mode, filters, moreOpen) =>
+                start(pack, mode, filters, moreOpen: moreOpen),
           ),
-        if (!train) ...[
-          if (active == null) coach(),
-          ListTile(
-            leading: const Icon(Icons.grid_on),
-            title: const Text('Study ranges'),
-            subtitle: const Text('Browse or reconstruct'),
-            onTap: () => widget.select('ranges'),
+        // Baseline, daily, repair and checkpoint launch from the coach; the
+        // collapsed tile keeps the primary setup compact (brief §3).
+        if (active == null && !pack.demo)
+          ExpansionTile(
+            key: const ValueKey('study-plan'),
+            title: const Text('Study plan'),
+            children: [coach()],
           ),
-          if (finished.isNotEmpty)
-            ListTile(
-              leading: const Icon(Icons.history),
-              title: Text('Review ${finished.length} sessions'),
-              subtitle: Text(
-                'Latest: ${finished.first.mode.title} · ${finished.first.answers.length} responses',
-              ),
-              onTap: () => widget.select('review'),
-            ),
-        ],
         if (active == null)
           ListTile(
             leading: const Icon(Icons.compare_arrows),
@@ -461,8 +348,6 @@ class _WorkspaceState extends ConsumerState<Workspace> {
               ),
             ),
           ),
-        // Maths and lessons belong to Home, not the focused Preflop tab.
-        if (!train) ...[const MathsLink(), const LessonLink()],
       ],
     );
   }
@@ -478,27 +363,25 @@ const List<(String?, String)> _focusPresets = [
   ('Facing 3-bet', 'Facing a 3-bet'),
 ];
 
+/// Preflop setup (brief §3): labeled 'Focus' and 'Your position' groups,
+/// the summarized configuration and the count-carrying launch button above
+/// the fold, and one secondary 'Session options' panel holding the exercise,
+/// the practice toggle, spot, questions, timer and pure-hand exclusion.
 class _Setup extends StatefulWidget {
   const _Setup({
     required this.pack,
     required this.store,
     required this.busy,
-    this.launch,
-    this.onPreview,
-    this.previewOnly = false,
+    required this.launch,
   });
   final Pack pack;
   final StudyStore store;
   final bool busy;
 
-  /// Stored training launch (demo or verified charts).
-  final void Function(Mode, Json)? launch;
-
-  /// Unscored preview launch (unverified charts).
-  final void Function(List<Prompt>)? onPreview;
-
-  /// Preview mode: focus/hero/spot/scenario only, no prefs or settings writes.
-  final bool previewOnly;
+  /// Stored training launch. `filters['practice']` marks an unscored run:
+  /// only the best streak persists for it. `moreOpen` carries the panel open
+  /// state so a launch never overwrites it.
+  final void Function(Mode, Json, bool) launch;
   @override
   State<_Setup> createState() => _SetupState();
 }
@@ -507,34 +390,70 @@ class _SetupState extends State<_Setup> {
   Mode mode = Mode.drill;
   int count = 10, seconds = 0;
   String? actor, scenario, node;
-  String previewHand = '';
-  bool mixed = false, ready = false;
+  bool mixed = false, practice = false, ready = false;
+
+  /// Panel open/closed state persists in the train settings map (brief §3).
+  bool moreOpen = false;
+
+  static const List<Mode> _exercises = [
+    Mode.learn,
+    Mode.drill,
+    Mode.test,
+    Mode.boundary,
+    Mode.frequency,
+    Mode.rng,
+  ];
+  static const List<int> _counts = [10, 25, 50, 100];
+  static const List<int> _seconds = [0, 5, 10, 20, 30, 60];
+
   @override
   void initState() {
     super.initState();
-    if (widget.previewOnly) {
-      ready = true;
-      return;
-    }
-    widget.store.setting('train:${widget.pack.key}').then((prefs) {
-      if (!mounted) return;
-      setState(() {
-        mode = Mode.values.byName(prefs['mode'] ?? 'drill');
-        count = prefs['count'] ?? 10;
-        seconds = prefs['seconds'] ?? 0;
-        actor = prefs['actor'];
-        scenario = prefs['scenario'];
-        node = prefs['node'];
-        mixed = prefs['excludeObvious'] ?? false;
-        // Restored filters must stay consistent with each other: a dropdown
-        // value without a matching item would crash.
-        if (!_focusAvailable(scenario)) scenario = null;
-        if (actor != null && !_actorUsable(actor, scenario)) actor = null;
-        if (!_nodeUsable(node, actor, scenario)) node = null;
-        ready = true;
-      });
-    });
+    widget.store
+        .setting('train:${widget.pack.key}')
+        .then((prefs) {
+          if (!mounted) return;
+          setState(() {
+            // Stale or invalid values snap back to safe defaults: a dropdown
+            // value without a matching item would crash, and a failed restore
+            // must not leave the spinner on screen forever.
+            mode = _exerciseFrom(prefs['mode']);
+            count = _countFrom(prefs['count'], mode);
+            seconds = _secondsFrom(prefs['seconds']);
+            actor = prefs['actor'] as String?;
+            scenario = prefs['scenario'] as String?;
+            node = prefs['node'] as String?;
+            mixed = prefs['excludeObvious'] == true;
+            practice = prefs['practice'] == true;
+            moreOpen = prefs['moreOpen'] == true;
+            // Restored filters must stay consistent with each other: a dropdown
+            // value without a matching item would crash.
+            if (!_focusAvailable(scenario)) scenario = null;
+            if (actor != null && !_actorUsable(actor, scenario)) actor = null;
+            if (!_nodeUsable(node, actor, scenario)) node = null;
+            ready = true;
+          });
+        })
+        .catchError((Object _) {
+          if (mounted) setState(() => ready = true);
+        });
   }
+
+  Mode _exerciseFrom(Object? value) {
+    for (final m in _exercises) {
+      if (m.name == value) return m;
+    }
+    return Mode.drill;
+  }
+
+  int _countFrom(Object? value, Mode mode) {
+    final n = value is int ? value : 10;
+    if (n == 0) return mode.assessment ? 10 : 0;
+    return _counts.contains(n) ? n : 10;
+  }
+
+  int _secondsFrom(Object? value) =>
+      value is int && _seconds.contains(value) ? value : 0;
 
   List<Spot> get _reachable => widget.pack.nodes
       .where((s) => s.hands.values.any((h) => h.reachable))
@@ -573,16 +492,22 @@ class _SetupState extends State<_Setup> {
     setState(() {
       scenario = focus;
       node = null;
-      previewHand = '';
       if (focus == null || !_actorUsable(actor, focus)) actor = null;
     });
+  }
+
+  /// Persist the panel open/closed state into the train settings map so the
+  /// next launch restores it (brief §3).
+  void _toggleMore(bool open) {
+    setState(() => moreOpen = open);
+    widget.store.mergeSetting('train:${widget.pack.key}', {'moreOpen': open});
   }
 
   /// Succinct natural info for the current filter: how many spots it selects
   /// and the actions actually offered there. Raise wording follows the
   /// scenario (3-bet vs 4-bet).
   String _focusCopy(String? scenario, List<Spot> spots) {
-    if (spots.isEmpty) return 'No spots for this filter in this pack.';
+    if (spots.isEmpty) return 'No spots match these filters.';
     final raiseTerm = switch (scenario) {
       'Facing open' => '3-bet',
       'Facing 3-bet' => '4-bet',
@@ -610,81 +535,16 @@ class _SetupState extends State<_Setup> {
         '${choices[0].toUpperCase()}${choices.substring(1)}.';
   }
 
-  /// Canonicalize a typed hand class: trimmed and case-insensitive, with the
-  /// lowercase suited/offsuit suffix ('t9s', 'T9S' and 'T9s' all mean T9s).
-  /// Null when the input is not a known class.
-  String? _normalizeHand(String input) {
-    final raw = input.trim();
-    if (raw.isEmpty) return null;
-    if (handNames.contains(raw)) return raw;
-    final upper = raw.toUpperCase();
-    if (handNames.contains(upper)) return upper;
-    if (raw.length == 3) {
-      final mixed =
-          '${raw.substring(0, 2).toUpperCase()}${raw[2].toLowerCase()}';
-      if (handNames.contains(mixed)) return mixed;
-    }
-    return null;
-  }
-
-  /// Inline validation for the optional exact preview hand: a known class,
-  /// reachable in the selected spot. Availability only — never strategy.
-  String? get _previewHandError {
-    final raw = previewHand.trim();
-    if (raw.isEmpty || node == null) return null;
-    final name = _normalizeHand(raw);
-    if (name == null) return 'Unknown hand class.';
-    final hand = _selectedSpot?.hands[name];
-    if (hand == null) return '$name is missing from this chart.';
-    if (!hand.reachable) {
-      return '$name is not reachable in this spot.';
-    }
-    return null;
-  }
-
   void _launch() {
-    if (widget.previewOnly) {
-      final name = _normalizeHand(previewHand);
-      final spot = name == null ? null : _selectedSpot;
-      if (name == null || spot == null) {
-        widget.onPreview!(
-          selectPrompts(
-            widget.pack,
-            seed: Random().nextInt(1 << 31),
-            mode: Mode.drill,
-            count: kPreviewHandLimit,
-            actor: actor,
-            scenario: scenario,
-            node: node,
-          ),
-        );
-        return;
-      }
-      // Exact hand for the selected spot: one prompt, a random legal suit
-      // combo, the same unscored preview route.
-      final options = holdings(name);
-      final (first, second) = options[Random().nextInt(options.length)];
-      widget.onPreview!([
-        Prompt(
-          node: spot.id,
-          hand: name,
-          first: first,
-          second: second,
-          ticket: 0,
-          mode: Mode.drill,
-          reason: 'preview hand',
-        ),
-      ]);
-      return;
-    }
-    widget.launch!(mode, {
+    widget.launch(mode, {
       'actor': actor,
       'scenario': scenario,
       'node': node,
       'excludeObvious': mixed,
       'count': count,
       'seconds': seconds,
-    });
+      'practice': practice,
+    }, moreOpen);
   }
 
   Widget select<T>(
@@ -724,9 +584,95 @@ class _SetupState extends State<_Setup> {
       ),
     ),
   );
+
+  Widget _label(ThemeData theme, String text) => Text(
+    text,
+    style: theme.textTheme.labelLarge?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    ),
+  );
+
+  /// A labeled panel group: 'Focus' and 'Your position' carry their own
+  /// headings instead of floating as unlabeled chip soup.
+  Widget _group(ThemeData theme, String label, List<Widget> children) =>
+      Container(
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _label(theme, label),
+            const SizedBox(height: 6),
+            ...children,
+          ],
+        ),
+      );
+
+  /// One setup choice button: at least 48dp tall with responsive height,
+  /// centred text on up to two lines (never ellipsized, so a selected
+  /// checkmark cannot truncate 'UTG' or 'BTN' at large text scales) and a
+  /// 16px check when selected. Deliberately not a [ChoiceChip]: its avatar
+  /// scaled with the text and stretched the label to full width on narrow
+  /// screens; this keeps seats in compact grid cells instead.
+  Widget _choice(
+    ThemeData theme,
+    String key,
+    String label,
+    bool selected,
+    VoidCallback onTap, {
+    required double width,
+  }) => Semantics(
+    button: true,
+    selected: selected,
+    child: GestureDetector(
+      onTap: onTap,
+      child: Container(
+        key: ValueKey<String>(key),
+        width: width,
+        constraints: const BoxConstraints(minHeight: kMinInteractiveDimension),
+        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+        decoration: BoxDecoration(
+          color: selected
+              ? theme.colorScheme.secondaryContainer
+              : theme.colorScheme.surfaceContainerHigh,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: selected
+                ? theme.colorScheme.primary
+                : theme.colorScheme.outlineVariant,
+          ),
+        ),
+        // No leading check: the selected fill, mint border and bold mint
+        // text carry the state without eating into the label width, so a
+        // seat like 'BTN' never truncates. The label wraps to as many
+        // lines as it needs (two at 1.4 text scale) and the button grows
+        // with it instead of clipping.
+        child: Align(
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            maxLines: 3,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: selected
+                  ? theme.colorScheme.onSecondaryContainer
+                  : theme.colorScheme.onSurface,
+              fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     if (!ready) return const LinearProgressIndicator();
+    final theme = Theme.of(context);
     final spots = _reachable;
     final filtered = spots.where(
       (s) =>
@@ -736,133 +682,157 @@ class _SetupState extends State<_Setup> {
     final matching = filtered
         .where((s) => node == null || s.id == node)
         .toList();
-    final previewCount = matching
-        .expand((s) => s.hands.values)
-        .where((h) => h.reachable)
-        .take(kPreviewHandLimit)
-        .length;
-    // Non-default filters only; count and seconds are session settings, not
-    // filters, so they do not raise the badge.
-    final setCount =
-        (actor != null ? 1 : 0) +
-        (scenario != null ? 1 : 0) +
-        (node != null ? 1 : 0) +
-        (mixed ? 1 : 0);
+    // Distinct positions offered by the current scenario, in table order;
+    // every seat wraps into view — nothing hides behind a scroll.
+    const seatOrder = ['UTG', 'HJ', 'CO', 'BTN', 'SB', 'BB'];
+    final positionActors = <String>{
+      for (final s in spots)
+        if (scenario == null || s.state.scenario == scenario) s.actor,
+    }.toList();
+    final seats = [
+      for (final seat in seatOrder)
+        if (positionActors.contains(seat)) seat,
+      for (final seat in positionActors)
+        if (!seatOrder.contains(seat)) seat,
+    ];
+    final hands = count == 0 ? 'unlimited' : '$count hands';
+    // The line above the CTA repeats only the options that deviate from
+    // default — the launch verb and count already carry exercise and hands,
+    // so restating them here is noise.
+    final options = <String>[
+      if (mode != Mode.drill) mode.title,
+      if (_selectedSpot != null) preflopSpotLabel(_selectedSpot!),
+      if (seconds > 0) 'Timer ${seconds}s',
+      if (mixed) 'No pure hands',
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Wrap(
-          spacing: 8,
-          runSpacing: 4,
-          children: [
-            for (final (focus, label) in _focusPresets)
-              if (_focusAvailable(focus))
-                // 48dp tap strip for every focus preset chip.
-                SizedBox(
-                  height: kMinInteractiveDimension,
-                  child: ChoiceChip(
-                    key: ValueKey('focus_$label'),
-                    label: Text(label),
-                    selected: scenario == focus,
-                    onSelected: (_) => _applyFocus(focus),
+        _group(theme, 'Focus', [
+          LayoutBuilder(
+            builder: (BuildContext context, BoxConstraints constraints) {
+              final cell = (constraints.maxWidth - 8) / 2;
+              return Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  // Balanced two-column grid of the four focus presets.
+                  for (final (focus, label) in _focusPresets)
+                    if (_focusAvailable(focus))
+                      _choice(
+                        theme,
+                        'focus_$label',
+                        label,
+                        scenario == focus,
+                        () => _applyFocus(focus),
+                        width: cell,
+                      ),
+                ],
+              );
+            },
+          ),
+        ]),
+        const SizedBox(height: 8),
+        _group(theme, 'Your position', [
+          LayoutBuilder(
+            builder: (BuildContext context, BoxConstraints constraints) {
+              // Four flexible columns: seats fill rows of four and 'All'
+              // takes whatever row space is left (two columns' width with
+              // six seats) instead of a fixed cell of its own.
+              final col = (constraints.maxWidth - 24) / 4;
+              final free = (4 - seats.length % 4) % 4;
+              final allCols = free == 0 ? 4 : free;
+              return Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final seat in seats)
+                    _choice(
+                      theme,
+                      'position_$seat',
+                      seat,
+                      actor == seat,
+                      () => setState(() {
+                        actor = seat;
+                        node = null;
+                      }),
+                      width: col,
+                    ),
+                  _choice(
+                    theme,
+                    'position_all',
+                    'All',
+                    actor == null,
+                    () => setState(() {
+                      actor = null;
+                      node = null;
+                    }),
+                    width: allCols * col + (allCols - 1) * 8,
                   ),
-                ),
-          ],
-        ),
+                ],
+              );
+            },
+          ),
+        ]),
+        if (options.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              options.join(' · '),
+              key: const ValueKey<String>('setupSummary'),
+              style: theme.textTheme.bodySmall,
+            ),
+          ),
         Padding(
-          padding: const EdgeInsets.only(top: 6, bottom: 10),
+          padding: const EdgeInsets.only(top: 4, bottom: 10),
           child: Text(
             _focusCopy(_selectedSpot?.state.scenario ?? scenario, matching),
             key: const ValueKey('focusDescription'),
-            style: Theme.of(context).textTheme.bodySmall,
+            style: theme.textTheme.bodySmall,
           ),
         ),
-        // Start stays near the top so it is visible without scrolling.
+        // Start stays above the fold; the label carries the count and the
+        // practice verb (brief §3).
         FilledButton(
           key: const ValueKey('launch'),
-          onPressed:
-              widget.busy || matching.isEmpty || _previewHandError != null
-              ? null
-              : _launch,
+          onPressed: widget.busy || matching.isEmpty ? null : _launch,
           child: Text(
-            widget.previewOnly
-                ? (previewHand.trim().isNotEmpty || previewCount == 1
-                      ? 'Preview hand'
-                      : 'Preview $previewCount hands')
-                : 'Start ${mode.title}',
+            practice ? 'Practice · $hands' : 'Start ${mode.name} · $hands',
           ),
         ),
         const SizedBox(height: 12),
-        // Advanced controls stay collapsed until asked for; they build
-        // lazily so the default setup is just focus presets and launch.
+        // Secondary grouped panel: exercise, practice, spot, questions,
+        // timer and the pure-hand exclusion; the open state persists.
         ExpansionTile(
           key: const ValueKey('moreOptions'),
-          title: Text(
-            setCount == 0
-                ? 'More options'
-                : 'More options ($setCount filters on)',
-          ),
+          title: const Text('Session options'),
+          initiallyExpanded: moreOpen,
+          onExpansionChanged: _toggleMore,
           children: [
-            if (!widget.previewOnly) ...[
-              select(
-                'Exercise',
-                mode,
-                {
-                  for (final m in [
-                    Mode.learn,
-                    Mode.drill,
-                    Mode.test,
-                    Mode.boundary,
-                    Mode.frequency,
-                    Mode.rng,
-                  ])
-                    m: m.title,
-                },
-                (m) {
-                  mode = m;
-                  if (mode.assessment && count == 0) count = 10;
-                },
+            _label(theme, 'Exercise'),
+            select('Exercise', mode, {for (final m in _exercises) m: m.title}, (
+              m,
+            ) {
+              mode = m;
+              if (mode.assessment && count == 0) count = 10;
+            }),
+            // Practice (unscored) (owner decision 2): the only unscored
+            // notion in the app — a user-chosen mode, fully ephemeral.
+            SwitchListTile(
+              key: const ValueKey('practice'),
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Practice (unscored)'),
+              subtitle: const Text(
+                'Only your best streak is saved. No session in Review.',
               ),
-              if (mode.assessment)
-                const Text(
-                  'Answers and solutions stay hidden until submission.',
-                ),
-              if (mode == Mode.learn)
-                const Text('Reveal hints or explore a spot from Ranges.'),
-            ],
-            select(
-              'Hero',
-              actor ?? '',
-              {
-                '': 'All positions',
-                // Only positions reachable in the current scenario; All stays.
-                for (final s in spots)
-                  if (scenario == null || s.state.scenario == scenario)
-                    s.actor: s.actor,
-              },
-              (a) {
-                actor = a.isEmpty ? null : a;
-                // A compatible focus survives a position change; the spot does
-                // not, and the exact preview hand is cleared.
-                node = null;
-                previewHand = '';
-              },
+              value: practice,
+              onChanged: (v) => setState(() => practice = v),
             ),
-            select(
-              'Scenario',
-              scenario ?? '',
-              {
-                '': 'All scenarios',
-                for (final s in spots)
-                  if (actor == null || s.actor == actor)
-                    s.state.scenario: s.state.scenario,
-              },
-              (s) {
-                scenario = s.isEmpty ? null : s;
-                node = null;
-                previewHand = '';
-              },
-            ),
+            if (mode.assessment)
+              const Text('Answers and solutions stay hidden until submission.'),
+            if (mode == Mode.learn)
+              const Text('Reveal hints or explore a spot from Ranges.'),
+            _label(theme, 'Session'),
             select(
               'Spot',
               node ?? '',
@@ -873,46 +843,27 @@ class _SetupState extends State<_Setup> {
               (n) {
                 if (n == node) return;
                 node = n.isEmpty ? null : n;
-                previewHand = '';
               },
             ),
-            if (widget.previewOnly && node != null) ...[
-              const SizedBox(height: 4),
-              KeyedSubtree(
-                key: ValueKey(node),
-                child: TextField(
-                  key: const ValueKey('previewHand'),
-                  decoration: InputDecoration(
-                    labelText: 'Hand class (optional)',
-                    hintText: 'e.g. T9s · empty deals random hands',
-                    isDense: true,
-                    border: const OutlineInputBorder(),
-                    errorText: _previewHandError,
-                  ),
-                  onChanged: (v) => setState(() => previewHand = v),
-                ),
+            select('Questions', count, {
+              for (final n in _counts) n: '$n',
+              if (!mode.assessment) 0: 'Unlimited',
+            }, (n) => count = n),
+            select('Timer', seconds, {
+              0: 'Off',
+              for (final s in _seconds.skip(1)) s: '$s seconds',
+            }, (n) => seconds = n),
+            if (mode != Mode.frequency && mode != Mode.rng)
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Exclude pure hands'),
+                value: mixed,
+                onChanged: (v) => setState(() => mixed = v),
               ),
-            ],
-            if (!widget.previewOnly) ...[
-              select('Questions', count, {
-                for (final n in [10, 25, 50, 100]) n: '$n',
-                if (!mode.assessment) 0: 'Unlimited',
-              }, (n) => count = n),
-              select('Timer', seconds, {
-                0: 'Off',
-                for (final s in [5, 10, 20, 30, 60]) s: '$s seconds',
-              }, (n) => seconds = n),
-              if (mode != Mode.frequency && mode != Mode.rng)
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Exclude pure hands'),
-                  value: mixed,
-                  onChanged: (v) => setState(() => mixed = v),
-                ),
-              const Text(
-                'Distinct hands only, up to the available pool. Unknown reach uses uniform practice sampling.',
-              ),
-            ],
+            const Text(
+              'One card per hand where possible. Hands without range data '
+              'are sampled evenly.',
+            ),
           ],
         ),
       ],

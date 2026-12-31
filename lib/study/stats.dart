@@ -134,6 +134,24 @@ List<AttemptOutcome> outcomesFor(Run run, Pack pack) {
   ];
 }
 
+/// Replay the same rule used by live feedback when resuming or reviewing:
+/// only a graded mistake breaks the streak. Skips and timeouts don't count.
+({int best, int current}) sessionStreaks(Run run, Pack pack) {
+  var best = 0, current = 0;
+  for (final AttemptOutcome outcome in outcomesFor(run, pack)) {
+    if (!outcome.graded) continue;
+    if (!outcome.mistake) {
+      current += 1;
+      if (current > best) best = current;
+    } else {
+      current = 0;
+    }
+  }
+  return (best: best, current: current);
+}
+
+int bestStreakFor(Run run, Pack pack) => sessionStreaks(run, pack).best;
+
 /// Aggregate session statistics (spec §5, §6). Supported choices are
 /// reported over graded discrete choices, separately from split scores and
 /// RNG ticket accuracy; skips, timeouts and unknown references each keep

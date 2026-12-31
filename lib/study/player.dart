@@ -44,6 +44,7 @@ import 'history.dart';
 import 'matrix.dart';
 import 'note.dart';
 import 'question.dart';
+import 'stats.dart' show sessionStreaks;
 import 'store.dart';
 import 'types.dart';
 
@@ -82,9 +83,13 @@ class _StudyPlayerState extends State<StudyPlayer> with WidgetsBindingObserver {
 
   // Streak rule per decision: correct +1, wrong resets to 0, no verdict
   // keeps the streak. The current streak is in-memory only; the personal
-  // best is persisted through StudyStore.recordStreak.
+  // best is persisted through StudyStore.recordStreak (the setup chip and
+  // the summary read it back — the question header never shows it).
   int _streak = 0;
-  int _streakBest = 0;
+
+  /// Practice run (owner decision 2): the same card, one muted 'Practice —
+  /// not scored' line; only the best streak persists.
+  bool get _unscored => _run.filters['practice'] == true;
 
   static const Color _barBg = Color(0xFF22303C);
 
@@ -92,6 +97,7 @@ class _StudyPlayerState extends State<StudyPlayer> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     _run = widget.run;
+    _streak = sessionStreaks(_run, widget.pack).current;
     _remaining = widget.run.remaining;
     // Every continuation batch keeps the initial size, capped at 25: batches
     // never grow (the old length-based count doubled on every append).
@@ -99,18 +105,6 @@ class _StudyPlayerState extends State<StudyPlayer> with WidgetsBindingObserver {
     _initCycle();
     WidgetsBinding.instance.addObserver(this);
     _syncClock();
-    // The stored personal best loads once; the current streak starts at 0
-    // and lives in memory for this session.
-    unawaited(
-      widget.store
-          .streakBest(widget.pack.key)
-          .then((int best) {
-            if (mounted) setState(() => _streakBest = best);
-          })
-          .catchError((Object error) {
-            debugPrint('streak load failed: $error');
-          }),
-    );
   }
 
   @override
@@ -218,6 +212,7 @@ class _StudyPlayerState extends State<StudyPlayer> with WidgetsBindingObserver {
 
   /// Adopts a freshly loaded run, including its persisted per-hand clock.
   void _adopt(Run run) {
+    if (run.id != _run.id) _streak = 0;
     _run = run;
     _remaining = run.remaining;
     if (mounted) setState(() {});
@@ -246,13 +241,11 @@ class _StudyPlayerState extends State<StudyPlayer> with WidgetsBindingObserver {
       true => false,
       _ => null,
     };
-    if (correct == null) return;
+    if (correct == null || g.contradiction) return;
     _streak = correct ? _streak + 1 : 0;
-    _streakBest = await widget.store.recordStreak(
-      widget.pack.key,
-      _streak,
-      correct: correct,
-    );
+    // The personal best persists through the store; the return value is not
+    // shown inside the drill (setup and summary read it back).
+    await widget.store.recordStreak(widget.pack.key, _streak, correct: correct);
   }
 
   Future<void> _next() => _guard(() async {
@@ -479,7 +472,7 @@ class _StudyPlayerState extends State<StudyPlayer> with WidgetsBindingObserver {
       widget.onClose();
       return;
     }
-    if (_run.mode.assessment) {
+    if (_run.mode.assessment || _unscored) {
       // Spec §6A: an assessment leaves only through submit (the run finishing)
       // or a confirmed discard — never a silent back.
       await _confirmDiscard();
@@ -532,9 +525,11 @@ class _StudyPlayerState extends State<StudyPlayer> with WidgetsBindingObserver {
     final bool? confirmed = await showDialog<bool>(
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
-        title: const Text('Discard session?'),
+        title: Text(_unscored ? 'Leave practice?' : 'Discard session?'),
         content: Text(
-          _run.mode.assessment
+          _unscored
+              ? 'You can’t resume this practice session. Your best streak will stay saved.'
+              : _run.mode.assessment
               ? 'The assessment and all of its answers are deleted.'
               : 'All answers in this session are deleted.',
         ),
@@ -542,12 +537,12 @@ class _StudyPlayerState extends State<StudyPlayer> with WidgetsBindingObserver {
           TextButton(
             key: const ValueKey<String>('discardKeep'),
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Keep'),
+            child: const Text('Keep playing'),
           ),
           FilledButton(
             key: const ValueKey<String>('discardConfirm'),
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Discard'),
+            child: Text(_unscored ? 'Leave' : 'Discard'),
           ),
         ],
       ),
@@ -663,13 +658,19 @@ class _StudyPlayerState extends State<StudyPlayer> with WidgetsBindingObserver {
       leading: !_run.finished && !_run.mode.assessment
           ? IconButton(
               key: const ValueKey('saveExit'),
-              tooltip: 'Save and exit',
-              onPressed: _busy ? null : _saveAndClose,
+              tooltip: _unscored ? 'Leave practice' : 'Save and exit',
+              onPressed: _busy ? null : _handleBack,
               icon: const Icon(Icons.arrow_back),
             )
           : null,
       title: Text(
-        _run.finished ? 'Summary' : _run.mode.title,
+        _run.finished
+            ? 'Summary'
+            : _unscored
+            ? 'Practice'
+            : _run.mode.title,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
         style: Theme.of(context).textTheme.titleMedium,
       ),
       actions: <Widget>[
@@ -684,7 +685,7 @@ class _StudyPlayerState extends State<StudyPlayer> with WidgetsBindingObserver {
               ),
             ),
           ),
-        if (_run.feedback && !_run.mode.assessment)
+        if (_run.feedback && !_run.mode.assessment && !_unscored)
           IconButton(
             key: const ValueKey<String>('bookmark'),
             tooltip: _run.answers[_run.index].bookmarked
@@ -697,7 +698,7 @@ class _StudyPlayerState extends State<StudyPlayer> with WidgetsBindingObserver {
                   : Icons.bookmark_border_rounded,
             ),
           ),
-        if (_run.feedback && !_run.mode.assessment)
+        if (_run.feedback && !_run.mode.assessment && !_unscored)
           IconButton(
             key: const ValueKey<String>('note'),
             tooltip: 'Note',
@@ -724,20 +725,34 @@ class _StudyPlayerState extends State<StudyPlayer> with WidgetsBindingObserver {
             onPressed: _busy ? null : _togglePause,
             icon: Icon(_paused ? Icons.play_arrow : Icons.pause),
           ),
-        if (!_run.finished) ...<Widget>[
-          IconButton(
-            key: const ValueKey<String>('finish'),
-            tooltip: 'Finish early',
-            onPressed: _busy ? null : _finishEarly,
-            icon: const Icon(Icons.flag_outlined),
+        if (!_run.finished)
+          PopupMenuButton<String>(
+            key: const ValueKey('session-menu'),
+            tooltip: 'Session options',
+            enabled: !_busy,
+            onSelected: (action) async {
+              if (action == 'finish') {
+                await _finishEarly();
+              } else {
+                await _confirmDiscard();
+              }
+            },
+            itemBuilder: (_) => [
+              const PopupMenuItem(
+                key: ValueKey('finish'),
+                value: 'finish',
+                child: Text('Finish early'),
+              ),
+              PopupMenuItem(
+                key: const ValueKey('discard'),
+                value: 'discard',
+                child: Text(
+                  _unscored ? 'Leave practice' : 'Discard session',
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ),
+            ],
           ),
-          IconButton(
-            key: const ValueKey<String>('discard'),
-            tooltip: 'Discard session',
-            onPressed: _busy ? null : _confirmDiscard,
-            icon: const Icon(Icons.delete_outline),
-          ),
-        ],
         if (_run.finished)
           IconButton(
             key: const ValueKey<String>('close'),
@@ -779,7 +794,7 @@ class _StudyPlayerState extends State<StudyPlayer> with WidgetsBindingObserver {
             busy: _busy || _paused,
             answer: _run.feedback ? _run.answers[_run.index] : null,
             streak: _streak,
-            best: _streakBest,
+            unscored: _unscored,
             submit: _submit,
             onNext: _next,
             onMatrix: _openMatrix,

@@ -232,8 +232,7 @@ void main() {
     await start();
     // The shell lands on the standalone Home: open the Preflop tab, whose
     // setup carries the launch button directly.
-    await tester.tap(find.text('Preflop'));
-    await tester.pumpAndSettle();
+    await tap(find.text('Start a drill'));
     final list = find
         .descendant(
           of: find.byType(ListView),
@@ -245,7 +244,7 @@ void main() {
     await tap(launch);
     final action = find.byKey(const ValueKey('action-0'));
     await tap(action);
-    expect(find.text('Matrix'), findsOneWidget);
+    expect(find.byKey(const ValueKey('matrix')), findsOneWidget);
     await tap(find.byKey(const ValueKey('advance')));
     final store = StudyStore(db.database);
     final drill = (await store.history(fixture.key)).single;
@@ -257,7 +256,7 @@ void main() {
     await store.start(fixture.key, Mode.test, 33, prompts);
     await start();
     await tap(action);
-    expect(find.text('Matrix'), findsNothing);
+    expect(find.byKey(const ValueKey('matrix')), findsNothing);
     expect(find.byType(AnswerCard), findsNothing);
     await tester.pumpWidget(const SizedBox());
     await tester.pumpAndSettle();

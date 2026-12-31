@@ -1,12 +1,12 @@
-// Milestone 3 widget tests for the embedded Ranges-tab study library
-// (spec §4, §5 Reconstruct, §6A.A.4): friendly spot labels, compact
-// position/scenario filters, secondary reconstruction controls, honest
-// partial-pack rows and the read-only unverified preview. Everything runs
-// against the real in-memory repository database, so persistence uses the
-// production study store. The app ships one chart set, so there is nothing
-// to compare against. Database reads/writes need the real event loop: every
-// DB-dependent interaction runs inside [WidgetTester.runAsync] so the
-// fake-async zone never waits on real work.
+// Milestone 3/4 (spec §4, §5 Reconstruct, §6A.A.4; brief §8): friendly spot
+// labels with a plain chart-identity header, compact position/scenario
+// filters, the Browse/Reconstruct segment with its hint, per-spot
+// 'Reconstruct this spot' menu entries and persisted drawings. Everything
+// runs against the real in-memory repository database, so persistence uses
+// the production study store. The app ships one chart set, so there is
+// nothing to compare against. Database reads/writes need the real event
+// loop: every DB-dependent interaction runs inside [WidgetTester.runAsync]
+// so the fake-async zone never waits on real work.
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -14,7 +14,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:poker_trainer/demo/fixture.dart';
 import 'package:poker_trainer/demo/repository.dart';
 import 'package:poker_trainer/packs/classes.dart' show handNames;
-import 'package:poker_trainer/packs/labels.dart' show preflopSpotLabel;
+import 'package:poker_trainer/packs/labels.dart'
+    show chartIdentity, preflopSpotLabel;
 import 'package:poker_trainer/packs/pack.dart';
 import 'package:poker_trainer/study/library.dart';
 import 'package:poker_trainer/study/store.dart';
@@ -36,10 +37,16 @@ void main() {
 
   Spot spotById(String id) => pack.nodes.singleWhere((s) => s.id == id);
 
+  /// A dropdown menu item: menu rows carry maxLines 1 with ellipsis, page
+  /// content (position headers, tile titles) does not, so item taps stay
+  /// unambiguous against the grouped list behind the open menu.
+  Finder menuItem(String text) => find.byWidgetPredicate(
+    (w) => w is Text && w.data == text && w.maxLines == 1,
+  );
+
   Future<void> pump(
     WidgetTester tester, {
     Pack? active,
-    bool previewOnly = false,
     Size size = const Size(360, 800),
     double textScale = 1.0,
     void Function(List<Prompt>)? practise,
@@ -56,7 +63,6 @@ void main() {
         home: StudyLibrary(
           pack: active ?? pack,
           store: store,
-          previewOnly: previewOnly,
           practise: practise ?? (_) {},
         ),
       ),
@@ -98,11 +104,15 @@ void main() {
     (tester) async {
       await pump(tester);
       expect(tester.takeException(), isNull);
-      // Friendly labels replace the raw actor/scenario titles; the node id
-      // stays as a small secondary subtitle, never the main label.
-      expect(find.text(preflopSpotLabel(spotById('co-rfi'))), findsOneWidget);
-      expect(find.text('co-rfi'), findsOneWidget);
-      expect(find.text('CO • RFI'), findsNothing);
+      // Brief §8: the header is 'Ranges' plus one plain chart-identity
+      // line; grouped rows carry the position as a section header and the
+      // situation as the row title — no raw ids, no row counts.
+      expect(find.text('Ranges'), findsOneWidget);
+      expect(find.text(chartIdentity(pack)), findsOneWidget);
+      expect(find.text('Open first in'), findsWidgets);
+      expect(find.text('CO'), findsOneWidget);
+      expect(find.text('co-rfi'), findsNothing);
+      expect(find.textContaining('100 BB stack'), findsNothing);
       // The tile list is virtualized: scroll to the BTN facing-open tile.
       await tester.runAsync(() async {
         await tester.scrollUntilVisible(
@@ -112,9 +122,14 @@ void main() {
         );
       });
       await tester.pumpAndSettle();
-      expect(find.text(preflopSpotLabel(spotById('btn-co'))), findsOneWidget);
-      expect(find.text('synthetic-6-100@2 • Demo'), findsOneWidget);
-      expect(find.textContaining('100 BB stack'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('node_btn-co')),
+          matching: find.text('vs CO open to 3 BB'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining(pack.key), findsNothing);
     },
     timeout: kTimeout,
   );
@@ -129,25 +144,28 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('All positions'), findsWidgets);
     for (final String actor in ['UTG', 'BTN', 'BB']) {
-      expect(find.text(actor), findsOneWidget);
+      expect(menuItem(actor), findsOneWidget);
     }
-    await tester.tap(find.text('BTN'));
+    await tester.tap(menuItem('BTN'));
     await tester.pumpAndSettle();
     final int btnSpots = pack.nodes.where((s) => s.actor == 'BTN').length;
     expect(
       find.text('Spots ($btnSpots of ${pack.nodes.length})'),
       findsOneWidget,
     );
+    // Only BTN survives: its own RFI spot and the BTN facing-open situation.
+    expect(find.text('Open first in'), findsOneWidget);
+    expect(find.text('vs CO open to 3 BB'), findsOneWidget);
+    expect(find.text('HJ'), findsNothing);
     expect(find.text(preflopSpotLabel(spotById('co-rfi'))), findsNothing);
-    expect(find.text(preflopSpotLabel(spotById('btn-co'))), findsOneWidget);
 
     // Combining both filters narrows to the exact intersection.
     await tester.tap(find.byKey(const ValueKey('filterScenario')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Facing open'));
+    await tester.tap(menuItem('Facing open'));
     await tester.pumpAndSettle();
     expect(find.text('Spots (1 of ${pack.nodes.length})'), findsOneWidget);
-    expect(find.text(preflopSpotLabel(spotById('btn-co'))), findsOneWidget);
+    expect(find.text('vs CO open to 3 BB'), findsOneWidget);
     expect(tester.takeException(), isNull);
   }, timeout: kTimeout);
 
@@ -156,11 +174,11 @@ void main() {
     // 'Blind option' only exists for BB, so pairing it with BTN is empty.
     await tester.tap(find.byKey(const ValueKey('filterActor')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('BTN'));
+    await tester.tap(menuItem('BTN'));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('filterScenario')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Blind option'));
+    await tester.tap(menuItem('Blind option'));
     await tester.pumpAndSettle();
     expect(find.text('No spots match these filters.'), findsOneWidget);
     expect(find.text('Spots (0 of ${pack.nodes.length})'), findsOneWidget);
@@ -220,11 +238,11 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('practiseButton')));
       await tester.pumpAndSettle();
     });
-    // The matrix route is gone before the practice prompts arrive.
-    expect(
-      find.text('${preflopSpotLabel(spotById('co-rfi'))} • synthetic-6-100'),
-      findsNothing,
-    );
+    // The matrix route is gone before the practice prompts arrive: the
+    // library is visible again, with no matrix controls on screen.
+    expect(find.text('Ranges'), findsOneWidget);
+    expect(find.byKey(const ValueKey('node_co-rfi')), findsOneWidget);
+    expect(find.text('Grid'), findsNothing);
     expect(practised, hasLength(1));
     expect(practised.single, isNotEmpty);
     expect(practised.single.length, lessThanOrEqualTo(3));
@@ -236,7 +254,9 @@ void main() {
     }
   }, timeout: kTimeout);
 
-  testWidgets('partial packs report missing rows on the tile', (tester) async {
+  testWidgets('partial packs stay label-only; the matrix marks the gap', (
+    tester,
+  ) async {
     final Json raw = jsonDecode(syntheticPack()) as Json;
     raw['packId'] = 'partial';
     // The third node is co-rfi: drop one hand row so the pack is partial.
@@ -250,60 +270,54 @@ void main() {
     expect(partial.nodes[2].id, 'co-rfi');
     expect(partial.nodes[2].hands.length, kHandClassCount - 1);
     await pump(tester, active: partial);
-    expect(
-      find.text('co-rfi • ${kHandClassCount - 1}/$kHandClassCount rows'),
-      findsOneWidget,
-    );
-    expect(tester.takeException(), isNull);
-  }, timeout: kTimeout);
-
-  testWidgets('preview only is read-only and fetches no drawings', (
-    tester,
-  ) async {
-    // A saved drawing exists for the pack: a preview must not fetch it.
-    await tester.runAsync(() async {
-      await store.draw(pack.key, 'co-rfi', {
-        for (final String name in handNames) name: [0.5, 0.5],
-      });
-    });
-    await pump(tester, previewOnly: true);
-    expect(find.textContaining('Unverified · preview only'), findsOneWidget);
-    expect(find.text('Reconstruct'), findsNothing);
-    expect(find.text('Previous drawings'), findsNothing);
-    expect(tester.takeException(), isNull);
-
-    // Opening a spot keeps browsing: the matrix is read-only and labelled.
+    // Brief §8: the tile carries the friendly situation label only — the
+    // position is the section header, no raw ids, no row counts.
+    expect(find.text('Open first in'), findsWidgets);
+    expect(find.text('CO'), findsOneWidget);
+    expect(find.text('co-rfi'), findsNothing);
+    // The missing row is marked honestly inside the matrix instead.
     await tester.runAsync(() async {
       await tester.tap(find.byKey(const ValueKey('node_co-rfi')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('cell_AKs')));
-      await tester.pumpAndSettle();
     });
-    expect(find.byKey(const ValueKey('previewOnlyLabel')), findsOneWidget);
-    expect(find.text('Unverified · preview only'), findsOneWidget);
-    expect(find.text('AKs • 4 combos'), findsOneWidget);
-    await tester.tap(find.text('Close'));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('submitButton')), findsNothing);
-    expect(find.text('Diff'), findsNothing);
-    expect(find.byKey(const ValueKey('practiseButton')), findsNothing);
+    final SemanticsHandle semantics = tester.ensureSemantics();
+    expect(
+      tester.getSemantics(find.byKey(const ValueKey('cell_AA'))).label,
+      contains('AA unavailable'),
+    );
+    semantics.dispose();
     expect(tester.takeException(), isNull);
   }, timeout: kTimeout);
 
-  testWidgets('the status line comes from the pack itself', (tester) async {
+  testWidgets('the tile menu reconstructs this spot', (tester) async {
+    await pump(tester);
+    // Browse/Reconstruct segment: switching on shows the draw hint.
+    await tester.tap(find.text('Reconstruct'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tap a spot to draw its range'), findsOneWidget);
+    // Per-spot menu offers 'Reconstruct this spot'.
+    await tester.tap(find.byKey(const ValueKey('spot-menu_co-rfi')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Reconstruct this spot'));
+    await tester.pumpAndSettle();
+    // The matrix opened in reconstruct mode: the diff segment stays hidden.
+    expect(find.text('Grid'), findsOneWidget);
+    expect(find.text('Diff'), findsNothing);
+    expect(tester.takeException(), isNull);
+  }, timeout: kTimeout);
+
+  testWidgets('the identity line ignores pack status', (tester) async {
     final Json raw = jsonDecode(syntheticPack()) as Json;
     raw['status'] = 'verified';
     raw['packId'] = 'claimed';
     final Pack claimed = validatePack(jsonEncode(raw));
-    // The one chart's own status is the only source now.
+    // The app ships one chart set: the identity line is plain structure
+    // (seats · stack · rake · source), never status or pack key.
     await pump(tester, active: claimed);
-    expect(find.text('${claimed.key} • verified'), findsOneWidget);
-    // Preview: the label overrides every claim.
-    await pump(tester, active: claimed, previewOnly: true);
-    expect(
-      find.text('${claimed.key} • Unverified · preview only'),
-      findsOneWidget,
-    );
+    expect(find.text(chartIdentity(claimed)), findsOneWidget);
+    expect(find.text(chartIdentity(pack)), findsOneWidget);
+    expect(find.textContaining('verified'), findsNothing);
+    expect(find.textContaining(claimed.key), findsNothing);
     expect(tester.takeException(), isNull);
   }, timeout: kTimeout);
 
@@ -333,7 +347,7 @@ void main() {
         greaterThanOrEqualTo(48),
         reason: 'scenario filter tap height at $size scale $scale',
       );
-      expect(find.text(preflopSpotLabel(spotById('co-rfi'))), findsWidgets);
+      expect(find.text('Open first in'), findsWidgets);
       await tester.pumpWidget(const SizedBox());
       await tester.pumpAndSettle();
     }

@@ -46,7 +46,9 @@ Pack tinyPack() => validatePack('''
       "actions": [{"id": "fold"}, {"id": "raise", "toMbb": 3000}],
       "hands": {
         "AA": {"p": [0.5, 0.5], "evBb": [0.4, 0], "reach": 1},
-        "KK": {"p": [0, 1], "evBb": [0, 0.005], "reach": 1}
+        "KK": {"p": [0, 1], "evBb": [0, 0.005], "reach": 1},
+        "QQ": {"p": [0.99, 0.01], "evBb": [0, 0], "reach": 1},
+        "JJ": {"p": [0.99999999, 0.00000001], "reach": 1}
       }
     },
     {
@@ -94,16 +96,21 @@ void main() {
       expect(f.templateId, 'supported-mix');
       expect(f.next, NextExercise.frequency);
       expect(hasText(f, 'You raised to 3 BB.'), isTrue);
-      expect(hasText(f, 'Reference: Fold 70% · Raise to 3 BB 30%.'), isTrue);
-      expect(
-        hasText(
-          f,
-          'Raise to 3 BB is in the range at 30%. Estimate the full '
-          'split next.',
-        ),
-        isTrue,
-      );
+      // The duplicate reference line is gone: the bars carry the shares.
+      expect(hasText(f, 'Reference: Fold 70% · Raise to 3 BB 30%.'), isFalse);
+      expect(hasText(f, 'Raise to 3 BB is in the chart at 30%.'), isFalse);
       expect(hasText(f, 'EV loss 0.00 BB.'), isTrue);
+      // Brief §4: one plain verdict word, and structured shares for the
+      // proportional bars with chosen and unique-dominant markers.
+      expect(f.headline, 'Mix');
+      expect(f.tag, isNull);
+      expect(f.mix, hasLength(2));
+      expect(f.mix![0].label, 'Fold');
+      expect(f.mix![0].dominant, isTrue);
+      expect(f.mix![0].chosen, isFalse);
+      expect(f.mix![1].label, 'Raise to 3 BB');
+      expect(f.mix![1].chosen, isTrue);
+      expect(f.mix![1].dominant, isFalse);
     });
 
     test('supported pure action never claims a split (§6)', () {
@@ -117,12 +124,18 @@ void main() {
         nearest: (_) => null,
       );
       expect(f.templateId, 'supported');
-      expect(hasText(f, 'Raise to 3 BB is in the range at 100%.'), isTrue);
+      expect(hasText(f, 'Raise to 3 BB is in the chart at 100%.'), isFalse);
       expect(
         f.facts.any((Fact fact) => fact.text.contains('Estimate the full')),
         isFalse,
       );
       expect(f.next, NextExercise.none);
+      expect(f.headline, 'Correct');
+      expect(f.tag, isNull);
+      expect(f.mix, hasLength(1));
+      expect(f.mix!.single.label, 'Raise to 3 BB');
+      expect(f.mix!.single.chosen, isTrue);
+      expect(f.mix!.single.dominant, isTrue);
     });
 
     test('missed opening follows the §6A.C pattern', () {
@@ -137,8 +150,8 @@ void main() {
       );
       expect(f.templateId, 'missed-open');
       expect(hasText(f, 'You folded.'), isTrue);
-      expect(hasText(f, 'This profile opens AA 100% of the time.'), isTrue);
-      expect(hasText(f, 'The reference does not use Fold with AA.'), isTrue);
+      expect(hasText(f, 'The chart opens AA 100% of the time.'), isTrue);
+      expect(hasText(f, 'The reference does not use Fold with AA.'), isFalse);
       expect(hasText(f, 'EV loss 0.10 BB.'), isTrue);
       expect(
         hasText(
@@ -149,6 +162,11 @@ void main() {
         isTrue,
       );
       expect(f.next, NextExercise.compare);
+      // Brief §4: one plain verdict word, the chart action as a supporting
+      // sentence, and the retired 'Error' chip as 'Not in chart'.
+      expect(f.headline, 'Wrong');
+      expect(f.detail, 'The chart plays Raise to 3 BB.');
+      expect(f.tag, 'Not in chart');
     });
 
     test('near tie outside support is within the visible tolerance (§6)', () {
@@ -180,6 +198,10 @@ void main() {
         isFalse,
         reason: 'a near tie is not reported as a cost',
       );
+      // Brief §4: near ties read positive, and the retired 'Near tie' chip
+      // becomes a tappable tag.
+      expect(f.tag, 'Also acceptable (within 0.01 BB)');
+      expect(f.headline, 'Correct');
     });
 
     test('unsupported without EV omits every EV clause (§6A.C)', () {
@@ -194,6 +216,7 @@ void main() {
         nearest: (_) => null,
       );
       expect(f.templateId, 'unsupported');
+      // The missing-EV gap surfaces once, only because it changes the verdict.
       expect(hasText(f, 'EV unavailable for this spot.'), isTrue);
       expect(
         f.facts.any((Fact fact) => fact.text.contains('EV loss')),
@@ -201,8 +224,10 @@ void main() {
       );
       expect(
         hasText(f, 'The reference does not use Raise to 3 BB with 55.'),
-        isTrue,
+        isFalse,
       );
+      expect(f.headline, 'Wrong');
+      expect(f.tag, 'Not in chart');
     });
 
     test('missing and unreachable rows are never folds (§3)', () {
@@ -218,6 +243,8 @@ void main() {
         hasText(missing, 'Hand AKs is not in the reference for this spot.'),
         isTrue,
       );
+      expect(missing.headline, 'No chart data for this hand');
+      expect(missing.tag, 'No data for this hand');
 
       final Pack demo = demoPack();
       final Prompt unreachable = prompt('btn-co', '22');
@@ -276,11 +303,15 @@ void main() {
       );
       expect(f.templateId, 'split');
       expect(hasText(f, 'You submitted a split estimate.'), isTrue);
+      // Brief §4: the reveal row marks the chart's best action next to the
+      // player's estimate.
       expect(
-        hasText(f, 'Your estimate: Fold 100% · Raise to 3 BB 0%.'),
+        hasText(f, 'Your estimate: Fold 100% · Raise to 3 BB 0%. Best: Fold.'),
         isTrue,
       );
       expect(hasText(f, 'Frequency score 70 / 100.'), isTrue);
+      // Brief §4: a split estimate is scored in the banner, never 'Not graded'.
+      expect(f.headline, 'Score 70 / 100');
     });
 
     test('a 50/50 estimate against 70/30 scores 80 (§6 worked example)', () {
@@ -294,6 +325,64 @@ void main() {
         nearest: (_) => null,
       );
       expect(hasText(f, 'Frequency score 80 / 100.'), isTrue);
+    });
+
+    test('a tied chart implies no single best in the reveal row (§6)', () {
+      final Pack pack = tinyPack();
+      // AA is a true 50/50 tie: the reveal row must not name a best action.
+      final Prompt p = prompt('co-rfi', 'AA', mode: Mode.frequency);
+      final StudyFeedback f = buildFeedback(
+        pack: pack,
+        prompt: p,
+        answer: const Attempt(split: <double>[0.5, 0.5]),
+        grade: grade(pack, p, split: const <double>[0.5, 0.5]),
+        nearest: (_) => null,
+      );
+      expect(
+        hasText(f, 'Your estimate: Fold 50% · Raise to 3 BB 50%.'),
+        isTrue,
+      );
+      expect(f.facts.any((Fact fact) => fact.text.contains('Best:')), isFalse);
+    });
+
+    test('a rounded 50/50 split has no Most played marker', () {
+      expect(uniqueDominant([.501, .499]), isNull);
+      expect(uniqueDominant([.49, .51]), 1);
+    });
+
+    test('99/1 keeps both shares and 1e-8 noise stays out (§6)', () {
+      final Pack pack = tinyPack();
+      final Prompt mix = prompt('co-rfi', 'QQ');
+      final StudyFeedback f = buildFeedback(
+        pack: pack,
+        prompt: mix,
+        answer: const Attempt(choice: 1),
+        grade: grade(pack, mix, choice: 1),
+        nearest: (_) => null,
+      );
+      expect(f.headline, 'Mix');
+      expect(f.mix, hasLength(2));
+      expect(f.mix!.map((MixEntry e) => e.label).toList(), <String>[
+        'Fold',
+        'Raise to 3 BB',
+      ]);
+      // Whole-percent shares: 99/1 reads as an instruction, never 0% for the
+      // small supported side.
+      expect(f.mix![0].p, 0.99);
+      expect(f.mix![1].p, 0.01);
+      expect(f.mix![1].chosen, isTrue);
+      expect(f.mix![0].dominant, isTrue);
+      // Epsilon noise: an unsupported 1e-8 action never becomes a bar.
+      final Prompt noisy = prompt('co-rfi', 'JJ');
+      final StudyFeedback g = buildFeedback(
+        pack: pack,
+        prompt: noisy,
+        answer: const Attempt(choice: 1),
+        grade: grade(pack, noisy, choice: 1),
+        nearest: (_) => null,
+      );
+      expect(g.mix, hasLength(1));
+      expect(g.headline, 'Wrong');
     });
 
     test('the ticket mapping is shown after answering (§5 frequency)', () {
@@ -324,6 +413,11 @@ void main() {
         ),
         isTrue,
       );
+      // RNG keeps the ticket vocabulary as its tag (brief §4) while the
+      // headline word stays the chart verdict: execution and validity stay
+      // separate, never merged into one line.
+      expect(f.tag, 'Ticket miss');
+      expect(f.headline, 'Mix');
     });
 
     test('a matching ticket is not an execution error (§6)', () {
@@ -343,6 +437,8 @@ void main() {
         f.facts.any((Fact fact) => fact.text.contains('graded separately')),
         isFalse,
       );
+      expect(f.tag, 'Correct ticket');
+      expect(f.headline, 'Mix');
     });
 
     test('ticket ranges group contiguous tickets', () {
@@ -370,7 +466,13 @@ void main() {
         );
         expect(f.templateId, 'status');
         expect(hasText(f, text), isTrue);
-        expect(hasText(f, 'Reference: Fold 70% · Raise to 3 BB 30%.'), isTrue);
+        // The bars still carry the reference shares once; no verdict copy
+        // until a choice is graded.
+        expect(hasText(f, 'Reference: Fold 70% · Raise to 3 BB 30%.'), isFalse);
+        expect(f.mix, hasLength(2));
+        expect(f.mix!.every((MixEntry e) => !e.chosen), isTrue);
+        expect(f.headline, isNull);
+        expect(f.tag, isNull);
       }
     });
 

@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../packs/labels.dart' show chartIdentity;
+import '../packs/pack.dart';
 import '../packs/providers.dart';
 import 'providers.dart';
 import 'types.dart';
 
 /// Edit the same per-chart preferences as Preflop. A change here only
-/// affects the next start, never a frozen session or an active timer.
-/// The bundled chart is unverified, so the defaults stay untouched until a
-/// verified revision ships.
+/// affects the next start, never a frozen session or an active timer. The
+/// whole settings map round-trips, including the setup tile's open state.
 class Settings extends ConsumerStatefulWidget {
   const Settings({super.key});
   @override
@@ -16,13 +17,16 @@ class Settings extends ConsumerStatefulWidget {
 }
 
 class _SettingsState extends ConsumerState<Settings> {
-  late final Future<(String, Json)?> current = read();
-  Future<(String, Json)?> read() async {
+  late Future<(Pack, Json)> current = read();
+  Future<(Pack, Json)> read() async {
     final pack = await ref.read(chartProvider.future);
-    if (!pack.demo && pack.status != 'verified') return null;
-    final key = pack.key;
-    return (key, await ref.read(storeProvider).setting('train:$key'));
+    final prefs = await ref.read(storeProvider).setting('train:${pack.key}');
+    if (_assessment(prefs) && prefs['count'] == 0) prefs['count'] = 10;
+    return (pack, prefs);
   }
+
+  bool _assessment(Json prefs) =>
+      Mode.values.any((mode) => mode.name == prefs['mode'] && mode.assessment);
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -34,37 +38,35 @@ class _SettingsState extends ConsumerState<Settings> {
           if (state.connectionState != ConnectionState.done) {
             return const Center(child: CircularProgressIndicator());
           }
-          final chart = state.data;
-          if (chart == null) {
-            return const Padding(
-              padding: EdgeInsets.all(20),
-              child: Text(
-                'Session defaults apply once a verified chart ships; the '
-                'bundled chart is unverified, so previews carry no saved '
-                'defaults.',
+          if (state.hasError) {
+            return Center(
+              child: OutlinedButton(
+                onPressed: () {
+                  ref.invalidate(chartProvider);
+                  setState(() => current = read());
+                },
+                child: const Text('Could not load settings. Retry'),
               ),
             );
           }
-          final (key, prefs) = chart;
+          final (pack, prefs) = state.requireData;
           return ListView(
             padding: const EdgeInsets.all(18),
             children: [
-              Text(key, style: Theme.of(context).textTheme.titleLarge),
+              Text(
+                chartIdentity(pack),
+                key: const ValueKey('settings-identity'),
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
               const Text(
-                'Defaults for the next session. Preflop also saves your last selection.',
+                'Preflop remembers your last scored session. Practice doesn’t change these defaults.',
               ),
               const SizedBox(height: 16),
               const Text('Questions'),
               Wrap(
                 spacing: 8,
                 children: [
-                  for (final n in [
-                    10,
-                    25,
-                    50,
-                    100,
-                    if (prefs['mode'] != 'test') 0,
-                  ])
+                  for (final n in [10, 25, 50, 100, if (!_assessment(prefs)) 0])
                     ChoiceChip(
                       label: Text(n == 0 ? 'Unlimited' : '$n'),
                       selected: (prefs['count'] ?? 10) == n,
@@ -94,7 +96,7 @@ class _SettingsState extends ConsumerState<Settings> {
                 onPressed: () async {
                   await ref
                       .read(storeProvider)
-                      .saveSetting('train:$key', prefs);
+                      .saveSetting('train:${pack.key}', prefs);
                   if (context.mounted) Navigator.pop(context);
                 },
                 child: const Text('Save defaults'),

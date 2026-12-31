@@ -17,9 +17,9 @@ Do not substitute a chart with different stakes, sizes, stack depth or rake.
 
 `assets/bundled/gtopen-6-100-nfnd-0-0-r2.json` ships inside the app: a
 500-iteration local GTOpen run (6-max, 100 BB, no rake) — the one chart set
-the app trains on. It loads on launch and stays `unverified`, so the app
-lands in the preview-only Workspace and previews stay unscored until a
-verified revision ships. The source block carries the GTOpen attribution
+the app trains on. It loads on launch. Its `status` stays `unverified` in
+the data, but the app ignores status: scored drills are available from the
+first launch. The source block carries the GTOpen attribution
 (Apache-2.0) and marks the data redistributable and personal-backup
 eligible, unlike the private runs in `private/`. Replacing it means
 swapping the asset and bumping the pack revision.
@@ -111,11 +111,11 @@ Zero reach is explicitly unreachable. It does not invent per-action EVs.
 ## Use on the phone
 
 The app ships with its bundled chart, so no file transfer is needed.
-Browse **Ranges** or try **Preflop → Preview 10 hands**. The chart is
-unverified: previews stay unscored until a verified revision ships. No
-preview score or training history is saved; the one exception is your
-personal best streak, stored on this device. Backups carry sessions and
-settings only — the chart ships with the app.
+Browse **Ranges**, train **Preflop**, or switch on **Practice (unscored)**
+in Session options. Practice skips Review and saves only your personal
+best streak. Completed scored sessions are saved to Review;
+the chart itself ships with the app, so backups carry sessions and
+settings only.
 
 ## What gets bigger?
 
@@ -148,9 +148,10 @@ are rejected, not silently compared. Stable output can still be biased.
    raise-to targets, hand labels, action order, reach, counts and missing
    branches. `audit_preflop.dart` prints a digest, coverage, verification
    gaps and up to ten sample rows per decision. An exit code of zero only
-   certifies **structural validity**. The optional round-trip test installs
-   the pack into a disposable database, checks that verification is blocked,
-   checks the complete opening and opponent pairs, checks opener reach
+   certifies **structural validity**. The optional round-trip test validates
+   the pack in a disposable database and checks the pack keeps its
+   `unverified` status in data (the app ignores status); it then checks
+   the complete opening and opponent pairs, checks opener reach
    against each hand's earlier open frequency, and compares every
    reach- and combo-weighted action frequency against
    the solver's aggregates with absolute tolerance 0.000001. This checks

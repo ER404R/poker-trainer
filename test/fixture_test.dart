@@ -19,6 +19,11 @@ void main() {
     // the threshold itself displays as '0.01%' and stays in range.
     expect(percentage(1e-8), '<0.01%');
     expect(percentage(kFrequencyEpsilon), '0.01%');
+    expect(mixPercentage(1e-8), '0%');
+    expect(mixPercentage(kFrequencyEpsilon), '<1%');
+    expect(mixPercentage(.0005), '<1%');
+    expect(mixPercentage(.9995), '>99%');
+    expect(mixPercentage(.99999999), '100%');
   });
   test('no seat, depth or opening substitution on import', () {
     final raw = jsonDecode(syntheticPack()) as Map<String, dynamic>;

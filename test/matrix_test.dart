@@ -57,9 +57,13 @@ Future<void> showList(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('app bar shows spot and profile', (tester) async {
+  testWidgets('app bar shows the friendly spot label, not pack keys', (
+    tester,
+  ) async {
     await pumpMatrix(tester);
-    expect(find.text('CO · Open first in • synthetic-6-100'), findsOneWidget);
+    expect(find.text('CO · Open first in'), findsOneWidget);
+    expect(find.textContaining('synthetic-6-100'), findsNothing);
+    expect(find.textContaining('co-rfi'), findsNothing);
   });
 
   testWidgets('browse tap shows exact split, combos and EVs', (tester) async {
@@ -374,14 +378,13 @@ void main() {
     expect(find.text('Grid'), findsOneWidget);
   });
 
-  testWidgets('zoom toggle shows and hides the InteractiveViewer', (
-    tester,
-  ) async {
+  testWidgets('the grid is always inside an InteractiveViewer', (tester) async {
+    // Brief §8: pinch/pan zoom is always on — the toggle is gone and cells
+    // are never the only touch path. The hint line names the gesture.
     await pumpMatrix(tester);
     expect(find.byType(InteractiveViewer), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('zoomToggle')));
-    await tester.pumpAndSettle();
-    expect(find.byType(InteractiveViewer), findsNothing);
+    expect(find.byKey(const ValueKey('zoomToggle')), findsNothing);
+    expect(find.textContaining('pinch to zoom'), findsOneWidget);
   });
 
   testWidgets('diff grid keeps both profile labels visible', (tester) async {
@@ -397,12 +400,15 @@ void main() {
     final String labels = tester
         .widget<Text>(find.byKey(const ValueKey('diffLabels')))
         .data!;
-    expect(labels, contains('synthetic-6-100@2 co-rfi'));
-    expect(labels, contains('synthetic-6-200@2 co-rfi'));
+    // Friendly labels plus stack size, never pack ids or node keys.
+    expect(labels, contains('CO · Open first in · 100 BB'));
+    expect(labels, contains('CO · Open first in · 200 BB'));
+    expect(labels, isNot(contains('synthetic-6-100@2')));
     expect(find.byKey(const ValueKey('slot_22')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('cell_K7s')));
     await tester.pumpAndSettle();
     expect(find.textContaining('B − A:'), findsNWidgets(2));
+    expect(find.textContaining('synthetic-6-'), findsNothing);
   });
 
   testWidgets('a mixed class has two visible proportional bands', (
@@ -447,10 +453,9 @@ void main() {
     await pumpMatrix(tester, size: const Size(360, 800));
     expect(tester.takeException(), isNull);
     // The grid stays reachable at 360 wide: every cell is present and the
-    // zoom toggle remains usable.
+    // always-on InteractiveViewer renders without overflow.
     expect(find.byKey(const ValueKey('cell_AA')), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('zoomToggle')));
-    await tester.pumpAndSettle();
+    expect(find.byType(InteractiveViewer), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

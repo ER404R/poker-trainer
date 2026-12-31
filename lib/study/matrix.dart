@@ -10,12 +10,8 @@
 /// 100% per cell, and reports score, boundary score, coverage, missed/extra
 /// combos by selected action and hand family, individual cells and the three
 /// largest weighted differences. An optional matched second spot adds a
-/// difference grid with both profile labels visible.
-///
-/// [previewOnly] (set by the library for unverified profiles) forces a
-/// read-only browse: no editing, no comparison grid, no saving and no
-/// practice, and a visible 'Unverified · preview only' label even when the
-/// pack claims verification.
+/// difference grid with both profile labels visible. The grid is always
+/// pinch/pan zoomable (brief §8): cells are never the only touch path.
 library;
 
 import 'dart:math' as math;
@@ -63,7 +59,6 @@ class StudyMatrix extends StatefulWidget {
     required this.spot,
     this.hand,
     this.reconstruct = false,
-    this.previewOnly = false,
     this.otherPack,
     this.otherSpot,
     this.onSave,
@@ -79,11 +74,6 @@ class StudyMatrix extends StatefulWidget {
 
   /// Start directly in reconstruction mode.
   final bool reconstruct;
-
-  /// Read-only preview for unverified profiles: browse only, no editing,
-  /// comparison, saving or practice. The label is shown even when the pack
-  /// claims verification — the status comes from the profile, not the file.
-  final bool previewOnly;
 
   /// Optional matched spot for the difference grid (spec §4).
   final Pack? otherPack;
@@ -107,7 +97,6 @@ class _StudyMatrixState extends State<StudyMatrix> {
   final List<Map<String, List<double>>> _undoStack = [];
   GridResult? _result;
   _View _view = _View.grid;
-  bool _zoomEnabled = true;
   double _brush = 1.0;
   late int _paintAction;
   late int _baselineAction;
@@ -142,9 +131,8 @@ class _StudyMatrixState extends State<StudyMatrix> {
 
   bool get _locked => _result != null;
 
-  /// Previews are always read-only; otherwise reconstruction editing runs
-  /// until a submitted result locks the grid.
-  bool get _editing => widget.reconstruct && !widget.previewOnly && !_locked;
+  /// Reconstruction editing runs until a submitted result locks the grid.
+  bool get _editing => widget.reconstruct && !_locked;
 
   static Map<String, List<double>> _copy(Map<String, List<double>> src) => {
     for (final e in src.entries) e.key: List<double>.of(e.value),
@@ -441,14 +429,16 @@ class _StudyMatrixState extends State<StudyMatrix> {
               const Text('Unreachable at this spot.')
             else ...[
               if (_view == _View.diff)
-                Text('A · ${widget.pack.key} ${widget.spot.id}'),
+                Text(
+                  'A · ${preflopSpotLabel(widget.spot)} · ${bb(widget.pack.stackMbb)}',
+                ),
               for (int k = 0; k < widget.spot.actions.length; k++)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 2),
                   child: Text(
                     '${choiceLabel(widget.spot, k, widget.pack.stackMbb)} '
-                    '${percentage(hand.p[k])} • EV '
-                    '${hand.evBb == null ? 'unavailable' : '${hand.evBb![k].toStringAsFixed(2)} BB'}',
+                    '${percentage(hand.p[k])}'
+                    '${hand.evBb == null ? '' : ' • EV ${hand.evBb![k].toStringAsFixed(2)} BB'}',
                   ),
                 ),
               if (hand.reach != null)
@@ -457,7 +447,9 @@ class _StudyMatrixState extends State<StudyMatrix> {
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               if (_view == _View.diff && widget.otherPack != null) ...[
-                Text('B · ${widget.otherPack!.key} ${widget.otherSpot!.id}'),
+                Text(
+                  'B · ${preflopSpotLabel(widget.otherSpot!)} · ${bb(widget.otherPack!.stackMbb)}',
+                ),
                 if (other == null || !other.reachable)
                   const Text('Comparison unavailable')
                 else
@@ -543,36 +535,43 @@ class _StudyMatrixState extends State<StudyMatrix> {
       onPanCancel: _editing ? _onStrokeEnd : null,
       child: grid,
     );
-    final bool viewer = _zoomEnabled || _editing;
-    return viewer
-        ? InteractiveViewer(
-            minScale: _editing ? 0.5 : 1,
-            maxScale: 3.5,
-            panEnabled: !_editing,
-            // The edit-mode grid exceeds a phone viewport: let it size to its
-            // natural content (clipped) and allow zooming out to see it all.
-            constrained: !_editing,
-            child: Center(child: painted),
-          )
-        : Center(child: painted);
+    // Brief §8: the grid is always pinch/pan zoomable, so cells are never
+    // the only touch path. Edit mode keeps its own zoom/pan behaviour.
+    return InteractiveViewer(
+      minScale: _editing ? 0.5 : 1,
+      maxScale: 3.5,
+      panEnabled: !_editing,
+      // The edit-mode grid exceeds a phone viewport: let it size to its
+      // natural content (clipped) and allow zooming out to see it all.
+      constrained: !_editing,
+      child: Center(child: painted),
+    );
   }
 
-  Widget _nameChip(String name, double cell) {
+  Widget _nameChip(String name, double cell, List<double>? shares) {
+    // On mostly solid cells the action colour is the information. Don't
+    // cover it with a dark label. A backing is only needed across a split.
+    final solid = shares?.indexWhere((p) => p >= .90) ?? -1;
+    final ink = solid < 0
+        ? Colors.white
+        : _onBand(actionColor(widget.spot.actions[solid].$1));
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
-      decoration: BoxDecoration(
-        color: kMatrixSurface.withValues(alpha: 0.82),
-        borderRadius: BorderRadius.circular(3),
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 2),
+      decoration: solid >= 0
+          ? null
+          : BoxDecoration(
+              color: kMatrixSurface.withValues(alpha: 0.90),
+              borderRadius: BorderRadius.circular(3),
+            ),
       child: Text(
         name,
         style: TextStyle(
           // The chip always sits inside a FittedBox that rescales it to the
           // cell, so this floor only keeps the label proportions sane; zoom
           // and the detail dialog carry readability and the exact values.
-          fontSize: (cell * 0.34).clamp(10.0, 11.0),
+          fontSize: (cell * 0.34).clamp(11.0, 12.0),
           fontWeight: FontWeight.w700,
-          color: Colors.white,
+          color: ink,
           height: 1.1,
         ),
       ),
@@ -587,6 +586,7 @@ class _StudyMatrixState extends State<StudyMatrix> {
       child = _diffCell(name, cell);
     } else if (!_editing) {
       // Reference bands (also shown for a read-only previous result).
+      final hand = widget.spot.hands[name];
       child = Semantics(
         button: true,
         label: _cellLabel(name),
@@ -596,7 +596,16 @@ class _StudyMatrixState extends State<StudyMatrix> {
           child: Stack(
             children: [
               Positioned.fill(child: _bands(name)),
-              Center(child: FittedBox(child: _nameChip(name, cell))),
+              Center(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: _nameChip(
+                    name,
+                    cell,
+                    hand?.reachable == true ? hand!.p : null,
+                  ),
+                ),
+              ),
               if (highlighted)
                 Positioned.fill(
                   child: IgnorePointer(
@@ -627,7 +636,12 @@ class _StudyMatrixState extends State<StudyMatrix> {
           child: Stack(
             children: [
               Positioned.fill(child: _userBands(q, unavailable)),
-              Center(child: FittedBox(child: _nameChip(name, cell))),
+              Center(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: _nameChip(name, cell, unavailable ? null : q),
+                ),
+              ),
               if (!unavailable && q[_paintAction] > 0 && q[_paintAction] < 1)
                 Positioned(
                   left: 0,
@@ -696,17 +710,14 @@ class _StudyMatrixState extends State<StudyMatrix> {
 
   Widget _stackBands(List<double> p) {
     return Container(
-      margin: const EdgeInsets.all(1),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(4),
-        border: Border.all(color: kMatrixSurface),
-      ),
+      margin: const EdgeInsets.all(.65),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(3)),
       clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (int k = 0; k < p.length; k++)
-            if (p[k] > 0)
+            if (p[k] >= kFrequencyEpsilon)
               Expanded(
                 flex: math.max(1, (p[k] * 1000).round()),
                 child: ColoredBox(
@@ -834,11 +845,11 @@ class _StudyMatrixState extends State<StudyMatrix> {
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          width: 12,
-          height: 12,
+          width: 14,
+          height: 14,
           decoration: BoxDecoration(
             color: color,
-            borderRadius: BorderRadius.circular(2),
+            borderRadius: BorderRadius.circular(3),
           ),
         ),
         const SizedBox(width: 4),
@@ -954,9 +965,7 @@ class _StudyMatrixState extends State<StudyMatrix> {
             style: Theme.of(context).textTheme.bodySmall,
           ),
         const SizedBox(height: 8),
-        if (widget.onPractise != null &&
-            !widget.previewOnly &&
-            result.differences.isNotEmpty)
+        if (widget.onPractise != null && result.differences.isNotEmpty)
           OutlinedButton.icon(
             key: const ValueKey('practiseButton'),
             onPressed: () => widget.onPractise!(result.differences),
@@ -990,18 +999,12 @@ class _StudyMatrixState extends State<StudyMatrix> {
 
   @override
   Widget build(BuildContext context) {
-    final String title = '${preflopSpotLabel(widget.spot)} • ${widget.pack.id}';
+    // Brief §8: the heading is the friendly spot label only — no pack id,
+    // no node key. The chart identity lives on the Ranges tab header.
+    final String title = preflopSpotLabel(widget.spot);
     return Scaffold(
       appBar: AppBar(
         title: Text(title, style: Theme.of(context).textTheme.titleMedium),
-        actions: [
-          IconButton(
-            key: const ValueKey('zoomToggle'),
-            tooltip: 'Toggle zoom',
-            onPressed: () => setState(() => _zoomEnabled = !_zoomEnabled),
-            icon: Icon(_zoomEnabled ? Icons.zoom_in : Icons.zoom_out),
-          ),
-        ],
       ),
       body: SafeArea(
         child: Center(
@@ -1015,17 +1018,12 @@ class _StudyMatrixState extends State<StudyMatrix> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (widget.previewOnly)
-                        Text(
-                          'Unverified · preview only',
-                          key: const ValueKey('previewOnlyLabel'),
-                          style: Theme.of(context).textTheme.labelLarge
-                              ?.copyWith(color: kMatrixHighlight),
-                        ),
                       if (_view == _View.diff && widget.otherPack != null)
                         Text(
-                          'A: ${widget.pack.id}@${widget.pack.revision} ${widget.spot.id}\n'
-                          'B: ${widget.otherPack!.id}@${widget.otherPack!.revision} ${widget.otherSpot!.id}',
+                          'A: ${preflopSpotLabel(widget.spot)} '
+                          '· ${bb(widget.pack.stackMbb)}\n'
+                          'B: ${preflopSpotLabel(widget.otherSpot!)} '
+                          '· ${bb(widget.otherPack!.stackMbb)}',
                           key: const ValueKey('diffLabels'),
                           style: Theme.of(context).textTheme.labelMedium,
                         ),
@@ -1045,9 +1043,7 @@ class _StudyMatrixState extends State<StudyMatrix> {
                                   value: _View.list,
                                   label: Text('List'),
                                 ),
-                                if (widget.otherSpot != null &&
-                                    !widget.previewOnly &&
-                                    !_editing)
+                                if (widget.otherSpot != null && !_editing)
                                   const ButtonSegment(
                                     value: _View.diff,
                                     label: Text('Diff'),
@@ -1181,12 +1177,23 @@ class _StudyMatrixState extends State<StudyMatrix> {
                             ],
                             onChanged: (v) => setState(() => _paintAction = v!),
                           ),
-                        if (_editing && _view == _View.list)
-                          Text(
-                            'Tap a percentage to cycle the painted action; '
-                            'tap the row for an exact split.',
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
+                        // One hint line makes the view switch and the
+                        // zoom/pan gesture discoverable without a tour.
+                        Text(
+                          _editing
+                              ? (_view == _View.grid
+                                    ? 'Drag paints the selected action · '
+                                          'pinch to zoom'
+                                    : 'Tap a percentage to cycle the painted '
+                                          'action; tap the row for an exact '
+                                          'split.')
+                              : (_view == _View.list
+                                    ? 'Tap a row for exact values and combos.'
+                                    : 'Tap a cell for exact values · pinch to '
+                                          'zoom, drag to pan'),
+                          key: const ValueKey('view-hint'),
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
                       ],
                     ],
                   ),
@@ -1216,9 +1223,7 @@ class _StudyMatrixState extends State<StudyMatrix> {
                       Row(
                         children: [
                           const Spacer(),
-                          if (_locked &&
-                              widget.previous == null &&
-                              !widget.previewOnly)
+                          if (_locked && widget.previous == null)
                             OutlinedButton(
                               key: const ValueKey('retryButton'),
                               onPressed: _retry,

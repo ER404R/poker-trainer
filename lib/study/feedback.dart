@@ -64,18 +64,33 @@ class Fact {
   final String evidence;
 }
 
-/// The primary next-exercise link (spec §6A.B: Compare, Range, Practise this
+/// The primary next-exercise link (spec §6A.B: Compare, Range, Drill this
 /// spot; §6D: offer a frequency estimate for mixed references).
 enum NextExercise { none, compare, range, practise, frequency }
 
-/// Typed feedback. [warnings] render before [facts], which are already in
-/// display order: outcome and exact frequencies first (spec §6A.B).
+/// One reference action for the visual frequency bars: the displayed share,
+/// whether the player chose it and whether it is the chart's unique main
+/// play. Ties produce no dominant marker, so the card never implies a single
+/// best action when the chart is genuinely balanced.
+typedef MixEntry = ({String label, double p, bool chosen, bool dominant});
+
+/// Typed feedback. [warnings] render once before [facts]; [mix] drives the
+/// proportional frequency bars that replace the old duplicate reference line.
+///
+/// [headline] is the plain verdict word ('Correct', 'Mix', 'Wrong', 'Unknown'
+/// or a split score) and [detail] the one supporting sentence; [tag] carries
+/// the retired-chip vocabulary and, in RNG mode, the execution verdict so a
+/// ticket miss stays separate from chart validity.
 class StudyFeedback {
   const StudyFeedback({
     required this.templateId,
     required this.facts,
     this.warnings = const <String>[],
     this.next = NextExercise.none,
+    this.headline,
+    this.detail,
+    this.tag,
+    this.mix,
   });
 
   /// Which §6A.C pattern produced this feedback.
@@ -83,6 +98,12 @@ class StudyFeedback {
   final List<Fact> facts;
   final List<String> warnings;
   final NextExercise next;
+  final String? headline;
+  final String? detail;
+  final String? tag;
+
+  /// Per-action reference shares for the bars; null until a row exists.
+  final List<MixEntry>? mix;
 }
 
 /// The spot named by [prompt.node], or null when the pack lacks it.
@@ -146,11 +167,40 @@ String _past(Spot spot, int index) {
   };
 }
 
-/// 'Fold 70% · Raise to 3 BB 30%' for a strategy row.
+/// 'Fold 70% · Raise to 3 BB 30%' for a strategy row. Two decimals: the
+/// matrix and list views keep the exact solver precision.
 String splitText(Spot spot, List<double> p, int stackMbb) => <String>[
   for (int i = 0; i < p.length; i++)
     '${choiceLabel(spot, i, stackMbb)} ${percentage(p[i])}',
 ].join(' · ');
+
+/// Whole-percent split text for feedback headline and reveal rows (brief
+/// §4): mixes read as instructions ('Raise 62% / Fold 38%'), not solver
+/// noise. The 2-decimal [splitText] stays for the matrix and list views.
+String mixSplitText(Spot spot, List<double> p, int stackMbb) => <String>[
+  for (int i = 0; i < p.length; i++)
+    '${choiceLabel(spot, i, stackMbb)} ${mixPercentage(p[i])}',
+].join(' · ');
+
+/// Index of the most-played action: the 'Best' marker of a reveal row.
+int dominantAction(List<double> p) {
+  var best = 0;
+  for (var i = 1; i < p.length; i++) {
+    if (p[i] > p[best]) best = i;
+  }
+  return best;
+}
+
+/// Only name a main play when the displayed shares distinguish it.
+int? uniqueDominant(List<double> p) {
+  if (p.isEmpty) return null;
+  final best = dominantAction(p);
+  final share = mixPercentage(p[best]);
+  for (var i = 0; i < p.length; i++) {
+    if (i != best && mixPercentage(p[i]) == share) return null;
+  }
+  return best;
+}
 
 /// The typed facts for one attempt against the reference (spec §6A.C).
 ///
@@ -228,7 +278,7 @@ StudyFeedback buildFeedback({
     facts.add(
       Fact(
         FactKind.evidenceGap,
-        'Node ${prompt.node} is not in pack ${pack.id}.',
+        'This spot is missing from the chart.',
         'pack ${pack.key}/nodes',
       ),
     );
@@ -236,6 +286,8 @@ StudyFeedback buildFeedback({
       templateId: 'evidence-gap',
       facts: facts,
       warnings: warnings,
+      headline: 'No chart data for this hand',
+      tag: 'No data for this hand',
     );
   }
   if (!hasRow) {
@@ -253,30 +305,42 @@ StudyFeedback buildFeedback({
       templateId: 'evidence-gap',
       facts: facts,
       warnings: warnings,
+      headline: 'No chart data for this hand',
+      tag: 'No data for this hand',
     );
   }
 
-  // Exact reference frequencies (spec §6A.B: outcome and frequencies first).
-  final String referenceText =
-      'Reference: ${splitText(spot, row.p, pack.stackMbb)}.';
-  facts.add(
-    Fact(
-      FactKind.reference,
-      referenceText,
-      'node ${prompt.node}/hand ${prompt.hand}/p',
-    ),
-  );
+  // The visual frequency bars replace the old duplicate 'Reference:' line
+  // (brief §4): whole-percent shares, epsilon noise excluded, chosen and
+  // unique-dominant actions marked.
+  final int? choice = answer.choice;
+  final int? chosenIndex =
+      choice != null && choice >= 0 && choice < row.p.length ? choice : null;
+  final int? domIndex = uniqueDominant(row.p);
+  final List<MixEntry> mix = <MixEntry>[
+    for (int i = 0; i < row.p.length; i++)
+      if (row.p[i] >= kFrequencyEpsilon)
+        (
+          label: choiceLabel(spot, i, pack.stackMbb),
+          p: row.p[i],
+          chosen: chosenIndex == i,
+          dominant: domIndex == i,
+        ),
+  ];
 
-  // EV clauses: only what the data supports (spec §6A.C, §6).
+  // EV clauses: only what the data supports (spec §6A.C, §6). The missing-EV
+  // gap surfaces only when it changes the verdict, never as filler.
   final bool nearTie = isNearTie(grade);
   if (row.evBb == null) {
-    facts.add(
-      Fact(
-        FactKind.evidenceGap,
-        'EV unavailable for this spot.',
-        'node ${prompt.node}/hand ${prompt.hand}/evBb',
-      ),
-    );
+    if (grade.error == true) {
+      facts.add(
+        Fact(
+          FactKind.evidenceGap,
+          'EV unavailable for this spot.',
+          'node ${prompt.node}/hand ${prompt.hand}/evBb',
+        ),
+      );
+    }
   } else if (grade.loss != null) {
     if (nearTie) {
       facts.add(
@@ -299,36 +363,21 @@ StudyFeedback buildFeedback({
   }
 
   // Verdict for a chosen action (spec §6: supported, near tie, unsupported
-  // and unknown stay distinct).
+  // and unknown stay distinct). The duplicate 'in the chart at' and
+  // 'does not use' lines are gone: the headline word and the bars carry
+  // them once (brief §4).
   NextExercise next = NextExercise.none;
   if (nearTie) templateId = 'near-tie';
-  final int? choice = answer.choice;
   if (choice != null && choice >= 0 && choice < row.p.length) {
-    final String label = choiceLabel(spot, choice, pack.stackMbb);
     final int positives = row.p
-        .where((double x) => x > kFrequencyEpsilon)
+        .where((double x) => x >= kFrequencyEpsilon)
         .length;
     if (grade.supported == true) {
       if (positives >= 2) {
         templateId = 'supported-mix';
         next = NextExercise.frequency;
-        facts.add(
-          Fact(
-            FactKind.reference,
-            '$label is in the range at ${percentage(row.p[choice])}. '
-                'Estimate the full split next.',
-            'node ${prompt.node}/hand ${prompt.hand}/p[$choice]',
-          ),
-        );
       } else {
         templateId = 'supported';
-        facts.add(
-          Fact(
-            FactKind.reference,
-            '$label is in the range at ${percentage(row.p[choice])}.',
-            'node ${prompt.node}/hand ${prompt.hand}/p[$choice]',
-          ),
-        );
       }
     } else if (grade.supported == false && !nearTie) {
       templateId = 'unsupported';
@@ -343,20 +392,13 @@ StudyFeedback buildFeedback({
           facts.add(
             Fact(
               FactKind.reference,
-              'This profile opens ${prompt.hand} '
-                  '${percentage(openP)} of the time.',
+              'The chart opens ${prompt.hand} '
+                  '${mixPercentage(openP)} of the time.',
               'node ${prompt.node}/hand ${prompt.hand}/p[$raise]',
             ),
           );
         }
       }
-      facts.add(
-        Fact(
-          FactKind.outcome,
-          'The reference does not use $label with ${prompt.hand}.',
-          'node ${prompt.node}/hand ${prompt.hand}/p[$choice]',
-        ),
-      );
     } else if (grade.supported == null) {
       templateId = 'unknown';
       facts.add(
@@ -372,6 +414,7 @@ StudyFeedback buildFeedback({
   }
 
   // RNG ticket mapping, shown after answering (spec §5 frequency, §6).
+  var ticketMapped = false;
   if (prompt.mode == Mode.rng) {
     List<int> map = const <int>[];
     try {
@@ -381,6 +424,7 @@ StudyFeedback buildFeedback({
     }
     final int ticket = prompt.ticket;
     if (map.isNotEmpty && ticket >= 0 && ticket < map.length) {
+      ticketMapped = true;
       final int refIndex = map[ticket];
       facts.add(
         Fact(
@@ -412,12 +456,16 @@ StudyFeedback buildFeedback({
     }
   }
 
-  // Split estimate grading (spec §6 frequency score).
+  // Split estimate grading (spec §6 frequency score). The reveal row marks
+  // the chart's best action next to the player's estimate, and stays silent
+  // on a genuine tie so no single best is implied (brief §4).
   if (answer.split != null) {
+    final int? best = uniqueDominant(row.p);
     facts.add(
       Fact(
         FactKind.split,
-        'Your estimate: ${splitText(spot, answer.split!, pack.stackMbb)}.',
+        'Your estimate: ${mixSplitText(spot, answer.split!, pack.stackMbb)}.'
+            '${best == null ? '' : ' Best: ${choiceLabel(spot, best, pack.stackMbb)}.'}',
         'attempt.split',
       ),
     );
@@ -445,7 +493,7 @@ StudyFeedback buildFeedback({
         Fact(
           FactKind.comparison,
           'Nearest contrast: $nearName — '
-              '${splitText(spot, nearRow.p, pack.stackMbb)}.',
+              '${mixSplitText(spot, nearRow.p, pack.stackMbb)}.',
           'calc neighbour(spot, ${prompt.hand})',
         ),
       );
@@ -485,11 +533,55 @@ StudyFeedback buildFeedback({
     );
   }
 
+  // Brief §4 verdict copy: one plain outcome word ('Correct', 'Mix', 'Wrong',
+  // 'Unknown', or a split score) beside the verdict icon, one supporting
+  // sentence, and the retired-chip tag. Near ties read positive. In RNG mode
+  // the tag carries the execution verdict, so a ticket miss stays separate
+  // from chart validity.
+  String? headline;
+  String? detail;
+  String? tag;
+  if (chosenIndex != null) {
+    final int positives = row.p
+        .where((double x) => x >= kFrequencyEpsilon)
+        .length;
+    if (grade.supported == true) {
+      headline = positives >= 2 ? 'Mix' : 'Correct';
+    } else if (grade.supported == false) {
+      headline = nearTie ? 'Correct' : 'Wrong';
+      tag = nearTie ? 'Also acceptable (within 0.01 BB)' : 'Not in chart';
+      if (!nearTie && domIndex != null) {
+        detail =
+            'The chart plays ${choiceLabel(spot, domIndex, pack.stackMbb)}.';
+      }
+    } else {
+      headline = 'Unknown';
+      tag = 'No data for this hand';
+      detail = 'The chart has no answer for this hand.';
+    }
+  }
+  if (answer.split != null && grade.score != null) {
+    headline = 'Score ${grade.score!.toStringAsFixed(0)} / 100';
+  }
+  if (prompt.mode == Mode.rng &&
+      ticketMapped &&
+      grade.error != null &&
+      !grade.contradiction) {
+    tag = grade.error == true ? 'Ticket miss' : 'Correct ticket';
+    if (grade.error == true) {
+      detail = facts.firstWhere((fact) => fact.kind == FactKind.ticket).text;
+    }
+  }
+
   return StudyFeedback(
     templateId: templateId,
     facts: facts,
     warnings: warnings,
     next: next,
+    detail: detail,
+    mix: mix,
+    headline: headline,
+    tag: tag,
   );
 }
 
@@ -520,7 +612,7 @@ Fact reconstructionFact({
 );
 
 /// Spec §6A.C depth contrast pattern: the same hand across two matched
-/// profiles, with a signed percentage-point change.
+/// stack depths, with a signed percentage-point change.
 Fact depthContrastFact({
   required String action,
   required int depthLow,

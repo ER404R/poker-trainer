@@ -230,6 +230,9 @@ void main() {
                 '94s': <String, dynamic>{
                   'p': <double>[0.9995, 0.0005],
                 },
+                '95s': <String, dynamic>{
+                  'p': <double>[0.9999, 0.0001],
+                },
                 '87o': <String, dynamic>{
                   'p': <double>[1 - 5e-5, 5e-5],
                 },
@@ -243,6 +246,7 @@ void main() {
       expect(noise.error, isTrue);
       final real = grade(noisy, prompt('94s'), choice: 1);
       expect(real.supported, isTrue);
+      expect(grade(noisy, prompt('95s'), choice: 1).supported, isTrue);
       expect(real.error, isFalse);
       final below = grade(noisy, prompt('87o'), choice: 1);
       expect(below.supported, isFalse);

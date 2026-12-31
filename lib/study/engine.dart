@@ -292,7 +292,7 @@ String _reason(String bucket, bool practice, {required bool boundaryFallback}) {
 bool _isMixed(Strategy s) {
   var positives = 0;
   for (final v in s.p) {
-    if (v > kFrequencyEpsilon) positives++;
+    if (v >= kFrequencyEpsilon) positives++;
   }
   return positives >= 2;
 }
@@ -351,7 +351,7 @@ bool _hasAdjacentContrast(Spot spot, String name, Map<String, int> index) {
 /// points of change in one action.
 bool _contrastEligible(Strategy a, Strategy b) {
   for (var i = 0; i < a.p.length; i++) {
-    if ((a.p[i] > kFrequencyEpsilon) != (b.p[i] > kFrequencyEpsilon)) {
+    if ((a.p[i] >= kFrequencyEpsilon) != (b.p[i] >= kFrequencyEpsilon)) {
       return true;
     }
     if ((a.p[i] - b.p[i]).abs() >= kContrastChange - 1e-9) return true;
@@ -561,7 +561,7 @@ Grade grade(Pack pack, Prompt prompt, {int? choice, List<double>? split}) {
   var contradiction = false;
   var label = 'supported';
   if (choice != null) {
-    supported = p[choice] > kFrequencyEpsilon;
+    supported = p[choice] >= kFrequencyEpsilon;
     final ev = strategy.evBb;
     if (ev != null) {
       var best = ev.first;

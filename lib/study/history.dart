@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 
 import '../packs/labels.dart';
 import '../packs/pack.dart';
+import 'feedback.dart' show isNearTie;
 import 'question.dart';
 import 'stats.dart';
 import 'types.dart';
@@ -45,10 +46,26 @@ class _NoteOverride {
 
 class _SummaryState extends State<Summary> {
   BreakdownDimension _dim = BreakdownDimension.family;
-  ReviewFilter _filter = const ReviewFilter(mistakes: false);
+
+  /// Mistakes lead by default when the session has them; a clean session
+  /// opens on every hand so nothing hides behind a filter.
+  late ReviewFilter _filter = ReviewFilter(
+    mistakes: statsFor(widget.run, widget.pack).mistakes > 0,
+  );
   final Map<int, _NoteOverride> _overrides = <int, _NoteOverride>{};
   int? _expanded;
   bool _saving = false;
+
+  /// Practice runs are unscored: no annotation actions, only the note.
+  bool get _practice => widget.run.filters['practice'] == true;
+
+  /// True when the review set is exactly the mistake filter: the retry
+  /// button then names the set as mistakes.
+  bool get _mistakesOnly =>
+      _filter.mistakes &&
+      !_filter.notes &&
+      !_filter.bookmarks &&
+      !_filter.timeouts;
 
   /// Locally refreshed annotation state; falls back to the stored attempt.
   Attempt _attemptAt(int index) {
@@ -133,22 +150,32 @@ class _SummaryState extends State<Summary> {
 
   Widget _resultChip(AttemptOutcome outcome) {
     final attempt = _attemptAt(outcome.index);
+    // Brief §7: the new verdict vocabulary — 'Not in chart', 'Also
+    // acceptable', 'Correct', 'No data' — replacing In range / Near tie /
+    // Error / Unknown.
     final (String label, Color color) = switch (true) {
-      _ when outcome.skipped => ('Skipped', Colors.blueGrey),
-      _ when outcome.timedOut => ('Timeout', Colors.deepOrange),
-      _ when outcome.contradiction => ('Flagged', Colors.purpleAccent),
+      _ when outcome.skipped => ('Skipped', Colors.blueGrey.shade100),
+      _ when outcome.timedOut => ('Timeout', Colors.amber.shade200),
+      _ when outcome.contradiction => ('Not graded', Colors.blueGrey.shade100),
       _ when outcome.splitEstimate => (
         'Split ${outcome.grade.score!.toStringAsFixed(1)}',
-        outcome.mistake ? Colors.redAccent : Colors.tealAccent,
+        outcome.mistake ? Colors.red.shade200 : Colors.tealAccent,
       ),
       _ when outcome.rngTicket => (
-        outcome.rngCorrect ? 'Correct ticket' : 'Wrong ticket',
-        outcome.rngCorrect ? Colors.tealAccent : Colors.redAccent,
+        outcome.rngCorrect ? 'Correct ticket' : 'Ticket miss',
+        outcome.rngCorrect
+            ? Colors.tealAccent
+            : outcome.supported || isNearTie(outcome.grade)
+            ? Colors.amber.shade200
+            : Colors.red.shade200,
       ),
-      _ when outcome.mistake => ('Mistake', Colors.redAccent),
-      _ when outcome.grade.label == 'near-tie' => ('Near tie', Colors.blueGrey),
-      _ when outcome.supported => ('Supported', Colors.tealAccent),
-      _ => ('Unknown', Colors.grey),
+      _ when outcome.mistake => ('Not in chart', Colors.red.shade200),
+      _ when outcome.grade.label == 'near-tie' => (
+        'Also acceptable',
+        Colors.tealAccent,
+      ),
+      _ when outcome.supported => ('Correct', Colors.tealAccent),
+      _ => ('No data', Colors.grey),
     };
     final suffix = attempt.assisted ? ' · assisted' : '';
     return _Chip(label: label + suffix, color: color);
@@ -167,33 +194,61 @@ class _SummaryState extends State<Summary> {
       );
     }
     final theme = Theme.of(context);
+    // Practice runs carry no saved annotations: the summary keeps its
+    // unscored note and hides every annotation action.
+    final practice = _practice;
     final effective = _effectiveRun();
     final outcomes = outcomesFor(effective, widget.pack);
     final stats = statsFor(effective, widget.pack);
     final groups = breakdown(effective, widget.pack, _dim);
     final filtered = outcomes.where(_filter.matches).toList();
+    // Brief §7: the mistakes filter leads with sure-but-wrong answers.
+    if (_filter.mistakes) {
+      final confident = filtered
+          .where((AttemptOutcome o) => o.confidentMistake)
+          .toList();
+      final rest = filtered
+          .where((AttemptOutcome o) => !o.confidentMistake)
+          .toList();
+      filtered
+        ..clear()
+        ..addAll(confident)
+        ..addAll(rest);
+    }
     final retrySet = retryPrompts(effective, widget.pack, _filter);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                '${modeName(run.mode)} · ${run.answers.length} responses',
-                style: theme.textTheme.headlineSmall,
-              ),
-            ),
-            if (widget.pack.demo)
-              const _Chip(label: 'Demo · not personal', color: Colors.amber),
-          ],
-        ),
+        // The demo caveat sits on its own line: beside the headline it
+        // squeezed the title into a tall narrow wrap on 360 dp.
         Text(
-          '${run.started.year}-${_two(run.started.month)}-${_two(run.started.day)}'
-          ' · ${run.profile}',
+          '${modeName(run.mode)} · ${_plural(run.answers.length, 'response')}',
+          style: theme.textTheme.headlineMedium,
+        ),
+        if (widget.pack.demo)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: _Chip(label: 'Demo · not personal', color: Colors.amber),
+            ),
+          ),
+        Text(
+          '${run.started.year}-${_two(run.started.month)}-${_two(run.started.day)}',
           style: theme.textTheme.bodySmall,
         ),
+        // Practice runs (brief §3): the summary says plainly that nothing
+        // reached Review.
+        if (run.filters['practice'] == true)
+          const Padding(
+            padding: EdgeInsets.only(top: 4),
+            child: Text(
+              'Practice — not saved to Review',
+              key: ValueKey<String>('practice-note'),
+              style: TextStyle(color: Colors.grey),
+            ),
+          ),
         if (run.prompts.isEmpty)
           const Card(
             child: Padding(
@@ -208,124 +263,143 @@ class _SummaryState extends State<Summary> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Session statistics', style: theme.textTheme.titleMedium),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
+                // Mistakes lead the summary (brief §7). Mean loss appears
+                // only when EVs exist: the shipped charts carry none, and a
+                // permanent '—' is noise, not information.
+                Row(
                   children: [
-                    _Chip(
-                      label: 'Supported ${stats.supported}/${stats.choices}',
-                      color: Colors.tealAccent,
-                    ),
-                    _Chip(
-                      label: 'Mistakes ${stats.mistakes}',
-                      color: Colors.redAccent,
-                    ),
-                    _Chip(
-                      label: stats.meanLoss == null
-                          ? 'Mean loss: EV unavailable'
-                          : 'Mean loss ${stats.meanLoss!.toStringAsFixed(2)} BB'
-                                ' · EV coverage ${(stats.evCoverage * 100).toStringAsFixed(0)}%',
-                      color: Colors.blueGrey,
-                    ),
-                    if (stats.splitCount > 0)
-                      _Chip(
-                        label:
-                            'Split scores ${stats.splitCount}'
-                            ' · mean ${stats.meanScore!.toStringAsFixed(1)}',
-                        color: Colors.blueGrey,
+                    Expanded(
+                      child: _BigStat(
+                        label: 'Mistakes',
+                        value: '${stats.mistakes}',
                       ),
-                    if (stats.rngCount > 0)
-                      _Chip(
-                        label:
-                            'RNG tickets ${stats.rngCorrect}/${stats.rngCount}',
-                        color: Colors.blueGrey,
+                    ),
+                    if (stats.meanLoss != null)
+                      Expanded(
+                        child: _BigStat(
+                          label: 'Mean loss',
+                          value: '${stats.meanLoss!.toStringAsFixed(2)} BB',
+                        ),
                       ),
-                    _Chip(
-                      label: 'Skipped ${stats.skipped}',
-                      color: Colors.grey,
-                    ),
-                    _Chip(
-                      label: 'Timed out ${stats.timedOut}',
-                      color: Colors.deepOrange,
-                    ),
-                    _Chip(
-                      label: 'Unknown ${stats.unknown}',
-                      color: Colors.grey,
-                    ),
-                    _Chip(
-                      label: 'Assisted ${stats.assisted}',
-                      color: Colors.grey,
-                    ),
-                    if (stats.confidentMistakes > 0)
-                      _Chip(
-                        label: 'Confident mistakes ${stats.confidentMistakes}',
-                        color: Colors.redAccent,
+                    Expanded(
+                      child: _BigStat(
+                        label: 'Best streak',
+                        value: '${bestStreakFor(run, widget.pack)}',
                       ),
-                    _Chip(
-                      label: 'Unsure correct ${stats.unsureCorrect}',
-                      color: Colors.amber,
                     ),
                   ],
                 ),
+                const SizedBox(height: 8),
+                // The chip wall is trimmed to coverage and assistance; every
+                // other count lives in the per-hand review below. Zero EV
+                // coverage is hidden with the mean loss it would explain.
+                if (stats.evKnown > 0 || stats.assisted > 0)
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      if (stats.evKnown > 0)
+                        _Chip(
+                          label:
+                              'EV coverage '
+                              '${(stats.evCoverage * 100).toStringAsFixed(0)}%',
+                          color: Colors.blueGrey,
+                        ),
+                      if (stats.assisted > 0)
+                        _Chip(
+                          label: 'Assisted ${stats.assisted}',
+                          color: Colors.grey,
+                        ),
+                    ],
+                  ),
               ],
             ),
           ),
         ),
         const SizedBox(height: 16),
-        Text('Category breakdown', style: theme.textTheme.titleMedium),
-        const SizedBox(height: 8),
-        // Wrap (not SegmentedButton) so large text at 360 dp never overflows.
-        Wrap(
-          spacing: 8,
+        // Category breakdown is a secondary insight: collapsed by default so
+        // the first relevant hand stays immediately visible.
+        ExpansionTile(
+          key: const ValueKey('breakdown-tile'),
+          tilePadding: EdgeInsets.zero,
+          title: Text('Category breakdown', style: theme.textTheme.titleMedium),
           children: [
-            for (final dim in BreakdownDimension.values)
-              _FilterChip(
-                label: switch (dim) {
-                  BreakdownDimension.family => 'Hands',
-                  BreakdownDimension.scenario => 'Scenario',
-                  BreakdownDimension.position => 'Position',
-                },
-                selected: _dim == dim,
-                onSelected: (_) => setState(() => _dim = dim),
+            // Wrap (not SegmentedButton) so large text at 360 dp never
+            // overflows.
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final dim in BreakdownDimension.values)
+                  _FilterChip(
+                    label: switch (dim) {
+                      BreakdownDimension.family => 'Hands',
+                      BreakdownDimension.scenario => 'Scenario',
+                      BreakdownDimension.position => 'Position',
+                    },
+                    selected: _dim == dim,
+                    onSelected: (_) => setState(() => _dim = dim),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            for (final group in groups)
+              ListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                title: Text(group.label),
+                subtitle: Text(
+                  group.mistakes == 0
+                      ? '${group.graded} ${group.graded == 1 ? 'answer' : 'answers'}, none wrong'
+                      : '${group.mistakes} of ${group.graded} '
+                            '${group.graded == 1 ? 'answer' : 'answers'} wrong'
+                            '${group.ranked ? '' : ' · under $kWeaknessMinSamples samples, not ranked'}',
+                ),
+                trailing: Text(
+                  '${(group.rate * 100).toStringAsFixed(0)}%',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: group.rate > 0
+                        ? Colors.redAccent
+                        : Colors.tealAccent,
+                  ),
+                ),
               ),
           ],
         ),
-        const SizedBox(height: 8),
-        for (final group in groups)
-          ListTile(
-            dense: true,
-            contentPadding: EdgeInsets.zero,
-            title: Text(group.label),
-            subtitle: Text(
-              '${group.mistakes}/${group.graded} mistakes'
-              '${group.ranked ? '' : ' · under $kWeaknessMinSamples samples, not ranked'}',
-            ),
-            trailing: Text(
-              '${(group.rate * 100).toStringAsFixed(0)}%',
-              style: theme.textTheme.titleMedium?.copyWith(
-                color: group.rate > 0 ? Colors.redAccent : Colors.tealAccent,
-              ),
-            ),
-          ),
         const SizedBox(height: 16),
         Row(
           children: [
             Expanded(child: Text('Review', style: theme.textTheme.titleMedium)),
             TextButton(
               onPressed: filtered.isEmpty ? null : () => widget.retry(retrySet),
-              child: Text('Retry ${retrySet.length}'),
+              // The retry set is exactly the filtered hands: name them as
+              // mistakes only when the filter is mistakes-only.
+              child: Text(
+                _mistakesOnly
+                    ? 'Retry ${_plural(retrySet.length, 'mistake')}'
+                    : 'Retry ${retrySet.length}',
+              ),
             ),
           ],
-        ),
-        Text(
-          'Retries hide the previous answer; the original attempt is kept.',
-          style: theme.textTheme.bodySmall,
         ),
         Wrap(
           spacing: 8,
           children: [
+            _FilterChip(
+              label: 'All hands',
+              selected:
+                  !_filter.mistakes &&
+                  !_filter.notes &&
+                  !_filter.bookmarks &&
+                  !_filter.timeouts,
+              onSelected: (_) => setState(
+                () => _filter = const ReviewFilter(
+                  mistakes: false,
+                  notes: false,
+                  bookmarks: false,
+                  timeouts: false,
+                ),
+              ),
+            ),
             _FilterChip(
               label: 'Mistakes',
               selected: _filter.mistakes,
@@ -338,30 +412,32 @@ class _SummaryState extends State<Summary> {
                 ),
               ),
             ),
-            _FilterChip(
-              label: 'Notes',
-              selected: _filter.notes,
-              onSelected: (v) => setState(
-                () => _filter = ReviewFilter(
-                  mistakes: _filter.mistakes,
-                  notes: v,
-                  bookmarks: _filter.bookmarks,
-                  timeouts: _filter.timeouts,
+            if (!practice) ...[
+              _FilterChip(
+                label: 'Notes',
+                selected: _filter.notes,
+                onSelected: (v) => setState(
+                  () => _filter = ReviewFilter(
+                    mistakes: _filter.mistakes,
+                    notes: v,
+                    bookmarks: _filter.bookmarks,
+                    timeouts: _filter.timeouts,
+                  ),
                 ),
               ),
-            ),
-            _FilterChip(
-              label: 'Bookmarks',
-              selected: _filter.bookmarks,
-              onSelected: (v) => setState(
-                () => _filter = ReviewFilter(
-                  mistakes: _filter.mistakes,
-                  notes: _filter.notes,
-                  bookmarks: v,
-                  timeouts: _filter.timeouts,
+              _FilterChip(
+                label: 'Bookmarks',
+                selected: _filter.bookmarks,
+                onSelected: (v) => setState(
+                  () => _filter = ReviewFilter(
+                    mistakes: _filter.mistakes,
+                    notes: _filter.notes,
+                    bookmarks: v,
+                    timeouts: _filter.timeouts,
+                  ),
                 ),
               ),
-            ),
+            ],
             _FilterChip(
               label: 'Skipped & timeouts',
               selected: _filter.timeouts,
@@ -378,11 +454,25 @@ class _SummaryState extends State<Summary> {
         ),
         const SizedBox(height: 8),
         if (filtered.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 24),
-            child: Text('Nothing matches this filter.'),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 24),
+            child: Text(
+              // A mistakes-only filter over a clean session is not an empty
+              // filter: say so plainly instead of 'nothing matches'.
+              stats.mistakes == 0 && _mistakesOnly
+                  ? 'No mistakes in this session — nothing to retry.'
+                  : 'Nothing matches this filter.',
+            ),
           ),
         for (final outcome in filtered) _handCard(outcome),
+        // The retry contract lives below the answers, not above them.
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(
+            'Retries hide the previous answer; the original attempt is kept.',
+            style: theme.textTheme.bodySmall,
+          ),
+        ),
         if (_saving)
           const Padding(
             padding: EdgeInsets.only(top: 8),
@@ -414,45 +504,22 @@ class _SummaryState extends State<Summary> {
                   style: theme.textTheme.titleMedium,
                 ),
                 _resultChip(outcome),
-                IconButton(
-                  tooltip: attempt.bookmarked ? 'Remove bookmark' : 'Bookmark',
-                  icon: Icon(
-                    attempt.bookmarked
-                        ? Icons.bookmark
-                        : Icons.bookmark_border_rounded,
-                  ),
-                  onPressed: _saving
-                      ? null
-                      : () => _saveAnnotation(
-                          index,
-                          attempt.note,
-                          !attempt.bookmarked,
-                        ),
-                ),
-                IconButton(
-                  tooltip: 'Note',
-                  icon: Icon(
-                    attempt.note.trim().isNotEmpty
-                        ? Icons.sticky_note_2
-                        : Icons.sticky_note_2_outlined,
-                  ),
-                  onPressed: _saving ? null : () => _editNote(index),
-                ),
+                // Brief §7: 'Inspect' becomes 'See chart'.
                 TextButton(
                   onPressed: () => widget.inspect(widget.run, index),
-                  child: const Text('Inspect'),
+                  child: const Text('See chart'),
                 ),
               ],
             ),
             Text(
-              '${outcome.prompt.node} · answered: ${_actionLabel(outcome)}'
-              '${attempt.date.isEmpty ? '' : ' · ${attempt.date}'}'
+              '${_spotLabel(widget.pack, outcome.prompt.node)}\n'
+              '${outcome.skipped || outcome.timedOut ? '' : 'You: '}${_actionLabel(outcome)}'
               '${attempt.sure == null
                   ? ''
                   : attempt.sure!
                   ? ' · sure'
                   : ' · unsure'}',
-              style: theme.textTheme.bodySmall,
+              style: theme.textTheme.bodyMedium,
             ),
             if (attempt.note.isNotEmpty)
               Padding(
@@ -471,6 +538,39 @@ class _SummaryState extends State<Summary> {
                 prompt: outcome.prompt,
                 answer: attempt,
               ),
+              // Brief §7: bookmark and note live inside the expanded card —
+              // never for practice runs, which save no annotations.
+              if (!_practice)
+                Row(
+                  children: [
+                    IconButton(
+                      tooltip: attempt.bookmarked
+                          ? 'Remove bookmark'
+                          : 'Bookmark',
+                      icon: Icon(
+                        attempt.bookmarked
+                            ? Icons.bookmark
+                            : Icons.bookmark_border_rounded,
+                      ),
+                      onPressed: _saving
+                          ? null
+                          : () => _saveAnnotation(
+                              index,
+                              attempt.note,
+                              !attempt.bookmarked,
+                            ),
+                    ),
+                    IconButton(
+                      tooltip: 'Note',
+                      icon: Icon(
+                        attempt.note.trim().isNotEmpty
+                            ? Icons.sticky_note_2
+                            : Icons.sticky_note_2_outlined,
+                      ),
+                      onPressed: _saving ? null : () => _editNote(index),
+                    ),
+                  ],
+                ),
             ],
             Align(
               alignment: Alignment.centerRight,
@@ -478,7 +578,7 @@ class _SummaryState extends State<Summary> {
                 icon: Icon(
                   expanded ? Icons.expand_less : Icons.expand_more_rounded,
                 ),
-                label: Text(expanded ? 'Hide reference' : 'Show reference'),
+                label: Text(expanded ? 'Hide feedback' : 'Show feedback'),
                 onPressed: () =>
                     setState(() => _expanded = expanded ? null : index),
               ),
@@ -497,6 +597,7 @@ class StudyHistory extends StatefulWidget {
   const StudyHistory({
     super.key,
     this.insights,
+    this.onPrimary,
     required this.runs,
     required this.pack,
     required this.inspect,
@@ -506,6 +607,9 @@ class StudyHistory extends StatefulWidget {
 
   final List<Run> runs;
   final Widget? insights;
+
+  /// Empty-state CTA (brief §7): status line plus one FilledButton.
+  final VoidCallback? onPrimary;
   final Pack pack;
   final void Function(Run run, int index) inspect;
   final ValueChanged<List<Prompt>> retry;
@@ -519,9 +623,14 @@ class StudyHistory extends StatefulWidget {
 class _StudyHistoryState extends State<StudyHistory> {
   Mode? _modeFilter;
 
+  // Practice runs never enter the Review listing: only the best streak is
+  // written for them, and that lives in setup, not here.
   List<Run> get _runs {
-    final runs = widget.runs.where((r) => r.finished).toList()
-      ..sort((a, b) => b.started.compareTo(a.started));
+    final runs =
+        widget.runs
+            .where((r) => r.finished && r.filters['practice'] != true)
+            .toList()
+          ..sort((a, b) => b.started.compareTo(a.started));
     if (_modeFilter == null) return runs;
     return runs.where((r) => r.mode == _modeFilter).toList();
   }
@@ -529,7 +638,9 @@ class _StudyHistoryState extends State<StudyHistory> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final finished = widget.runs.where((r) => r.finished).toList();
+    final finished = widget.runs
+        .where((r) => r.finished && r.filters['practice'] != true)
+        .toList();
     final modes = {for (final r in finished) r.mode};
     final tendencyGroups = widget.pack.demo
         ? <Tendency>[]
@@ -544,8 +655,7 @@ class _StudyHistoryState extends State<StudyHistory> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
       children: [
-        Text('Review', style: theme.textTheme.headlineSmall),
-        if (widget.insights != null) widget.insights!,
+        Text('Review', style: theme.textTheme.headlineMedium),
         if (widget.pack.demo)
           const Padding(
             padding: EdgeInsets.only(top: 8),
@@ -554,106 +664,152 @@ class _StudyHistoryState extends State<StudyHistory> {
               color: Colors.amber,
             ),
           ),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          children: [
-            _FilterChip(
-              label: 'All modes',
-              selected: _modeFilter == null,
-              onSelected: (_) => setState(() => _modeFilter = null),
-            ),
-            for (final mode in modes)
-              _FilterChip(
-                label: modeName(mode),
-                selected: _modeFilter == mode,
-                onSelected: (_) => setState(() => _modeFilter = mode),
-              ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        if (recurrenceGroups.isNotEmpty) ...[
-          Text('Recurring mistakes', style: theme.textTheme.titleMedium),
-          for (final rec in recurrenceGroups)
-            ExpansionTile(
-              tilePadding: EdgeInsets.zero,
-              leading: const Icon(
-                Icons.repeat_rounded,
-                color: Colors.redAccent,
-              ),
-              title: Text('${rec.hand} at ${rec.node}'),
-              subtitle: Text(
-                '${rec.exercise.title} · ${rec.runIds.length} sessions',
-              ),
-              children: [
-                for (final run in finished.where(
-                  (r) => rec.runIds.contains(r.id),
-                ))
-                  for (final o in outcomesFor(run, widget.pack))
-                    if (o.mistake &&
-                        !o.assisted &&
-                        o.prompt.node == rec.node &&
-                        o.prompt.hand == rec.hand &&
-                        exerciseOf(o.prompt) == rec.exercise)
-                      ListTile(
-                        title: Text(
-                          '${o.answer.date} · ${run.mode.title} #${o.index + 1}',
-                        ),
-                        onTap: () => _open(run),
-                        trailing: TextButton(
-                          onPressed: () => widget.retry([o.prompt]),
-                          child: const Text('Retry'),
-                        ),
+        // Empty state: one purpose line plus one CTA. Retention insights,
+        // mode filters and empty insight sections stay hidden until a
+        // finished session exists to fill them.
+        if (finished.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 16),
+            child: Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Finished drills land here: mistakes, notes and '
+                      'trends per session.',
+                      key: const ValueKey<String>('review-empty-note'),
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                    if (widget.onPrimary != null) ...[
+                      const SizedBox(height: 12),
+                      FilledButton(
+                        key: const ValueKey<String>('review-empty-cta'),
+                        onPressed: widget.onPrimary,
+                        child: const Text('Start a drill'),
                       ),
-              ],
-            ),
-          const SizedBox(height: 16),
-        ],
-        if (tendencyGroups.isNotEmpty) ...[
-          Text(
-            'Tendencies (comparable prompts)',
-            style: theme.textTheme.titleMedium,
-          ),
-          for (final t in tendencyGroups.take(8))
-            ExpansionTile(
-              tilePadding: EdgeInsets.zero,
-              title: Text('${t.hand} at ${t.node}'),
-              subtitle: Text(
-                '${t.samples} samples · ${t.mistakes} mistakes'
-                '${t.labeled ? ' · most chosen: ${t.dominantAction}' : ' · label withheld below $kTendencyMinSamples samples'}',
-              ),
-              children: [
-                const Text('Observed vs reference · percentage point change'),
-                TextButton(
-                  onPressed: () =>
-                      widget.retry([t.evidence.first.outcome.prompt]),
-                  child: const Text('Practise this hand'),
+                    ],
+                  ],
                 ),
-                for (final e in t.expectedShares.entries)
-                  ListTile(
-                    title: Text(e.key),
-                    subtitle: Text(
-                      _change(t.observedShares[e.key] ?? 0, e.value),
-                    ),
-                  ),
-                for (final sample in t.evidence)
-                  ListTile(
-                    title: Text(
-                      '${sample.outcome.answer.date} · ${sample.run.mode.title} #${sample.outcome.index + 1}',
-                    ),
-                    onTap: () => _open(sample.run),
+              ),
+            ),
+          )
+        else ...[
+          // Mode filter only when sessions actually span modes.
+          if (modes.length > 1) ...[
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              children: [
+                _FilterChip(
+                  label: 'All modes',
+                  selected: _modeFilter == null,
+                  onSelected: (_) => setState(() => _modeFilter = null),
+                ),
+                for (final mode in modes)
+                  _FilterChip(
+                    label: modeName(mode),
+                    selected: _modeFilter == mode,
+                    onSelected: (_) => setState(() => _modeFilter = mode),
                   ),
               ],
             ),
+          ],
           const SizedBox(height: 16),
+          // Sessions lead: the list is the primary content.
+          Text('Sessions', style: theme.textTheme.titleMedium),
+          if (_runs.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 24),
+              child: Text('No sessions in this mode.'),
+            )
+          else
+            for (final run in _runs) _sessionRow(run),
+          // Secondary insights below the sessions.
+          if (widget.insights != null) ...[
+            const SizedBox(height: 16),
+            widget.insights!,
+          ],
+          if (recurrenceGroups.isNotEmpty) ...[
+            Text('Recurring mistakes', style: theme.textTheme.titleMedium),
+            for (final rec in recurrenceGroups)
+              ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                leading: const Icon(
+                  Icons.repeat_rounded,
+                  color: Colors.redAccent,
+                ),
+                title: Text(
+                  '${rec.hand} · ${_spotLabel(widget.pack, rec.node)}',
+                ),
+                subtitle: Text(
+                  '${rec.exercise.title} · ${_plural(rec.runIds.length, 'session')}',
+                ),
+                children: [
+                  for (final run in finished.where(
+                    (r) => rec.runIds.contains(r.id),
+                  ))
+                    for (final o in outcomesFor(run, widget.pack))
+                      if (o.mistake &&
+                          !o.assisted &&
+                          o.prompt.node == rec.node &&
+                          o.prompt.hand == rec.hand &&
+                          exerciseOf(o.prompt) == rec.exercise)
+                        ListTile(
+                          title: Text(
+                            '${o.answer.date} · ${run.mode.title} #${o.index + 1}',
+                          ),
+                          onTap: () => _open(run),
+                          trailing: TextButton(
+                            onPressed: () => widget.retry([o.prompt]),
+                            child: const Text('Retry'),
+                          ),
+                        ),
+                ],
+              ),
+            const SizedBox(height: 16),
+          ],
+          if (tendencyGroups.isNotEmpty) ...[
+            Text(
+              'Tendencies (comparable prompts)',
+              style: theme.textTheme.titleMedium,
+            ),
+            for (final t in tendencyGroups.take(8))
+              ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                title: Text('${t.hand} · ${_spotLabel(widget.pack, t.node)}'),
+                subtitle: Text(
+                  '${_plural(t.samples, 'sample')} · '
+                  '${_plural(t.mistakes, 'mistake')}'
+                  '${t.labeled ? ' · most chosen: ${t.dominantAction}' : ' · label withheld below $kTendencyMinSamples samples'}',
+                ),
+                children: [
+                  const Text('Observed vs reference · percentage point change'),
+                  TextButton(
+                    onPressed: () =>
+                        widget.retry([t.evidence.first.outcome.prompt]),
+                    child: const Text('Practise this hand'),
+                  ),
+                  for (final e in t.expectedShares.entries)
+                    ListTile(
+                      title: Text(e.key),
+                      subtitle: Text(
+                        _change(t.observedShares[e.key] ?? 0, e.value),
+                      ),
+                    ),
+                  for (final sample in t.evidence)
+                    ListTile(
+                      title: Text(
+                        '${sample.outcome.answer.date} · ${sample.run.mode.title} #${sample.outcome.index + 1}',
+                      ),
+                      onTap: () => _open(sample.run),
+                    ),
+                ],
+              ),
+            const SizedBox(height: 16),
+          ],
         ],
-        Text('Sessions', style: theme.textTheme.titleMedium),
-        if (_runs.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 24),
-            child: Text('No finished sessions yet.'),
-          ),
-        for (final run in _runs) _sessionRow(run),
       ],
     );
   }
@@ -683,17 +839,19 @@ class _StudyHistoryState extends State<StudyHistory> {
       widget.pack,
       const ReviewFilter(mistakes: true),
     );
+    // Brief §7: mode · date over hands and mistakes — no pack key, no
+    // mean loss unless EVs exist.
+    final String date =
+        '${run.started.year}-${_two(run.started.month)}-${_two(run.started.day)}';
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 4),
       child: ListTile(
         onTap: () => _open(run),
-        title: Text('${modeName(run.mode)} · ${run.answers.length} responses'),
+        title: Text('${modeName(run.mode)} · $date'),
         subtitle: Text(
-          '${run.started.year}-${_two(run.started.month)}-${_two(run.started.day)}'
-          ' · ${run.profile}\n'
-          '${stats.mistakes} mistakes'
-          '${stats.meanLoss == null ? ' · EV unavailable' : ' · mean loss ${stats.meanLoss!.toStringAsFixed(2)} BB'}'
-          '${stats.skipped + stats.timedOut > 0 ? ' · ${stats.skipped} skipped, ${stats.timedOut} timeouts' : ''}',
+          '${_plural(run.answers.length, 'hand')} · '
+          '${_plural(stats.mistakes, 'mistake')}'
+          '${stats.meanLoss == null ? '' : ' · mean loss ${stats.meanLoss!.toStringAsFixed(2)} BB'}',
         ),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
@@ -712,6 +870,17 @@ class _StudyHistoryState extends State<StudyHistory> {
 }
 
 String _two(int v) => v.toString().padLeft(2, '0');
+
+/// '1 hand' / '3 hands': counts never read with a plural on one.
+String _plural(int n, String noun) => '$n $noun${n == 1 ? '' : 's'}';
+
+/// Friendly spot label for a node id, so insights never expose raw keys.
+String _spotLabel(Pack pack, String nodeId) {
+  for (final Spot spot in pack.nodes) {
+    if (spot.id == nodeId) return preflopSpotLabel(spot);
+  }
+  return nodeId;
+}
 
 String _change(double share, double expected) {
   final delta = 100 * (share - expected);
@@ -785,6 +954,30 @@ class _NoteDialogState extends State<_NoteDialog> {
           )),
           child: const Text('Save'),
         ),
+      ],
+    );
+  }
+}
+
+/// One of the three big numbers leading the summary (brief §7).
+class _BigStat extends StatelessWidget {
+  const _BigStat({required this.label, required this.value});
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          value,
+          style: theme.textTheme.headlineSmall?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        Text(label, style: theme.textTheme.bodySmall),
       ],
     );
   }

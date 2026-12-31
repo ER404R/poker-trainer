@@ -15,7 +15,7 @@ final bundledChartJsonProvider = Provider<Future<String>>(
 );
 
 /// The one chart the app trains on: load the bundled asset and validate it.
-/// The pack stays `unverified`; the status-driven honesty gates key off it.
+/// The pack's self-declared status stays in the data; the app ignores it.
 final chartProvider = FutureProvider<Pack>((ref) async {
   return validatePack(await ref.watch(bundledChartJsonProvider));
 });
