@@ -1,39 +1,30 @@
-import 'dart:convert';
-import 'dart:io';
-
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:poker_trainer/demo/controller.dart';
-import 'package:poker_trainer/demo/fixture.dart';
 import 'package:poker_trainer/demo/repository.dart';
 import 'package:poker_trainer/main.dart';
 import 'package:poker_trainer/packs/labels.dart';
 import 'package:poker_trainer/packs/pack.dart';
+import 'package:poker_trainer/packs/providers.dart';
 import 'package:poker_trainer/study/matrix.dart';
 import 'package:poker_trainer/study/preview.dart';
 import 'package:poker_trainer/study/store.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
-  testWidgets('Ranges and focused Preflop previews never promote an import', (
+  testWidgets('Ranges and focused Preflop previews stay unscored', (
     tester,
   ) async {
-    // Optional absolute path on the test device. CI uses an artificial file
-    // claiming verification, which the catalog must not trust.
-    const path = String.fromEnvironment('PREFLOP_FILE');
-    final pack = validatePack(
-      path.isEmpty
-          ? jsonEncode(
-              (jsonDecode(syntheticPack()) as Map)..['status'] = 'verified',
-            )
-          : await File(path).readAsString(),
-    );
+    // The shell loads the one bundled chart itself; the test reads the same
+    // asset to compute expectations.
+    final pack = validatePack(await rootBundle.loadString(kBundledChartAsset));
+    expect(pack.status, 'unverified');
+    expect(pack.demo, isFalse);
     final db = DemoRepository.memory();
     addTearDown(db.close);
-    await db.catalog.install(pack);
-    await db.catalog.activate(pack.key);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [repositoryProvider.overrideWithValue(db)],
@@ -53,10 +44,9 @@ void main() {
       await tap(find.text(value).last);
     }
 
-    // The small synthetic fixture has only CO vs BTN. Exercise BTN vs BB
-    // with an optional generated profile or converted chart on the device.
-    final hero = path.isEmpty ? 'CO' : 'BTN';
-    final opponent = path.isEmpty ? 'BTN' : 'BB';
+    // The bundled chart is 6-max: exercise CO facing BB's 3-bet to 9 BB.
+    const hero = 'CO';
+    const opponent = 'BB';
     final matches = pack.nodes.where(
       (s) =>
           s.state.scenario == 'Facing 3-bet' &&
@@ -140,10 +130,10 @@ void main() {
       );
     }
     await tap(find.text('Done'));
+    // Previews never store anything: no run, no drawings, no settings.
     final store = StudyStore(db.database);
     expect(await store.history(pack.key), isEmpty);
     expect(await store.drawings(pack.key), isEmpty);
     expect(await store.setting('train:${pack.key}'), isEmpty);
-    expect((await db.catalog.list()).single.status, 'Unverified');
   });
 }

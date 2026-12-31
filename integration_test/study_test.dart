@@ -8,8 +8,8 @@ import 'package:poker_trainer/demo/controller.dart';
 import 'package:poker_trainer/demo/fixture.dart';
 import 'package:poker_trainer/demo/repository.dart';
 import 'package:poker_trainer/main.dart';
-import 'package:poker_trainer/packs/catalog.dart';
 import 'package:poker_trainer/packs/pack.dart';
+import 'package:poker_trainer/packs/providers.dart';
 import 'package:poker_trainer/study/contrast.dart';
 import 'package:poker_trainer/study/engine.dart';
 import 'package:poker_trainer/study/history.dart';
@@ -26,16 +26,10 @@ void main() {
     final db = DemoRepository.memory();
     addTearDown(db.close);
     final pack = validatePack(syntheticPack());
-    await db.catalog.install(pack);
     final store = StudyStore(db.database);
     await tester.pumpWidget(
       MaterialApp(
-        home: ContrastDrill(
-          pack: pack,
-          profiles: await db.catalog.list(),
-          catalog: db.catalog,
-          store: store,
-        ),
+        home: ContrastDrill(pack: pack, store: store),
       ),
     );
     await tester.pumpAndSettle();
@@ -72,8 +66,6 @@ void main() {
     final db = DemoRepository.memory();
     addTearDown(db.close);
     final pack = validatePack(syntheticPack());
-    await db.catalog.install(pack);
-    await db.catalog.activate(pack.key);
     final store = StudyStore(db.database);
     final run = await store.start(
       pack.key,
@@ -84,10 +76,21 @@ void main() {
     await store.submit(run, const Attempt(choice: 0));
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [repositoryProvider.overrideWithValue(db)],
+        overrides: [
+          repositoryProvider.overrideWithValue(db),
+          // The shell trains on the one bundled chart; feed the synthetic
+          // fixture through the test seam so store data and UI agree.
+          bundledChartJsonProvider.overrideWithValue(
+            Future<String>.value(syntheticPack()),
+          ),
+        ],
         child: const PokerTrainer(),
       ),
     );
+    await tester.pumpAndSettle();
+    // The shell lands on the standalone Home; the Ranges tab opens the
+    // library, where reconstruction launches from the mode toggle.
+    await tester.tap(find.text('Ranges'));
     await tester.pumpAndSettle();
     Future<void> tap(Finder item) async {
       await tester.scrollUntilVisible(
@@ -105,11 +108,20 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    await tap(find.text('Reconstruct CO opening range'));
+    await tap(find.text('Reconstruct'));
+    await tap(find.byKey(const ValueKey('node_co-rfi')));
     await tester.tap(find.byKey(const ValueKey('submitButton')));
     await tester.pumpAndSettle();
     expect(find.textContaining('coverage 169/169'), findsOneWidget);
-    await tap(find.byKey(const ValueKey('practiseButton')));
+    // The practise button sits below the fold of the matrix route.
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('practiseButton')),
+      300,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('practiseButton')));
+    await tester.pumpAndSettle();
     expect(find.byType(Question), findsOneWidget);
     final saved = (await store.history(pack.key)).first;
     expect(saved.mode, Mode.repair);
@@ -122,7 +134,6 @@ void main() {
     final db = DemoRepository.memory();
     addTearDown(db.close);
     final pack = validatePack(syntheticPack());
-    await db.catalog.install(pack);
     final store = StudyStore(db.database);
     Future<void> tap(String key) async {
       final item = find.byKey(ValueKey(key));
@@ -184,9 +195,7 @@ void main() {
     }
   });
 
-  testWidgets('Import a pack, drill, relaunch during a blind assessment', (
-    tester,
-  ) async {
+  testWidgets('Drill, relaunch during a blind assessment', (tester) async {
     final dir = await Directory.systemTemp.createTemp('study');
     final path = '${dir.path}/study.db';
     var db = DemoRepository.withPath(path);
@@ -194,16 +203,19 @@ void main() {
       await db.close();
       await dir.delete(recursive: true);
     });
-    // Import a pack up front: with a non-empty catalog the first-launch
-    // bundled install is a no-op, and activating the demo fixture lands the
-    // app straight in the workspace ('Choose exercise' with no demo tiles).
+    // The shell trains on the one bundled chart; feed the synthetic fixture
+    // through the test seam so the workspace lands on the fixture's data
+    // ('Choose exercise' with no demo tiles).
     final fixture = validatePack(syntheticPack());
-    await db.catalog.install(fixture);
-    await db.catalog.activate(fixture.key);
     Future<void> start() async {
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [repositoryProvider.overrideWithValue(db)],
+          overrides: [
+            repositoryProvider.overrideWithValue(db),
+            bundledChartJsonProvider.overrideWithValue(
+              Future<String>.value(syntheticPack()),
+            ),
+          ],
           child: const PokerTrainer(),
         ),
       );
@@ -218,13 +230,16 @@ void main() {
     }
 
     await start();
+    // The shell lands on the standalone Home: open the Preflop tab, whose
+    // setup carries the launch button directly.
+    await tester.tap(find.text('Preflop'));
+    await tester.pumpAndSettle();
     final list = find
         .descendant(
           of: find.byType(ListView),
           matching: find.byType(Scrollable),
         )
         .first;
-    await tap(find.text('Choose exercise'));
     final launch = find.byKey(const ValueKey('launch'));
     await tester.scrollUntilVisible(launch, 150, scrollable: list);
     await tap(launch);
@@ -232,17 +247,14 @@ void main() {
     await tap(action);
     expect(find.text('Matrix'), findsOneWidget);
     await tap(find.byKey(const ValueKey('advance')));
-    final catalog = Catalog(db.database);
-    final profile = (await catalog.list()).singleWhere((p) => p.active);
-    final pack = await catalog.load(profile.key);
     final store = StudyStore(db.database);
-    final drill = (await store.history(profile.key)).single;
+    final drill = (await store.history(fixture.key)).single;
     expect(drill.index, 1);
     await tester.pumpWidget(const SizedBox());
     await tester.pumpAndSettle();
     await store.finish(drill);
-    final prompts = selectPrompts(pack, seed: 33, mode: Mode.test, count: 2);
-    await store.start(profile.key, Mode.test, 33, prompts);
+    final prompts = selectPrompts(fixture, seed: 33, mode: Mode.test, count: 2);
+    await store.start(fixture.key, Mode.test, 33, prompts);
     await start();
     await tap(action);
     expect(find.text('Matrix'), findsNothing);
@@ -260,7 +272,7 @@ void main() {
     await tap(action);
     expect(find.byType(Summary), findsOneWidget);
     expect(
-      (await StudyStore(db.database).history(profile.key)).first.answers,
+      (await StudyStore(db.database).history(fixture.key)).first.answers,
       hasLength(2),
     );
   });

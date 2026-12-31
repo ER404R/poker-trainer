@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:poker_trainer/demo/controller.dart';
+import 'package:poker_trainer/demo/fixture.dart';
 import 'package:poker_trainer/demo/repository.dart';
 import 'package:poker_trainer/main.dart';
+import 'package:poker_trainer/packs/providers.dart';
+import 'package:poker_trainer/study/history.dart';
 
 void main() {
   for (final (size, scale) in const [
@@ -24,40 +27,56 @@ void main() {
       addTearDown(db.close);
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [repositoryProvider.overrideWithValue(db)],
+          overrides: [
+            repositoryProvider.overrideWithValue(db),
+            // rootBundle hangs inside host widget tests: feed the bundled
+            // chart through the test seam instead.
+            bundledChartJsonProvider.overrideWithValue(
+              Future<String>.value(syntheticPack()),
+            ),
+          ],
           child: const PokerTrainer(),
         ),
       );
       await tester.pumpAndSettle();
-      // rootBundle hangs inside host widget tests, so the bundled install
-      // never completes here: the landing is the no-active-profile Home with
-      // its import call to action.
-      final scope = find.textContaining('No profiles installed yet');
-      if (scale > 1) await tester.scrollUntilVisible(scope, 150);
-      expect(scope, findsOneWidget);
-      expect(find.textContaining('Remembered later'), findsNothing);
-      expect(find.byKey(const ValueKey('manage')), findsOneWidget);
-      // The demo surface is gone from Home.
-      expect(find.text('Try all positions · demo'), findsNothing);
-      expect(find.text('Start demo · 10 hands'), findsNothing);
-      expect(find.text('View demo profile'), findsNothing);
+      // The landing is Home with the one honest chart line: no import, no
+      // solution manager, no profile management anywhere in the shell.
+      expect(find.text('Poker Trainer'), findsOneWidget);
+      expect(find.byKey(const ValueKey('chart-info')), findsOneWidget);
+      expect(find.text('Unverified'), findsOneWidget);
+      if (scale > 1) {
+        await tester.scrollUntilVisible(find.textContaining('unverified'), 150);
+      }
+      expect(find.textContaining('unverified'), findsOneWidget);
+      expect(find.text('Import pack'), findsNothing);
+      expect(find.byKey(const ValueKey('manage')), findsNothing);
       // The streak tile belongs to scored workspace surfaces only: it never
-      // leaks into the no-profile legacy landing.
+      // leaks into the Home landing.
       expect(find.byKey(const ValueKey('streak-best')), findsNothing);
-      // Every tab except More lands on Home without an active profile.
+      // Preflop opens the Workspace on the one bundled chart (demo status:
+      // the synthetic demo note, no personal statistics).
       await tester.tap(find.text('Preflop'));
       await tester.pumpAndSettle();
-      expect(find.text('Poker Trainer'), findsOneWidget);
-      expect(find.text('Open a local profile'), findsNothing);
-      expect(find.text('Try all positions · demo'), findsNothing);
-      expect(find.text('Start demo · 10 hands'), findsNothing);
+      // The workspace heading plus the nav label both read 'Preflop'.
+      expect(find.text('Preflop'), findsWidgets);
+      expect(
+        find.text('Synthetic demo · not for study or personal statistics'),
+        findsOneWidget,
+      );
+      // Review opens the same Workspace on the Review tab.
       await tester.tap(find.text('Review'));
       await tester.pumpAndSettle();
-      expect(find.text('Poker Trainer'), findsOneWidget);
+      expect(find.byType(StudyHistory), findsOneWidget);
+      // More carries the honest tiles only: no Solution manager.
       await tester.tap(find.text('More'));
       await tester.pumpAndSettle();
-      expect(find.text('Solution manager'), findsOneWidget);
-      expect(find.text('Demo profile'), findsNothing);
+      expect(find.text('Solution manager'), findsNothing);
+      final stats = find.text('Statistics & review');
+      if (scale > 1) await tester.scrollUntilVisible(stats, 150);
+      expect(stats, findsOneWidget);
+      final backupTile = find.text('Backup & restore');
+      if (scale > 1) await tester.scrollUntilVisible(backupTile, 150);
+      expect(backupTile, findsOneWidget);
       if (size.width > 700) {
         expect(find.byType(NavigationRail), findsOneWidget);
       }

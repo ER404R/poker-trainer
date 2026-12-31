@@ -21,41 +21,22 @@ void main() {
     addTearDown(db.close);
     final clock = DateTime(2026, 12, 31);
     final store = StudyStore(db.database, now: () => clock);
-    // Test-only metadata exercises the verified path in a disposable DB.
+    // The pack's own status is the only gate source now: a verified
+    // synthetic pack in a disposable DB exercises the scored path.
     final data = jsonDecode(syntheticPack());
-    data['status'] = 'unverified';
-    data['source'] = {
-      'name': 'test-only',
-      'attribution': 'test harness',
-      'permittedUse': 'tests only',
-      'exportDate': '2026-10-10',
-      'solverBuild': 'fixture',
-      'settings': {'openToMbb': 3000, 'flatCallCapMbb': 3000},
-      'postflopModel': 'fixture',
-      'evConvention': 'fixture',
-      'qualityNotes': 'fixture',
-      'validationRecord': 'not real data',
-    };
+    data['status'] = 'verified';
     final pack = validatePack(jsonEncode(data));
-    final profiles = (await tester.runAsync(() async {
-      await db.catalog.install(pack);
-      await db.catalog.verify(pack.key, 'Unit test only');
-      await db.catalog.activate(pack.key);
-      return db.catalog.list();
-    }))!;
     Run? started;
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           repositoryProvider.overrideWithValue(db),
           storeProvider.overrideWithValue(store),
-          packProvider(pack.key).overrideWith((_) async => pack),
         ],
         child: MaterialApp(
           home: Scaffold(
             body: Workspace(
-              profile: profiles.single,
-              profiles: profiles,
+              pack: pack,
               tab: 'home',
               select: (_) {},
               play: (_, r) => started = r,

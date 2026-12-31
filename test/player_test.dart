@@ -12,7 +12,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:poker_trainer/demo/fixture.dart';
 import 'package:poker_trainer/demo/repository.dart';
-import 'package:poker_trainer/packs/catalog.dart';
 import 'package:poker_trainer/packs/pack.dart';
 import 'package:poker_trainer/study/engine.dart';
 import 'package:poker_trainer/study/history.dart';
@@ -35,8 +34,6 @@ void main() {
     pack = validatePack(syntheticPack());
     profile = pack.key;
     closed = <int>[];
-    // The store pins runs to an installed demo/verified profile.
-    await createCatalog(repo.database).install(pack);
   });
 
   tearDown(() async {
@@ -89,120 +86,69 @@ void main() {
 
   /// A minimal pack with tiny pools: node 'tiny' has three mixed 50/50 hands
   /// (forces pool exhaustion and cycling) and node 'solo' a single mixed hand
-  /// (forces the one-hand extras path). Inserted directly: Catalog.install's
-  /// Isolate.run never completes under the fake-async zone inside a test body.
-  Future<Pack> installTiny() async {
-    final tiny = validatePack(
-      jsonEncode({
-        'schemaVersion': 1,
-        'packId': 'tiny-3',
-        'revision': 1,
-        'status': 'demo',
-        'source': {'name': 'synthetic', 'redistributable': true},
-        'seats': ['CO', 'BTN', 'SB', 'BB'],
-        'stackMbb': 100000,
-        'blindsMbb': [500, 1000],
-        'openToMbb': 3000,
-        'rake': {'percent': 0, 'capMbb': 0, 'rule': 'none', 'dropMbb': 0},
-        'tree': 'tiny pools',
-        'nodes': [
-          {
-            'id': 'tiny',
-            'actor': 'CO',
-            'history': <List<Object>>[],
-            'actions': [
-              {'id': 'fold'},
-              {'id': 'raise', 'toMbb': 3000},
-            ],
-            'hands': {
-              'AA': {
-                'p': [0.5, 0.5],
-                'evBb': [0, 0],
-                'reach': 1,
-              },
-              'KK': {
-                'p': [0.5, 0.5],
-                'evBb': [0, 0],
-                'reach': 1,
-              },
-              'QQ': {
-                'p': [0.5, 0.5],
-                'evBb': [0, 0],
-                'reach': 1,
-              },
+  /// (forces the one-hand extras path). Built in memory: the chart ships with
+  /// the app, so no installation is involved.
+  Pack installTiny() => validatePack(
+    jsonEncode({
+      'schemaVersion': 1,
+      'packId': 'tiny-3',
+      'revision': 1,
+      'status': 'demo',
+      'source': {'name': 'synthetic', 'redistributable': true},
+      'seats': ['CO', 'BTN', 'SB', 'BB'],
+      'stackMbb': 100000,
+      'blindsMbb': [500, 1000],
+      'openToMbb': 3000,
+      'rake': {'percent': 0, 'capMbb': 0, 'rule': 'none', 'dropMbb': 0},
+      'tree': 'tiny pools',
+      'nodes': [
+        {
+          'id': 'tiny',
+          'actor': 'CO',
+          'history': <List<Object>>[],
+          'actions': [
+            {'id': 'fold'},
+            {'id': 'raise', 'toMbb': 3000},
+          ],
+          'hands': {
+            'AA': {
+              'p': [0.5, 0.5],
+              'evBb': [0, 0],
+              'reach': 1,
+            },
+            'KK': {
+              'p': [0.5, 0.5],
+              'evBb': [0, 0],
+              'reach': 1,
+            },
+            'QQ': {
+              'p': [0.5, 0.5],
+              'evBb': [0, 0],
+              'reach': 1,
             },
           },
-          {
-            'id': 'solo',
-            'actor': 'BTN',
-            'history': [
-              ['CO', 'fold', 0],
-            ],
-            'actions': [
-              {'id': 'fold'},
-              {'id': 'raise', 'toMbb': 3000},
-            ],
-            'hands': {
-              'AA': {
-                'p': [0.5, 0.5],
-                'evBb': [0, 0],
-                'reach': 1,
-              },
+        },
+        {
+          'id': 'solo',
+          'actor': 'BTN',
+          'history': [
+            ['CO', 'fold', 0],
+          ],
+          'actions': [
+            {'id': 'fold'},
+            {'id': 'raise', 'toMbb': 3000},
+          ],
+          'hands': {
+            'AA': {
+              'p': [0.5, 0.5],
+              'evBb': [0, 0],
+              'reach': 1,
             },
           },
-        ],
-      }),
-    );
-    await repo.database.customStatement(
-      'INSERT INTO packs (key, pack_id, revision, digest, demo, tree, '
-      'seat_count, stack_mbb, installed_utc_ms, source_json, rake_json, '
-      "coverage_json, raw, verified) VALUES (?, ?, ?, ?, 1, ?, ?, ?, 0, "
-      "'{}', '{}', '{}', ?, 0)",
-      [
-        tiny.key,
-        tiny.id,
-        tiny.revision,
-        tiny.digest,
-        tiny.tree,
-        tiny.seats.length,
-        tiny.stackMbb,
-        tiny.raw,
+        },
       ],
-    );
-    // store.submit grades against the stored node action count, so the node
-    // documents must exist too (same shape as Catalog.install writes).
-    for (var i = 0; i < tiny.nodes.length; i++) {
-      final spot = tiny.nodes[i];
-      await repo.database.customStatement(
-        'INSERT INTO pack_nodes (pack_key, node_index, node_json) VALUES (?, ?, ?)',
-        [
-          tiny.key,
-          i,
-          jsonEncode({
-            'id': spot.id,
-            'actor': spot.actor,
-            'scenario': spot.state.scenario,
-            'history': [
-              for (final h in spot.history) [h.$1, h.$2, h.$3],
-            ],
-            'actions': [
-              for (final a in spot.actions) [a.$1, a.$2],
-            ],
-            'hands': {
-              for (final e in spot.hands.entries)
-                e.key: {
-                  'p': e.value.p,
-                  'evBb': e.value.evBb,
-                  'reach': e.value.reach,
-                  'reachable': e.value.reachable,
-                },
-            },
-          }),
-        ],
-      );
-    }
-    return tiny;
-  }
+    }),
+  );
 
   Future<void> pumpTinyPlayer(WidgetTester tester, Pack tiny, Run run) async {
     tester.view.physicalSize = const Size(360, 800);
@@ -288,32 +234,13 @@ void main() {
     tester,
   ) async {
     // The streak chip is hidden for demo packs (their workspace hides the
-    // Best-streak tile), so the streak story runs on a verified profile:
-    // simulate documented provenance solely inside this test database, as
-    // catalog_test does. A distinct packId keeps it out of the demo fixture's
-    // key, which setup already installed.
+    // Best-streak tile), so the streak story runs on a scored chart: the
+    // pack's own status is the only gate source now. A distinct packId keeps
+    // it out of the demo fixture's key.
     final raw = jsonDecode(syntheticPack()) as Map<String, dynamic>;
     raw['packId'] = 'synthetic-verified';
-    raw['status'] = 'unverified';
-    raw['source'] = {
-      'name': 'test-only',
-      'attribution': 'test harness',
-      'permittedUse': 'unit tests',
-      'exportDate': '2026-10-10',
-      'solverBuild': 'test',
-      'settings': {'openToMbb': 3000, 'flatCallCapMbb': 3000},
-      'postflopModel': 'test',
-      'evConvention': 'test BB',
-      'qualityNotes': 'test only',
-      'validationRecord': 'simulated',
-      'personalBackup': true,
-    };
+    raw['status'] = 'verified';
     final verified = validatePack(jsonEncode(raw));
-    // Catalog install/verify run Isolates: outside the fake-async zone.
-    await tester.runAsync(() async {
-      await createCatalog(repo.database).install(verified);
-      await repo.catalog.verify(verified.key, 'Cross-checked every RFI row.');
-    });
     // K7s at co-rfi is 70/30 with tied EVs: the raise is correct. The first
     // pure-fold hand's raise is unsupported outside tolerance: wrong.
     final run = await store.start(verified.key, Mode.drill, 7, <Prompt>[
@@ -553,7 +480,7 @@ void main() {
   testWidgets('unlimited cycles instead of finishing on pool exhaustion', (
     tester,
   ) async {
-    final tiny = await installTiny();
+    final tiny = installTiny();
     final batch = selectPrompts(
       tiny,
       seed: 5,
@@ -596,7 +523,7 @@ void main() {
   testWidgets('frequency targets the same hand first, even as the only hand', (
     tester,
   ) async {
-    final tiny = await installTiny();
+    final tiny = installTiny();
     final run = await store.start(tiny.key, Mode.drill, 5, <Prompt>[
       const Prompt(
         node: 'solo',
@@ -627,7 +554,7 @@ void main() {
   testWidgets('practise works when the current hand is the only one', (
     tester,
   ) async {
-    final tiny = await installTiny();
+    final tiny = installTiny();
     final run = await store.start(tiny.key, Mode.drill, 5, <Prompt>[
       const Prompt(
         node: 'solo',

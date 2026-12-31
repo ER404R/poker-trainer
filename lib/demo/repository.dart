@@ -13,12 +13,15 @@ import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
-import '../packs/catalog.dart';
 import '../study/store.dart';
 import 'model.dart';
 
-/// v1 demo, v2 pack catalog, v3 training sessions and drawings.
-const int kDemoSchemaVersion = 3;
+/// v1 demo, v2 pack catalog, v3 training sessions and drawings, v4 single
+/// bundled chart (the pack catalog tables are dropped, not created).
+const int kDemoSchemaVersion = 4;
+
+/// The pack machinery of earlier versions, dropped for existing installs.
+const List<String> _retiredTables = ['packs', 'pack_nodes', 'active_profile'];
 
 class _DemoDb extends GeneratedDatabase {
   _DemoDb(super.executor);
@@ -75,17 +78,17 @@ CREATE TABLE demo_attempts (
   local_date TEXT NOT NULL,
   UNIQUE (session_id, prompt_index)
 )''');
-      // Milestone 2: additive pack catalog tables (spec §8).
-      await Catalog.createPackTables(this);
       await StudyStore.create(this);
     },
     onUpgrade: (migrator, from, to) async {
-      // Additive v1 -> v2: the demo tables are untouched; the pack catalog
-      // is added alongside them, preserving existing demo sessions.
-      if (from < 2) {
-        await Catalog.createPackTables(this);
-      }
+      // Additive v1 -> v3: the demo tables are untouched; the training
+      // tables are added alongside them, preserving existing sessions.
       if (from < 3) await StudyStore.create(this);
+      // v4: the app ships one bundled chart; the pack machinery is gone.
+      // Idempotent for installs that never had the tables.
+      for (final table in _retiredTables) {
+        await customStatement('DROP TABLE IF EXISTS $table');
+      }
     },
   );
 }
@@ -105,13 +108,9 @@ class DemoRepository {
 
   final _DemoDb _db;
 
-  /// The shared database, so the pack catalog (and later milestones) bind to
-  /// the same store as the demo sessions.
+  /// The shared database: the single owner of demo sessions, study runs,
+  /// drawings and preferences.
   GeneratedDatabase get database => _db;
-
-  /// The pack catalog over this database, wired via the catalog library's
-  /// creation function (dependency stays demo -> catalog, no cycle).
-  late final Catalog catalog = createCatalog(_db);
 
   /// All sessions, newest first, including unfinished ones (spec §1: review
   /// a saved session after restart). One query: sessions joined with

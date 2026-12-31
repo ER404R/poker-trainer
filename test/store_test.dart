@@ -1,10 +1,8 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:poker_trainer/demo/fixture.dart';
 import 'package:poker_trainer/demo/repository.dart';
-import 'package:poker_trainer/packs/catalog.dart';
 import 'package:poker_trainer/packs/pack.dart';
 import 'package:poker_trainer/study/engine.dart';
 import 'package:poker_trainer/study/store.dart';
@@ -27,7 +25,6 @@ void main() {
     clock = DateTime(2026, 12, 31, 23, 59);
     dir = await Directory.systemTemp.createTemp('trainer');
     open();
-    await Catalog(repo.database).install(pack);
   });
   tearDown(() async {
     await repo.close();
@@ -115,40 +112,30 @@ void main() {
     },
   );
 
-  test(
-    'reject answers outside the exact node action set before commit',
-    () async {
-      final drill = await store.start(key, Mode.drill, 1, prompts);
-      await expectLater(
-        store.submit(drill, const Attempt(choice: 42)),
-        throwsArgumentError,
-      );
-      expect((await store.history(key)).single.answers, isEmpty);
-      await store.discard(drill);
-      final split = await store.start(
-        key,
-        Mode.frequency,
-        1,
-        selectPrompts(pack, seed: 1, mode: Mode.frequency, count: 1),
-      );
-      await expectLater(
-        store.submit(split, const Attempt(split: [1.0])),
-        throwsArgumentError,
-      );
-      expect((await store.history(key)).single.answers, isEmpty);
-    },
-  );
-
-  test('no training for self-declared or unverified packs', () async {
-    final raw = jsonDecode(syntheticPack()) as Json;
-    raw['status'] = 'unverified';
-    raw['packId'] = 'pending';
-    final pending = validatePack(jsonEncode(raw));
-    await Catalog(repo.database).install(pending);
+  test('reject malformed answers before commit', () async {
+    final drill = await store.start(key, Mode.drill, 1, prompts);
     await expectLater(
-      store.start(pending.key, Mode.test, 1, prompts),
-      throwsStateError,
+      store.submit(drill, const Attempt(choice: -1)),
+      throwsArgumentError,
     );
-    expect(await store.pendingAssessment(), isNull);
+    expect((await store.history(key)).single.answers, isEmpty);
+    await store.discard(drill);
+    final split = await store.start(
+      key,
+      Mode.frequency,
+      1,
+      selectPrompts(pack, seed: 1, mode: Mode.frequency, count: 1),
+    );
+    // A split must be finite, within 0..1 and sum to 1: shape only, since
+    // the chart ships with the app and the store never re-reads it.
+    await expectLater(
+      store.submit(split, const Attempt(split: [-0.5, 1.5])),
+      throwsArgumentError,
+    );
+    await expectLater(
+      store.submit(split, const Attempt(split: [0.5, 0.7])),
+      throwsArgumentError,
+    );
+    expect((await store.history(key)).single.answers, isEmpty);
   });
 }

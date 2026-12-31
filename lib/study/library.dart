@@ -8,23 +8,21 @@
 /// the positions and scenarios this pack actually contains. Partial packs stay
 /// honest: tiles report missing rows and the matrix marks unavailable cells.
 ///
-/// Reconstruction and comparison are secondary controls next to the browse
-/// list and never dominate it:
+/// Reconstruction is a secondary control next to the browse list and never
+/// dominates it:
 /// - A reconstruction mode switch launches [StudyMatrix] as a full-screen
 ///   route; submitting persists the complete grid through [StudyStore.draw]
 ///   and previous drawings reopen as exact read-only results (spec §5).
 /// - The three largest weighted gaps launch a short practice set through
 ///   [practise] after the matrix route is popped (spec §6A.A.4).
-/// - A second profile is compared only through strict matches ([matches]);
-///   both profile labels stay visible in the matrix difference grid
-///   (spec §4, §6B). Unverified profiles never appear in the comparison list
-///   (spec §1, §7).
 ///
-/// [previewOnly] (set by the Workspace for unverified profiles) makes the
-/// whole tab a read-only preview: no comparison, reconstruction, drawings,
-/// saving or practice, and the status always reads 'Unverified · preview
-/// only' — the active status comes from the profile, never the raw pack
-/// status a file claims about itself.
+/// The app ships one chart set, so there is nothing to compare against:
+/// browse, reconstruct and practise all work on the single pack.
+///
+/// [previewOnly] (set by the Workspace for the unverified chart) makes the
+/// whole tab a read-only preview: no reconstruction, drawings or practice,
+/// and the status always reads 'Unverified · preview only' — the honest
+/// status of the one chart the app ships.
 library;
 
 import 'dart:math';
@@ -32,11 +30,9 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../packs/betting.dart' show scenarios;
-import '../packs/catalog.dart';
 import '../packs/classes.dart' show holdings;
 import '../packs/labels.dart';
 import '../packs/pack.dart';
-import 'match.dart';
 import 'matrix.dart';
 import 'store.dart';
 import 'types.dart';
@@ -45,28 +41,22 @@ class StudyLibrary extends StatefulWidget {
   const StudyLibrary({
     super.key,
     required this.pack,
-    required this.profiles,
-    required this.catalog,
     required this.store,
     required this.practise,
     this.previewOnly = false,
   });
 
-  /// The active profile's pack.
+  /// The one chart the app ships.
   final Pack pack;
 
-  /// All installed profiles; only demo and verified ones may be compared.
-  final List<Profile> profiles;
-
-  final Catalog catalog;
   final StudyStore store;
 
   /// Launches a practice set from the top gaps (spec §6A.A.4). The matrix
   /// route is popped before this fires.
   final ValueChanged<List<Prompt>> practise;
 
-  /// Read-only preview for unverified profiles (set by the Workspace):
-  /// browsing only, no comparison, reconstruction, drawings or practice.
+  /// Read-only preview for the unverified chart (set by the Workspace):
+  /// browsing only, no reconstruction, drawings or practice.
   final bool previewOnly;
 
   @override
@@ -77,9 +67,6 @@ class _StudyLibraryState extends State<StudyLibrary> {
   bool _reconstruct = false;
   String? _actor;
   String? _scenario;
-  String? _compareKey;
-  Pack? _comparePack;
-  String? _compareError;
   List<Drawing> _drawings = const [];
 
   @override
@@ -96,40 +83,11 @@ class _StudyLibraryState extends State<StudyLibrary> {
     setState(() => _drawings = drawings);
   }
 
-  Future<void> _selectCompare(String? key) async {
-    setState(() {
-      _compareKey = key;
-      _compareError = null;
-      _comparePack = null;
-    });
-    if (key == null) return;
-    try {
-      final pack = await widget.catalog.load(key);
-      if (!mounted || key != _compareKey) return;
-      setState(() => _comparePack = pack);
-    } catch (error) {
-      if (!mounted || key != _compareKey) return;
-      setState(() => _compareError = '$error');
-    }
-  }
-
-  /// Demo or verified profiles only, and only within the same data class as
-  /// the active pack: an unverified pack is never offered and demo data never
-  /// contrasts with verified data (spec §1 release distinction, §7).
-  Iterable<Profile> get _comparable => widget.profiles.where(
-    (p) => (p.demo || p.verified) && p.demo == widget.pack.demo,
-  );
-
-  /// The status line: preview is always 'Unverified · preview only'; the
-  /// active status otherwise comes from the installed profile (its manual
-  /// verification record), never the raw self-declared pack status.
-  String get _statusLabel {
-    if (widget.previewOnly) return 'Unverified · preview only';
-    for (final Profile p in widget.profiles) {
-      if (p.key == widget.pack.key) return p.status;
-    }
-    return widget.pack.demo ? 'Demo' : 'Unverified';
-  }
+  /// The status line: preview is always 'Unverified · preview only';
+  /// otherwise the chart's own status (demo, unverified or verified).
+  String get _statusLabel => widget.previewOnly
+      ? 'Unverified · preview only'
+      : (widget.pack.demo ? 'Demo' : widget.pack.status);
 
   /// Filter choices: only positions and scenarios this pack actually
   /// contains, in canonical seat/scenario order.
@@ -170,14 +128,6 @@ class _StudyLibraryState extends State<StudyLibrary> {
 
   void _open(Spot spot, {Drawing? previous}) {
     final NavigatorState navigator = Navigator.of(context);
-    // Compare through strict matches only: the first rigorously comparable
-    // spot of the selected profile, hidden when there is none (spec §6B).
-    // Previews never compare.
-    Spot? other;
-    if (previous == null && !widget.previewOnly && _comparePack != null) {
-      final matched = matches(widget.pack, spot, _comparePack!);
-      if (matched.isNotEmpty) other = matched.first;
-    }
     final bool editable = previous == null && !widget.previewOnly;
     navigator
         .push<void>(
@@ -187,8 +137,6 @@ class _StudyLibraryState extends State<StudyLibrary> {
               spot: spot,
               reconstruct: editable && _reconstruct,
               previewOnly: widget.previewOnly,
-              otherPack: other == null ? null : _comparePack,
-              otherSpot: other,
               previous: previous?.answers,
               onSave: editable
                   ? (Map<String, List<double>> map) =>
@@ -228,15 +176,11 @@ class _StudyLibraryState extends State<StudyLibrary> {
   }
 
   Widget _spotTile(Spot spot) {
-    final bool noMatch =
-        _comparePack != null &&
-        matches(widget.pack, spot, _comparePack!).isEmpty;
     // Honest partial packs: report rows the source actually provided.
     final partial = spot.hands.length < kHandClassCount;
     final notes = <String>[
       spot.id,
       if (partial) '${spot.hands.length}/$kHandClassCount rows',
-      if (noMatch) 'no comparable spot',
     ];
     return ListTile(
       key: ValueKey('node_${spot.id}'),
@@ -371,67 +315,23 @@ class _StudyLibraryState extends State<StudyLibrary> {
                       ),
                       if (!widget.previewOnly) ...[
                         const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: SegmentedButton<bool>(
-                                key: const ValueKey('modeToggle'),
-                                segments: const [
-                                  ButtonSegment<bool>(
-                                    value: false,
-                                    label: Text('Browse'),
-                                  ),
-                                  ButtonSegment<bool>(
-                                    value: true,
-                                    label: Text('Reconstruct'),
-                                  ),
-                                ],
-                                selected: {_reconstruct},
-                                showSelectedIcon: false,
-                                onSelectionChanged: (Set<bool> s) =>
-                                    setState(() => _reconstruct = s.first),
-                              ),
+                        SegmentedButton<bool>(
+                          key: const ValueKey('modeToggle'),
+                          segments: const [
+                            ButtonSegment<bool>(
+                              value: false,
+                              label: Text('Browse'),
                             ),
-                            const SizedBox(width: 8),
-                            // Secondary: comparison stays a compact control.
-                            PopupMenuButton<String>(
-                              key: const ValueKey('compareProfile'),
-                              tooltip:
-                                  'Compare with a demo or verified profile',
-                              enabled: _comparable.isNotEmpty,
-                              onSelected: _selectCompare,
-                              itemBuilder: (BuildContext context) => [
-                                for (final Profile p in _comparable)
-                                  PopupMenuItem<String>(
-                                    value: p.key,
-                                    child: Text('${p.status} · ${p.key}'),
-                                  ),
-                              ],
-                              icon: const Icon(Icons.compare_arrows),
+                            ButtonSegment<bool>(
+                              value: true,
+                              label: Text('Reconstruct'),
                             ),
-                            if (_compareKey != null)
-                              IconButton(
-                                key: const ValueKey('clearCompare'),
-                                tooltip: 'Clear comparison',
-                                onPressed: () => _selectCompare(null),
-                                icon: const Icon(Icons.close),
-                              ),
                           ],
+                          selected: {_reconstruct},
+                          showSelectedIcon: false,
+                          onSelectionChanged: (Set<bool> s) =>
+                              setState(() => _reconstruct = s.first),
                         ),
-                        if (_compareError != null)
-                          Text(
-                            _compareError!,
-                            key: const ValueKey('compareError'),
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.error,
-                            ),
-                          ),
-                        if (_comparePack != null)
-                          Text(
-                            'Comparing with ${_comparePack!.key}',
-                            key: const ValueKey('compareActive'),
-                            style: theme.textTheme.bodySmall,
-                          ),
                       ],
                     ],
                   ),

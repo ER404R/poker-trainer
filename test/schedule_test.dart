@@ -1,7 +1,7 @@
 // Milestone 4 unit tests for the pure-Dart scheduler (spec §5, §6A.D/E/F).
 // Worked examples follow spec §6F; packs use status 'unverified' with
-// source.name 'fixture' so non-demo synthetic data replays (the catalog
-// only offers verified packs in the app).
+// source.name 'fixture' so non-demo synthetic data replays (the app ships
+// one bundled chart).
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';

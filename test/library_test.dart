@@ -1,19 +1,18 @@
 // Milestone 3 widget tests for the embedded Ranges-tab study library
-// (spec §4, §5 Reconstruct, §6A.A.4, §6B): friendly spot labels, compact
-// position/scenario filters, secondary reconstruction/comparison controls,
-// honest partial-pack rows and the read-only unverified preview. Everything
-// runs against the real in-memory repository database, so persistence uses
-// the production catalog and study store. Database reads/writes and catalog
-// isolates need the real event loop: every DB-dependent interaction runs
-// inside [WidgetTester.runAsync] so the fake-async zone never waits on real
-// work.
+// (spec §4, §5 Reconstruct, §6A.A.4): friendly spot labels, compact
+// position/scenario filters, secondary reconstruction controls, honest
+// partial-pack rows and the read-only unverified preview. Everything runs
+// against the real in-memory repository database, so persistence uses the
+// production study store. The app ships one chart set, so there is nothing
+// to compare against. Database reads/writes need the real event loop: every
+// DB-dependent interaction runs inside [WidgetTester.runAsync] so the
+// fake-async zone never waits on real work.
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:poker_trainer/demo/fixture.dart';
 import 'package:poker_trainer/demo/repository.dart';
-import 'package:poker_trainer/packs/catalog.dart';
 import 'package:poker_trainer/packs/classes.dart' show handNames;
 import 'package:poker_trainer/packs/labels.dart' show preflopSpotLabel;
 import 'package:poker_trainer/packs/pack.dart';
@@ -25,21 +24,13 @@ const Timeout kTimeout = Timeout(Duration(seconds: 60));
 
 void main() {
   late DemoRepository repo;
-  late Catalog catalog;
   late StudyStore store;
   late Pack pack;
-  late Pack depth200;
-  late List<Profile> profiles;
 
-  setUp(() async {
+  setUp(() {
     repo = DemoRepository.memory();
-    catalog = repo.catalog;
     store = StudyStore(repo.database);
     pack = validatePack(syntheticPack());
-    depth200 = validatePack(syntheticPack(depth: 200));
-    await catalog.install(pack);
-    await catalog.install(depth200);
-    profiles = await catalog.list();
   });
   tearDown(() => repo.close());
 
@@ -64,8 +55,6 @@ void main() {
         theme: ThemeData(colorScheme: ColorScheme.dark()),
         home: StudyLibrary(
           pack: active ?? pack,
-          profiles: profiles,
-          catalog: catalog,
           store: store,
           previewOnly: previewOnly,
           practise: practise ?? (_) {},
@@ -73,32 +62,6 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-  }
-
-  /// Pumps in the real-async zone until [finder] matches. Isolate messages
-  /// (catalog loads) are delivered only on the real event loop, so each
-  /// iteration yields to it with a real delay before pumping the UI.
-  Future<void> waitFor(WidgetTester tester, Finder finder) async {
-    await tester.runAsync(() async {
-      for (var i = 0; i < 100; i++) {
-        await Future<void>.delayed(const Duration(milliseconds: 5));
-        await tester.pumpAndSettle();
-        if (finder.evaluate().isNotEmpty) return;
-      }
-    });
-  }
-
-  /// Selects a comparison profile: the popup triggers a real catalog isolate
-  /// load, so the interaction runs in the real-async zone. [item] is the
-  /// exact menu label '<status> · <key>'.
-  Future<void> selectCompare(WidgetTester tester, String item) async {
-    await tester.runAsync(() async {
-      await tester.tap(find.byKey(const ValueKey('compareProfile')));
-      await tester.pumpAndSettle(); // the popup menu animates in first
-      await tester.tap(find.text(item));
-      await tester.pumpAndSettle();
-    });
-    await waitFor(tester, find.byKey(const ValueKey('compareActive')));
   }
 
   /// Opens co-rfi in reconstruct mode, applies the AKs baseline and submits.
@@ -273,81 +236,6 @@ void main() {
     }
   }, timeout: kTimeout);
 
-  testWidgets('across-profile comparison shows both labels in the diff grid', (
-    tester,
-  ) async {
-    await pump(tester);
-    await selectCompare(tester, 'Demo · synthetic-6-200@2');
-    await tester.runAsync(() async {
-      await tester.tap(find.byKey(const ValueKey('node_co-rfi')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Diff'));
-      await tester.pumpAndSettle();
-    });
-    expect(find.byKey(const ValueKey('diffLabels')), findsOneWidget);
-    final String labels = tester
-        .widget<Text>(find.byKey(const ValueKey('diffLabels')))
-        .data!;
-    expect(labels, contains('synthetic-6-100@2 co-rfi'));
-    expect(labels, contains('synthetic-6-200@2 co-rfi'));
-    expect(tester.takeException(), isNull);
-  }, timeout: kTimeout);
-
-  testWidgets('within-profile comparison pairs RFI positions', (tester) async {
-    await pump(tester);
-    // Compare with the same pack: position contrasts inside it.
-    await selectCompare(tester, 'Demo · synthetic-6-100@2');
-    await tester.runAsync(() async {
-      await tester.tap(find.byKey(const ValueKey('node_co-rfi')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Diff'));
-      await tester.pumpAndSettle();
-    });
-    final String labels = tester
-        .widget<Text>(find.byKey(const ValueKey('diffLabels')))
-        .data!;
-    // First strict match for co-rfi is the UTG open (node order).
-    expect(labels, contains('utg-rfi'));
-  }, timeout: kTimeout);
-
-  testWidgets('unverified profiles stay out of the comparison list', (
-    tester,
-  ) async {
-    await tester.runAsync(() async {
-      final Json raw = jsonDecode(syntheticPack()) as Json;
-      raw['status'] = 'unverified';
-      raw['packId'] = 'pending';
-      await catalog.install(validatePack(jsonEncode(raw)));
-      profiles = await catalog.list();
-    });
-    await pump(tester);
-    await tester.tap(find.byKey(const ValueKey('compareProfile')));
-    await tester.pumpAndSettle();
-    expect(find.text('Unverified · pending@1'), findsNothing);
-    expect(find.text('Demo · synthetic-6-100@2'), findsOneWidget);
-  }, timeout: kTimeout);
-
-  testWidgets('spots without a strict match are labelled on the tile', (
-    tester,
-  ) async {
-    await pump(tester);
-    // Within the same pack, vs-shove (fold/call only) has no strict partner:
-    // no other node models exactly those actions from another seat.
-    await selectCompare(tester, 'Demo · synthetic-6-100@2');
-    // co-rfi has position matches, so its tile keeps the plain id.
-    expect(find.text('co-rfi'), findsOneWidget);
-    // The tile list is virtualized: vs-shove is the last node, below the fold.
-    await tester.runAsync(() async {
-      await tester.scrollUntilVisible(
-        find.byKey(const ValueKey('node_vs-shove')),
-        300,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.pumpAndSettle();
-    });
-    expect(find.text('vs-shove • no comparable spot'), findsOneWidget);
-  }, timeout: kTimeout);
-
   testWidgets('partial packs report missing rows on the tile', (tester) async {
     final Json raw = jsonDecode(syntheticPack()) as Json;
     raw['packId'] = 'partial';
@@ -359,10 +247,6 @@ void main() {
     coRfi['hands'] = hands;
     nodes[2] = coRfi;
     final Pack partial = validatePack(jsonEncode(raw));
-    await tester.runAsync(() async {
-      await catalog.install(partial);
-      profiles = await catalog.list();
-    });
     expect(partial.nodes[2].id, 'co-rfi');
     expect(partial.nodes[2].hands.length, kHandClassCount - 1);
     await pump(tester, active: partial);
@@ -384,7 +268,6 @@ void main() {
     });
     await pump(tester, previewOnly: true);
     expect(find.textContaining('Unverified · preview only'), findsOneWidget);
-    expect(find.byKey(const ValueKey('compareProfile')), findsNothing);
     expect(find.text('Reconstruct'), findsNothing);
     expect(find.text('Previous drawings'), findsNothing);
     expect(tester.takeException(), isNull);
@@ -407,21 +290,14 @@ void main() {
     expect(tester.takeException(), isNull);
   }, timeout: kTimeout);
 
-  testWidgets('the active status comes from the profile, not the pack claim', (
-    tester,
-  ) async {
+  testWidgets('the status line comes from the pack itself', (tester) async {
     final Json raw = jsonDecode(syntheticPack()) as Json;
-    raw['status'] = 'verified'; // raw claim; the catalog record decides.
+    raw['status'] = 'verified';
     raw['packId'] = 'claimed';
     final Pack claimed = validatePack(jsonEncode(raw));
-    await tester.runAsync(() async {
-      await catalog.install(claimed);
-      profiles = await catalog.list();
-    });
-    // Not a preview: the profile status wins over the file's raw claim.
+    // The one chart's own status is the only source now.
     await pump(tester, active: claimed);
-    expect(find.text('${claimed.key} • Unverified'), findsOneWidget);
-    expect(find.textContaining('Verified'), findsNothing);
+    expect(find.text('${claimed.key} • verified'), findsOneWidget);
     // Preview: the label overrides every claim.
     await pump(tester, active: claimed, previewOnly: true);
     expect(

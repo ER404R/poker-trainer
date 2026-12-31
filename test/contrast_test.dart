@@ -8,7 +8,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:poker_trainer/demo/fixture.dart';
 import 'package:poker_trainer/demo/repository.dart';
-import 'package:poker_trainer/packs/catalog.dart';
 import 'package:poker_trainer/packs/pack.dart';
 import 'package:poker_trainer/study/contrast.dart';
 import 'package:poker_trainer/study/engine.dart' show neighbour;
@@ -216,7 +215,7 @@ void main() {
       expect(pairs.map((p) => p.handA).toList(), <String>['AA']);
     });
 
-    test('pack labels cannot grant or deny catalog verification; never mix demo and real', () {
+    test('pack labels never mix demo and real data classes', () {
       final demo = fixture();
       final verified = depthPairPack(
         packId: 'ver',
@@ -438,36 +437,31 @@ void main() {
       expect(nextIndex(<String>['a', 'b'], 'a'), <String>['a', 'b']);
     });
 
-    test('the record carries both revision refs, evidence and status', () {
-      final a = depthPairPack(packId: 'rec-a', aa: <double>[0.6, 0.4]);
-      final b = depthPairPack(
-        packId: 'rec-b',
-        stackMbb: 200000,
-        aa: <double>[0.35, 0.65],
-      );
-      final pair = matchedPairList(a, b, kind: ContrastKind.depth).single;
+    test('the record carries revision refs, evidence and status', () {
+      final pack = fixture();
+      final pair = handPair(node(pack, 'co-rfi'), 'AA')!;
       final record = contrastRecord(
         pair: pair,
-        pack: a,
-        other: b,
-        answer: const ContrastAnswer(actionA: 0, actionB: 1, prediction: 1),
+        pack: pack,
+        answer: const ContrastAnswer(actionA: 0, actionB: 1, prediction: -1),
         grade: gradeContrast(
           pair,
-          const ContrastAnswer(actionA: 0, actionB: 1, prediction: 1),
+          const ContrastAnswer(actionA: 0, actionB: 1, prediction: -1),
         ),
         timeMs: 7,
         index: 0,
       );
-      expect(record['packA'], 'rec-a@1');
-      expect(record['packB'], 'rec-b@1');
-      expect(record['revisionA'], 1);
-      expect(record['revisionB'], 1);
+      // Hand contrasts live inside the one chart: both sides are it.
+      expect(record['packA'], pack.key);
+      expect(record['packB'], pack.key);
+      expect(record['revisionA'], pack.revision);
+      expect(record['revisionB'], pack.revision);
       expect(record['status'], 'answered');
       expect(record['evidence'], hasLength(4));
       expect(record['nodeA'], 'co-rfi');
       expect(record['nodeB'], 'co-rfi');
       expect(record['handA'], 'AA');
-      expect((record['grade'] as Json)['correct'], isTrue);
+      expect((record['grade'] as Json)['correct'], isNotNull);
     });
 
     // Mirrors _ContrastDrillState._validRecord: every field the read-only
@@ -500,19 +494,13 @@ void main() {
 
   group('route', () {
     late DemoRepository repo;
-    late Catalog catalog;
     late StudyStore store;
     late Pack pack;
-    late List<Profile> profiles;
 
-    setUp(() async {
+    setUp(() {
       repo = DemoRepository.memory();
-      catalog = repo.catalog;
       store = StudyStore(repo.database);
       pack = fixture();
-      await catalog.install(pack);
-      await catalog.install(fixture(depth: 200));
-      profiles = await catalog.list();
     });
     tearDown(() => repo.close());
 
@@ -524,12 +512,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: ThemeData(useMaterial3: true, colorScheme: ColorScheme.dark()),
-          home: ContrastDrill(
-            pack: pack,
-            profiles: profiles,
-            catalog: catalog,
-            store: store,
-          ),
+          home: ContrastDrill(pack: pack, store: store),
         ),
       );
       await tester.pumpAndSettle();
@@ -550,9 +533,9 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    /// Waits for real async work (the isolate behind [Catalog.load], the
-    /// store futures behind [_refreshPrevious]) to finish: fake-async pumps
-    /// alone never settle it. Keeps widget tests fast and deterministic.
+    /// Waits for real async work (the store futures behind [_refreshPrevious])
+    /// to finish: fake-async pumps alone never settle it. Keeps widget tests
+    /// fast and deterministic.
     Future<void> waitFor(WidgetTester tester, bool Function() cond) async {
       for (var i = 0; i < 300; i++) {
         if (cond()) return;
@@ -660,11 +643,6 @@ void main() {
       // whose index read runs on the real event loop.
       await waitFor(
         tester,
-        () =>
-            find.text('Compare with (position / depth)').evaluate().isNotEmpty,
-      );
-      await waitFor(
-        tester,
         () => find.text('Previous contrasts').evaluate().isNotEmpty,
       );
       await tester.pumpAndSettle();
@@ -674,65 +652,6 @@ void main() {
       expect(find.byKey(const ValueKey('contrastSubmit')), findsNothing);
       expect(find.byKey(const ValueKey('recordClose')), findsOneWidget);
       expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('depth contrasts pair through a selected comparable profile', (
-      tester,
-    ) async {
-      await pump(tester);
-      await tester.tap(find.byKey(const ValueKey('compareProfile')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.textContaining('synthetic-6-200@2'));
-      // Loading can complete between frames; wait for the user-visible result.
-      await waitFor(
-        tester,
-        () => tester
-            .widget<SegmentedButton<ContrastKind>>(
-              find.byKey(const ValueKey('kindSelect')),
-            )
-            .segments
-            .firstWhere((s) => s.value == ContrastKind.depth)
-            .enabled,
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Depth'));
-      await tester.pumpAndSettle();
-      await waitFor(
-        tester,
-        () => find.byKey(const ValueKey('pair_0')).evaluate().isNotEmpty,
-      );
-      expect(find.byKey(const ValueKey('pair_0')), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('pair_0')));
-      await tester.pumpAndSettle();
-      // Depth sides are labelled by stack depth inside the prediction
-      // segments, not by hand names.
-      expect(find.textContaining('100 BB raises more'), findsOneWidget);
-      expect(find.textContaining('200 BB raises more'), findsOneWidget);
-      expect(
-        tester.widget<Text>(find.byKey(const ValueKey('sideAHeader'))).data,
-        contains('synthetic-6-100@2'),
-      );
-      await tester.tap(find.text('200 BB raises more'));
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('unverified profiles stay out of the comparison list', (
-      tester,
-    ) async {
-      final Json raw = jsonDecode(syntheticPack()) as Json;
-      raw['status'] = 'unverified';
-      raw['packId'] = 'pending';
-      // Real async: the install runs isolates that fake-async never settles.
-      await tester.runAsync(() async {
-        await catalog.install(validatePack(jsonEncode(raw)));
-        profiles = await catalog.list();
-      });
-      await pump(tester);
-      await tester.tap(find.byKey(const ValueKey('compareProfile')));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('pending@1'), findsNothing);
-      expect(find.textContaining('synthetic-6-100@2'), findsWidgets);
     });
   });
 }

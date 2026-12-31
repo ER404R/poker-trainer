@@ -1,16 +1,35 @@
-// The app ships the rake-free 6-max/100 BB charts as a bundled asset and
-// installs them on first launch (lib/main.dart). These tests keep the asset
-// honest: it parses, stays unverified, covers all 35 spots and carries the
-// redistribution metadata the manager's backup rules rely on. Read from disk
-// because rootBundle hangs inside host widget tests.
+// The app ships the rake-free 6-max/100 BB charts as a bundled asset, loaded
+// through chartProvider (lib/packs/providers.dart) — no catalog, no install,
+// no profile management. These tests keep the asset honest: it parses, stays
+// unverified, covers all 35 spots and carries the redistribution metadata.
+// Read from disk because rootBundle hangs inside host widget tests.
 import 'dart:io';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:poker_trainer/packs/pack.dart';
+import 'package:poker_trainer/packs/providers.dart';
 import 'package:poker_trainer/study/engine.dart';
 import 'package:poker_trainer/study/types.dart';
 
 void main() {
+  test('chartProvider parses the bundled asset through the seam', () async {
+    final raw = await File('assets/bundled/gtopen-6-100-nfnd-0-0-r2.json')
+        .readAsString();
+    final container = ProviderContainer(
+      overrides: [
+        bundledChartJsonProvider.overrideWithValue(Future<String>.value(raw)),
+      ],
+    );
+    addTearDown(container.dispose);
+    final pack = await container.read(chartProvider.future);
+    expect(pack.nodes, hasLength(35));
+    expect(pack.status, 'unverified');
+    expect(pack.demo, isFalse);
+    expect(pack.seats, hasLength(6));
+    expect(pack.stackMbb, 100000);
+  });
+
   test('bundled rake-free charts load and stay unverified', () async {
     final raw = await File('assets/bundled/gtopen-6-100-nfnd-0-0-r2.json')
         .readAsString();

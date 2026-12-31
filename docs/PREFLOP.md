@@ -13,16 +13,16 @@ chart gives BTN's fold/call/4-bet split; the second gives BB's fold/call/3-bet
 split. One cannot be inferred from the other. The 4-bet here is to 27 BB.
 Do not substitute a chart with different stakes, sizes, stack depth or rake.
 
-## Bundled first-launch charts
+## Bundled charts
 
 `assets/bundled/gtopen-6-100-nfnd-0-0-r2.json` ships inside the app: a
-500-iteration local GTOpen run (6-max, 100 BB, no rake), installed **and
-activated** automatically on first launch and kept `unverified` — the app
-lands in the preview-only Workspace. The source block
-carries the GTOpen attribution (Apache-2.0) and marks the data
-redistributable and personal-backup eligible, unlike the private runs in
-`private/`. Replacing it means swapping the asset and bumping the pack
-revision; the startup install deduplicates by digest.
+500-iteration local GTOpen run (6-max, 100 BB, no rake) — the one chart set
+the app trains on. It loads on launch and stays `unverified`, so the app
+lands in the preview-only Workspace and previews stay unscored until a
+verified revision ships. The source block carries the GTOpen attribution
+(Apache-2.0) and marks the data redistributable and personal-backup
+eligible, unlike the private runs in `private/`. Replacing it means
+swapping the asset and bumping the pack revision.
 
 ## Enter your own or licensed charts
 
@@ -110,14 +110,12 @@ Zero reach is explicitly unreachable. It does not invent per-action EVs.
 
 ## Use on the phone
 
-Both tools validate the converted file. Keep it under ignored `private/`.
-Copy just the selected JSON to the phone. Choose **More → Solution manager
-→ Import pack**, confirm, then choose **Use**. Browse **Ranges** or try
-**Preflop → Preview 10 hands**. The packs are unverified, not demo or
-verified, and omitted from backups. No preview score or training history is
-saved; the one exception is your personal best streak, stored on this device.
-Keep the originals private and outside Git. GitHub releases do not deliver
-private packs. Use the same file on each device.
+The app ships with its bundled chart, so no file transfer is needed.
+Browse **Ranges** or try **Preflop → Preview 10 hands**. The chart is
+unverified: previews stay unscored until a verified revision ships. No
+preview score or training history is saved; the one exception is your
+personal best streak, stored on this device. Backups carry sessions and
+settings only — the chart ships with the app.
 
 ## What gets bigger?
 

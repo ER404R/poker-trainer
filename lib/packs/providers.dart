@@ -1,45 +1,21 @@
-import 'dart:convert';
-import 'dart:isolate';
-import 'dart:typed_data';
-
-import 'package:file_picker/file_picker.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../demo/controller.dart';
-import 'catalog.dart';
 import 'pack.dart';
 
-final catalogProvider = Provider<Catalog>(
-  (ref) => ref.watch(repositoryProvider).catalog,
+/// The app ships exactly one chart set: the bundled GTOpen 6-max/100 BB
+/// no-rake pack. There is no catalog, no import and no profile management.
+const String kBundledChartAsset =
+    'assets/bundled/gtopen-6-100-nfnd-0-0-r2.json';
+
+/// The bundled chart JSON as text. A provider seam so host tests can replace
+/// the rootBundle read, which does not complete inside host widget tests.
+final bundledChartJsonProvider = Provider<Future<String>>(
+  (ref) => rootBundle.loadString(kBundledChartAsset),
 );
-final profilesProvider = FutureProvider(
-  (ref) => ref.watch(catalogProvider).list(),
-);
 
-/// Never derive a filesystem path from a content URI, or trust the size
-/// reported by a document provider. Enforce the limit as bytes arrive.
-Future<Uint8List> boundedRead(Stream<List<int>> stream, int limit) async {
-  final data = BytesBuilder(copy: false);
-  await for (final chunk in stream) {
-    if (chunk.length > limit - data.length) {
-      throw FormatException('File exceeds the $limit byte limit.');
-    }
-    data.add(chunk);
-  }
-  return data.takeBytes();
-}
-
-Future<Uint8List?> openDocument(String title, int limit) async {
-  final file = await FilePicker.pickFile(dialogTitle: title);
-  if (file == null) return null;
-  if ((file.lengthSync() ?? 0) > limit) {
-    throw FormatException('File exceeds the $limit byte limit.');
-  }
-  return boundedRead(file.readAsByteStream(), limit);
-}
-
-Future<Pack?> pickPack() async {
-  final bytes = await openDocument('Open solution JSON', maxPackBytes);
-  if (bytes == null) return null;
-  return Isolate.run(() => validatePack(utf8.decode(bytes)));
-}
+/// The one chart the app trains on: load the bundled asset and validate it.
+/// The pack stays `unverified`; the status-driven honesty gates key off it.
+final chartProvider = FutureProvider<Pack>((ref) async {
+  return validatePack(await ref.watch(bundledChartJsonProvider));
+});

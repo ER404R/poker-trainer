@@ -60,7 +60,6 @@ void main() {
     expect(validMaths(data), isTrue);
     record['correct'] = true;
     expect(validMaths(data), isFalse);
-    expect(await db.catalog.list(), isEmpty);
   });
   testWidgets('calculator rejects duplicate cards before simulation', (
     tester,

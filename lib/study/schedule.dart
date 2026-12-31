@@ -9,9 +9,8 @@
 ///   store convention) replay, and only prompts whose nodes exist in this
 ///   pack count. Demo and synthetic packs never produce adaptive state
 ///   (spec §6F: no fake weakness, retention figure or performance trend).
-///   The catalog only offers verified packs in the app; tests use
-///   non-demo synthetic packs with status 'unverified' and
-///   source.name 'fixture'.
+///   The app ships one bundled chart; tests use non-demo synthetic packs
+///   with status 'unverified' and source.name 'fixture'.
 /// - Card keys are profile-scoped: '$pack.key|$node|$hand|$exercise', with
 ///   exercise one of 'decision', 'frequency', 'rng' or 'range' (range cards
 ///   carry an empty hand and come from drawing records only). Histories are

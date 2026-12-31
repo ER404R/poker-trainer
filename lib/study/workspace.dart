@@ -4,13 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../maths/page.dart';
-import '../packs/catalog.dart';
 import '../packs/classes.dart' show handNames, holdings;
-import '../packs/inspector.dart';
 import '../packs/labels.dart';
-import '../packs/manager.dart';
 import '../packs/pack.dart';
-import '../packs/providers.dart';
 import 'coach.dart';
 import 'contrast.dart';
 import 'engine.dart';
@@ -26,14 +22,12 @@ import 'types.dart';
 class Workspace extends ConsumerStatefulWidget {
   const Workspace({
     super.key,
-    required this.profile,
-    required this.profiles,
+    required this.pack,
     required this.tab,
     required this.select,
     required this.play,
   });
-  final Profile profile;
-  final List<Profile> profiles;
+  final Pack pack;
   final String tab;
   final ValueChanged<String> select;
   final void Function(Pack, Run) play;
@@ -44,7 +38,7 @@ class Workspace extends ConsumerStatefulWidget {
 class _WorkspaceState extends ConsumerState<Workspace> {
   bool busy = false;
   StudyStore get store => ref.read(storeProvider);
-  Profile get profile => widget.profile;
+  Pack get pack => widget.pack;
   void notify(String message) =>
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(message)));
@@ -56,14 +50,14 @@ class _WorkspaceState extends ConsumerState<Workspace> {
   List<Run>? _lastRuns;
 
   Future<int> get _streakBest =>
-      _streakBestFuture ??= store.streakBest(profile.key);
+      _streakBestFuture ??= store.streakBest(pack.key);
 
   void _invalidateStreakBest() => _streakBestFuture = null;
 
   @override
   void didUpdateWidget(Workspace oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.profile.key != widget.profile.key) _invalidateStreakBest();
+    if (oldWidget.pack.key != widget.pack.key) _invalidateStreakBest();
   }
 
   Widget _streakBestTile() => FutureBuilder<int>(
@@ -108,7 +102,7 @@ class _WorkspaceState extends ConsumerState<Workspace> {
         return;
       }
       if (set == null) {
-        await store.saveSetting('train:${profile.key}', {
+        await store.saveSetting('train:${pack.key}', {
           ...filters,
           'mode': mode.name,
         });
@@ -133,33 +127,55 @@ class _WorkspaceState extends ConsumerState<Workspace> {
     }
   }
 
-  void manage() => Navigator.push<void>(
-    context,
-    MaterialPageRoute(builder: (_) => const SolutionManager()),
-  );
-
-  Widget profileCard() => Card(
-    child: ListTile(
-      title: Text('${profile.status} · ${profile.key}'),
-      subtitle: Text(
-        '${profile.seatCount}-max · ${bb(profile.stackMbb)} · 3 BB open\n${profile.tree}\n${rakeLabel(profile.rake)}',
+  /// Compact chart identity line: the bundled chart plus its honesty chip.
+  Widget chartInfo() {
+    final colors = Theme.of(context).colorScheme;
+    final status = pack.demo
+        ? 'Demo'
+        : (pack.status == 'verified' ? 'Verified' : 'Unverified');
+    final (background, foreground) = switch (status) {
+      'Verified' => (colors.primary, colors.onPrimary),
+      'Unverified' => (Colors.amber, Colors.black),
+      _ => (colors.surfaceContainerHighest, colors.onSurfaceVariant),
+    };
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              '${pack.id} · ${pack.seats.length}-max · ${bb(pack.stackMbb)} · '
+              '${rakeLabel(<String, dynamic>{'percent': pack.rake.percent, 'capMbb': pack.rake.capMbb, 'rule': pack.rake.rule, 'dropMbb': pack.rake.dropMbb})}',
+              key: const ValueKey('chart-info'),
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: background,
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Text(
+              status,
+              key: const ValueKey('chart-status'),
+              style: TextStyle(color: foreground, fontSize: 12),
+            ),
+          ),
+        ],
       ),
-      trailing: const Icon(Icons.chevron_right),
-      onTap: () => Navigator.push<void>(
-        context,
-        MaterialPageRoute(builder: (_) => ProfileInspector(profile)),
-      ),
-    ),
-  );
+    );
+  }
 
-  /// Unverified profiles are gated on Home/Review only: Ranges and Preflop
-  /// stay available for read-only browse and explicit unscored previews.
-  bool get _previewOnly => !profile.demo && !profile.verified;
+  /// The one bundled chart is unverified: Home/Review stay gated, while
+  /// Ranges and Preflop stay available for read-only browse and explicit
+  /// unscored previews.
+  bool get _previewOnly => !pack.demo && pack.status != 'verified';
 
   Widget _loadError() => Center(
     child: FilledButton(
-      onPressed: manage,
-      child: const Text('Cannot load revision. Change profile'),
+      onPressed: () => ref.invalidate(runsProvider(pack.key)),
+      child: const Text('Could not load sessions. Retry'),
     ),
   );
 
@@ -169,15 +185,15 @@ class _WorkspaceState extends ConsumerState<Workspace> {
       return ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          profileCard(),
+          chartInfo(),
           const Text(
             'Unverified · preview only. Browse ranges and run unscored '
             'previews from the Ranges and Preflop tabs.',
             key: ValueKey('unverifiedGate'),
           ),
           const Text(
-            'Verify this pack in the solution manager, or import a verified '
-            'pack, for scored training.',
+            'Bundled charts are unverified; previews stay unscored until a '
+            'verified revision ships.',
           ),
           Wrap(
             spacing: 8,
@@ -192,55 +208,44 @@ class _WorkspaceState extends ConsumerState<Workspace> {
               ),
             ],
           ),
-          FilledButton(
-            onPressed: manage,
-            child: const Text('Solution manager'),
-          ),
           const MathsLink(),
           const LessonLink(),
         ],
       );
     }
-    final pack = ref.watch(packProvider(profile.key));
     if (_previewOnly) {
-      // Unverified profiles browse read-only and preview; they never enter
+      // Unverified charts browse read-only and preview; they never enter
       // the stored-training body.
-      return pack.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, _) => _loadError(),
-        data: (pack) => widget.tab == 'ranges'
-            ? StudyLibrary(
-                pack: pack,
-                profiles: widget.profiles,
-                catalog: ref.read(catalogProvider),
-                store: store,
-                previewOnly: true,
-                practise: (_) {},
-              )
-            : previewBody(pack),
-      );
+      return widget.tab == 'ranges'
+          ? StudyLibrary(
+              pack: pack,
+              store: store,
+              previewOnly: true,
+              practise: (_) {},
+            )
+          : previewBody(pack);
     }
-    final runs = ref.watch(runsProvider(profile.key));
+    final runs = ref.watch(runsProvider(pack.key));
     // Any stored-run change (e.g. a player session just closed) can move the
     // personal best: drop the cached future so the tile reloads.
     if (runs.hasValue && !identical(runs.value, _lastRuns)) {
       _lastRuns = runs.value;
       _invalidateStreakBest();
     }
-    if (pack.hasError || runs.hasError) return _loadError();
-    if (!pack.hasValue || !runs.hasValue) {
+    if (runs.hasError) return _loadError();
+    if (!runs.hasValue) {
       return const Center(child: CircularProgressIndicator());
     }
-    return body(pack.requireValue, runs.requireValue);
+    return body(pack, runs.requireValue);
   }
 
-  /// Explicit unscored preview for unverified profiles: focus/hero/spot/
+  /// Explicit unscored preview for the unverified chart: focus/hero/spot/
   /// scenario only, no stored run, no saved scores, no settings writes.
   Widget previewBody(Pack pack) => ListView(
     padding: const EdgeInsets.all(12),
     children: [
       Text('Preflop', style: Theme.of(context).textTheme.headlineMedium),
-      profileCard(),
+      chartInfo(),
       const Text(
         'Unverified · preview only',
         key: ValueKey('previewWarning'),
@@ -265,11 +270,6 @@ class _WorkspaceState extends ConsumerState<Workspace> {
         title: const Text('Browse ranges'),
         subtitle: const Text('Read-only study library'),
         onTap: () => widget.select('ranges'),
-      ),
-      ListTile(
-        leading: const Icon(Icons.swap_horiz),
-        title: const Text('Switch profile or depth'),
-        onTap: manage,
       ),
     ],
   );
@@ -335,7 +335,7 @@ class _WorkspaceState extends ConsumerState<Workspace> {
       pack: pack,
       store: store,
       runs: finished,
-      demo: profile.demo,
+      demo: pack.demo,
       retention: retention,
       launch: (mode, seed, prompts) {
         if (active != null) {
@@ -366,8 +366,6 @@ class _WorkspaceState extends ConsumerState<Workspace> {
     if (widget.tab == 'ranges') {
       return StudyLibrary(
         pack: pack,
-        profiles: widget.profiles,
-        catalog: ref.read(catalogProvider),
         store: store,
         previewOnly: _previewOnly,
         practise: practise,
@@ -400,14 +398,14 @@ class _WorkspaceState extends ConsumerState<Workspace> {
           train ? 'Preflop' : 'Poker Trainer',
           style: Theme.of(context).textTheme.headlineMedium,
         ),
-        profileCard(),
-        if (profile.demo)
+        chartInfo(),
+        if (pack.demo)
           const Text(
             'Synthetic demo · not for study or personal statistics',
             style: TextStyle(color: Colors.amber),
           )
         else
-          // Scored profiles only: demo packs carry no personal statistics.
+          // Scored charts only: demo packs carry no personal statistics.
           _streakBestTile(),
         const SizedBox(height: 12),
         if (active != null)
@@ -436,7 +434,7 @@ class _WorkspaceState extends ConsumerState<Workspace> {
           ListTile(
             leading: const Icon(Icons.grid_on),
             title: const Text('Study ranges'),
-            subtitle: const Text('Browse, compare or reconstruct'),
+            subtitle: const Text('Browse or reconstruct'),
             onTap: () => widget.select('ranges'),
           ),
           if (finished.isNotEmpty)
@@ -459,22 +457,12 @@ class _WorkspaceState extends ConsumerState<Workspace> {
             onTap: () => Navigator.push<void>(
               context,
               MaterialPageRoute(
-                builder: (_) => ContrastDrill(
-                  pack: pack,
-                  profiles: widget.profiles,
-                  catalog: ref.read(catalogProvider),
-                  store: store,
-                ),
+                builder: (_) => ContrastDrill(pack: pack, store: store),
               ),
             ),
           ),
         // Maths and lessons belong to Home, not the focused Preflop tab.
         if (!train) ...[const MathsLink(), const LessonLink()],
-        ListTile(
-          leading: const Icon(Icons.swap_horiz),
-          title: const Text('Switch profile or depth'),
-          onTap: manage,
-        ),
       ],
     );
   }
@@ -503,10 +491,10 @@ class _Setup extends StatefulWidget {
   final StudyStore store;
   final bool busy;
 
-  /// Stored training launch (verified/demo profiles).
+  /// Stored training launch (demo or verified charts).
   final void Function(Mode, Json)? launch;
 
-  /// Unscored preview launch (unverified profiles).
+  /// Unscored preview launch (unverified charts).
   final void Function(List<Prompt>)? onPreview;
 
   /// Preview mode: focus/hero/spot/scenario only, no prefs or settings writes.

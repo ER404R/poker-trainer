@@ -5,8 +5,10 @@ import '../packs/providers.dart';
 import 'providers.dart';
 import 'types.dart';
 
-/// Edit the same per-revision preferences as Preflop. A change here only
+/// Edit the same per-chart preferences as Preflop. A change here only
 /// affects the next start, never a frozen session or an active timer.
+/// The bundled chart is unverified, so the defaults stay untouched until a
+/// verified revision ships.
 class Settings extends ConsumerStatefulWidget {
   const Settings({super.key});
   @override
@@ -16,12 +18,10 @@ class Settings extends ConsumerStatefulWidget {
 class _SettingsState extends ConsumerState<Settings> {
   late final Future<(String, Json)?> current = read();
   Future<(String, Json)?> read() async {
-    final catalog = ref.read(catalogProvider);
-    final store = ref.read(storeProvider);
-    final active = (await catalog.list()).where((p) => p.active).firstOrNull;
-    if (active == null || (!active.demo && !active.verified)) return null;
-    final key = active.key;
-    return (key, await store.setting('train:$key'));
+    final pack = await ref.read(chartProvider.future);
+    if (!pack.demo && pack.status != 'verified') return null;
+    final key = pack.key;
+    return (key, await ref.read(storeProvider).setting('train:$key'));
   }
 
   @override
@@ -34,16 +34,18 @@ class _SettingsState extends ConsumerState<Settings> {
           if (state.connectionState != ConnectionState.done) {
             return const Center(child: CircularProgressIndicator());
           }
-          final active = state.data;
-          if (active == null) {
+          final chart = state.data;
+          if (chart == null) {
             return const Padding(
               padding: EdgeInsets.all(20),
               child: Text(
-                'Session defaults apply to verified and demo exercise profiles, not previews.',
+                'Session defaults apply once a verified chart ships; the '
+                'bundled chart is unverified, so previews carry no saved '
+                'defaults.',
               ),
             );
           }
-          final (key, prefs) = active;
+          final (key, prefs) = chart;
           return ListView(
             padding: const EdgeInsets.all(18),
             children: [

@@ -4,29 +4,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'backup/page.dart';
 import 'maths/glossary.dart';
 import 'maths/page.dart';
-import 'packs/inspector.dart';
-import 'packs/manager.dart';
+import 'packs/labels.dart';
 import 'packs/providers.dart';
 import 'study/lessons.dart';
 import 'study/settings.dart';
-
-void _manage(BuildContext context) {
-  Navigator.push<void>(
-    context,
-    MaterialPageRoute(builder: (_) => const SolutionManager()),
-  );
-}
 
 class Home extends ConsumerWidget {
   const Home({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final catalog = ref.watch(profilesProvider);
-    final profiles = catalog.asData?.value;
-    final activeProfile = profiles?.where((p) => p.active).firstOrNull;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final chart = ref.watch(chartProvider);
     return ListView(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
       children: [
@@ -36,58 +26,63 @@ class Home extends ConsumerWidget {
             fontWeight: FontWeight.bold,
           ),
         ),
-        const SizedBox(height: 8),
-        if (activeProfile != null)
-          Card(
-            child: ListTile(
-              title: Text('${activeProfile.status} · ${activeProfile.key}'),
-              subtitle: Text(
-                '${activeProfile.seatCount}-max · ${activeProfile.stackMbb ~/ 1000} BB · 3 BB open\n${activeProfile.tree}',
-              ),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.push<void>(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => ProfileInspector(activeProfile),
-                ),
+        const SizedBox(height: 16),
+        chart.when(
+          loading: () => const Center(
+            child: Padding(
+              padding: EdgeInsets.all(16),
+              child: CircularProgressIndicator(),
+            ),
+          ),
+          error: (_, _) => Center(
+            child: FilledButton(
+              onPressed: () => ref.invalidate(chartProvider),
+              child: const Text(
+                'Could not load the bundled chart. Retry',
+                key: ValueKey('chart-error'),
               ),
             ),
           ),
-        const SizedBox(height: 16),
-        ListTile(
-          key: const ValueKey('manage'),
-          leading: const Icon(Icons.file_upload_outlined),
-          title: const Text('Import pack'),
-          subtitle: Text(
-            catalog.hasError
-                ? 'Could not load catalog. Retry'
-                : 'Open a solver JSON file. Coverage and profile management.',
+          // One honest chart line: the single bundled chart set and its
+          // honesty status. There is no import and no profile management.
+          data: (pack) => Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '${pack.id} · ${pack.seats.length}-max · '
+                  '${bb(pack.stackMbb)} · ${rakeLabel(<String, dynamic>{'percent': pack.rake.percent, 'capMbb': pack.rake.capMbb, 'rule': pack.rake.rule, 'dropMbb': pack.rake.dropMbb})}',
+                  key: const ValueKey('chart-info'),
+                  style: theme.textTheme.titleSmall,
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.amber,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: const Text(
+                  'Unverified',
+                  key: ValueKey('chart-status'),
+                  style: TextStyle(color: Colors.black, fontSize: 12),
+                ),
+              ),
+            ],
           ),
-          onTap: () => _manage(context),
         ),
         const MathsLink(),
         const LessonLink(),
         const SizedBox(height: 22),
-        // Nothing verified: say so plainly and point at the way forward
-        // instead of implying nothing is installed.
-        if (profiles != null && !profiles.any((p) => p.verified)) ...[
-          Text(
-            profiles.isEmpty
-                ? 'No profiles installed yet. Import a pack to start.'
-                : 'No verified solutions yet. Installed packs preview '
-                      'unscored until verified.',
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: colors.onSurfaceVariant,
-            ),
+        Text(
+          'Bundled charts are unverified; previews stay unscored until a '
+          'verified revision ships.',
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: colors.onSurfaceVariant,
           ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton(
-              onPressed: () => _manage(context),
-              child: const Text('Open the solution manager'),
-            ),
-          ),
-        ],
+        ),
         Text(
           'Everything runs offline; charts and sessions stay on this device.',
           style: theme.textTheme.bodyMedium?.copyWith(
@@ -111,15 +106,9 @@ class ProfileDetails extends StatelessWidget {
       children: [
         Text('More', style: type.headlineMedium),
         ListTile(
-          leading: const Icon(Icons.inventory_2_outlined),
-          title: const Text('Solution manager'),
-          subtitle: const Text('Import · Coverage · Switch profile'),
-          onTap: () => _manage(context),
-        ),
-        ListTile(
           leading: const Icon(Icons.insights),
           title: const Text('Statistics & review'),
-          subtitle: const Text('Sessions and evidence for the current profile'),
+          subtitle: const Text('Sessions and evidence for the bundled chart'),
           onTap: statistics,
         ),
         const MathsLink(),

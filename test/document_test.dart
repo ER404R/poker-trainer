@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:poker_trainer/packs/providers.dart';
+import 'package:poker_trainer/backup/page.dart';
 
 void main() {
   test('stream limit applies before any extra data is accepted', () async {

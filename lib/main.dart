@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'home.dart';
@@ -69,56 +68,33 @@ class _ShellState extends ConsumerState<_Shell> {
   _Tab tab = _Tab.home;
   (Pack, Run)? playing;
 
-  @override
-  void initState() {
-    super.initState();
-    _installBundledCharts();
-  }
-
-  /// First launch installs the bundled rake-free 6-max/100 BB charts and
-  /// activates them, so the phone needs no file transfer and lands in the
-  /// preview-only Workspace. Only an empty catalog is touched, so repeat
-  /// launches are no-ops and never steal the user's active profile; a
-  /// conflicting installed revision or any failure stays silent in the log.
-  Future<void> _installBundledCharts() async {
-    try {
-      final raw = await rootBundle.loadString(
-        'assets/bundled/gtopen-6-100-nfnd-0-0-r2.json',
-      );
-      final pack = validatePack(raw);
-      final catalog = ref.read(catalogProvider);
-      if ((await catalog.list()).isNotEmpty) return;
-      await catalog.install(pack);
-      await catalog.activate(pack.key);
-      // The shell may already have cached the empty catalog: refresh the
-      // profile list so the first launch shows the active profile instead
-      // of the no-profile Home until relaunch.
-      if (mounted) ref.invalidate(profilesProvider);
-    } catch (error) {
-      debugPrint('Bundled charts not installed: $error');
-    }
-  }
-
   void select(int index) => setState(() => tab = _Tab.values[index]);
 
   Widget page() {
-    final profiles = ref.watch(profilesProvider).asData?.value;
-    final profile = profiles?.where((p) => p.active).firstOrNull;
-    if (profile != null && tab != _Tab.more) {
-      return Workspace(
-        key: ValueKey(profile.key),
-        profile: profile,
-        profiles: profiles!,
-        tab: tab.name,
-        select: (name) => select(_Tab.values.byName(name).index),
-        play: (pack, run) => setState(() => playing = (pack, run)),
-      );
+    if (tab == _Tab.more) {
+      return ProfileDetails(statistics: () => select(_Tab.review.index));
     }
-    // No active profile: every tab except More lands on Home.
-    return switch (tab) {
-      _Tab.more => ProfileDetails(statistics: () => select(_Tab.review.index)),
-      _ => Home(key: ValueKey(tab)),
-    };
+    if (tab == _Tab.home) return Home(key: ValueKey(tab));
+    // Train, Ranges and Review all work on the single bundled chart; the
+    // chart loads once through chartProvider (rootBundle + validatePack).
+    return ref
+        .watch(chartProvider)
+        .when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (_, _) => Center(
+            child: FilledButton(
+              onPressed: () => ref.invalidate(chartProvider),
+              child: const Text('Could not load the bundled chart. Retry'),
+            ),
+          ),
+          data: (pack) => Workspace(
+            key: ValueKey(pack.key),
+            pack: pack,
+            tab: tab.name,
+            select: (name) => select(_Tab.values.byName(name).index),
+            play: (pack, run) => setState(() => playing = (pack, run)),
+          ),
+        );
   }
 
   @override

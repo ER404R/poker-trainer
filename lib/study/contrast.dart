@@ -2,13 +2,13 @@
 /// drill. Pure, testable pair selection and grading plus the pushed Material
 /// 3 route [ContrastDrill].
 ///
-/// Pair sources (spec §6B "Change one variable"):
-/// - matched spots through [matches]: depth and position contrasts between
-///   rigorously comparable profiles. Only demo or verified profiles are ever
-///   offered, and demo never mixes with verified (spec §1, §7); anything not
-///   strictly comparable stays hidden.
+/// Pair source (spec §6B "Change one variable"):
 /// - nearby hand contrasts within one node through [neighbour] (spec §6A.B
-///   nearest hand): the engine's nearest eligible class, same node.
+///   nearest hand): the engine's nearest eligible class, same node. Pairs
+///   without an eligible neighbour stay hidden. The app ships one chart, so
+///   position/depth contrasts against a second profile no longer exist;
+///   the matched-pair helpers ([matchedPairs], [matchedPairList],
+///   [comparable]) stay as pure utilities.
 ///
 /// Drill contract (spec §6A.B "Predict first"): the user submits both sides'
 /// dominant action plus one prediction — which side raises more, or whether
@@ -25,7 +25,6 @@ library;
 
 import 'package:flutter/material.dart';
 
-import '../packs/catalog.dart';
 import '../packs/labels.dart';
 import '../packs/pack.dart';
 import 'engine.dart' show neighbour;
@@ -67,14 +66,8 @@ int dominantAction(List<double> p) {
   return best;
 }
 
-/// This checks data class, not authorization. Only catalog Profile.verified
-/// determines eligibility; the pack's own status is never evidence.
+/// This checks data class only: demo never mixes with real data.
 bool comparable(Pack a, Pack b) => a.demo == b.demo;
-
-/// Spec §1/§7: only demo or verified profiles are offered, matching the
-/// current pack's status class so demo never mixes with verified.
-bool comparableProfile(Pack pack, Profile profile) =>
-    profile.demo == pack.demo && (profile.demo || profile.verified);
 
 /// A selected comparison pair (spec §6B, §6A.B). For [ContrastKind.hand] both
 /// spots are the same node with two hands; for position and depth the same
@@ -341,20 +334,18 @@ List<String> nextIndex(List<String> keys, String key) => [
 Json contrastRecord({
   required ContrastPair pair,
   required Pack pack,
-  Pack? other,
   required ContrastAnswer answer,
   required ContrastGrade grade,
   required int timeMs,
   required int index,
   String status = 'answered',
 }) {
-  final Pack sideB = other ?? pack;
   return <String, dynamic>{
     'kind': pair.kind.name,
     'packA': pack.key,
     'revisionA': pack.revision,
-    'packB': sideB.key,
-    'revisionB': sideB.revision,
+    'packB': pack.key,
+    'revisionB': pack.revision,
     'nodeA': pair.spotA.id,
     'handA': pair.handA,
     'nodeB': pair.spotB.id,
@@ -379,30 +370,19 @@ Json contrastRecord({
 
 // ---- the pushed Material 3 route ---------------------------------------------
 
-/// The contrast drill route (spec §6A.B "Predict first"): choose a pair to
-/// compare (hand, position or depth — only where available), submit both
-/// dominant actions plus the prediction before either reveal, then see exact
-/// frequencies, signed deltas for every modeled action with both labels and
-/// the verdict. Completed attempts save through [StudyStore.saveSetting]; the
-/// index setting lists previous pairs for revisiting. No hints, no answer
-/// leakage before submission; scroll-safe at 360 × 800 with scaled text.
+/// The contrast drill route (spec §6A.B "Predict first"): choose a hand
+/// contrast pair (nearest hand within one node), submit both dominant actions
+/// plus the prediction before either reveal, then see exact frequencies,
+/// signed deltas for every modeled action with both labels and the verdict.
+/// Completed attempts save through [StudyStore.saveSetting]; the index
+/// setting lists previous pairs for revisiting. No hints, no answer leakage
+/// before submission; scroll-safe at 360 × 800 with scaled text.
 class ContrastDrill extends StatefulWidget {
-  const ContrastDrill({
-    super.key,
-    required this.pack,
-    required this.profiles,
-    required this.catalog,
-    required this.store,
-  });
+  const ContrastDrill({super.key, required this.pack, required this.store});
 
-  /// The active profile's pack; only demo or verified packs drill.
+  /// The one chart the app ships.
   final Pack pack;
 
-  /// All installed profiles; only demo and verified ones may be compared,
-  /// and demo never mixes with verified.
-  final List<Profile> profiles;
-
-  final Catalog catalog;
   final StudyStore store;
 
   @override
@@ -410,11 +390,6 @@ class ContrastDrill extends StatefulWidget {
 }
 
 class _ContrastDrillState extends State<ContrastDrill> {
-  ContrastKind _kind = ContrastKind.hand;
-  String? _otherKey;
-  Pack? _otherPack;
-  String? _otherError;
-  bool _loadingOther = false;
   String? _spotId;
   String? _hand;
   ContrastPair? _pair;
@@ -430,34 +405,9 @@ class _ContrastDrillState extends State<ContrastDrill> {
       .where((s) => s.hands.values.any((h) => h.reachable))
       .toList();
 
-  /// Hand contrasts exist only where the engine finds a neighbour; the pack
-  /// is immutable, so the answer is cached once.
-  late final bool _handAvailable = _spots.any(
-    (s) => s.hands.entries.any(
-      (e) => e.value.reachable && handPair(s, e.key) != null,
-    ),
-  );
-
-  /// Paginated so a large match grid stays scroll-safe at 360 × 800.
-  int _limit = 24;
-
-  List<Profile> get _comparable =>
-      widget.profiles.where((p) => comparableProfile(widget.pack, p)).toList();
-
-  List<ContrastPair> get _matchedPairs {
-    if (_kind == ContrastKind.hand || _otherPack == null) return const [];
-    final approved = _comparable.map((p) => p.key).toSet();
-    if (!approved.contains(widget.pack.key) ||
-        !approved.contains(_otherPack!.key)) {
-      return const [];
-    }
-    return matchedPairList(widget.pack, _otherPack!, kind: _kind);
-  }
-
   @override
   void initState() {
     super.initState();
-    if (!_handAvailable) _kind = ContrastKind.position;
     _refreshPrevious();
   }
 
@@ -514,32 +464,6 @@ class _ContrastDrillState extends State<ContrastDrill> {
         grade['deltas'] is List;
   }
 
-  Future<void> _selectCompare(String? key) async {
-    setState(() {
-      _otherKey = key;
-      _otherPack = null;
-      _loadingOther = key != null;
-      _otherError = null;
-      _limit = 24;
-      _resetPair();
-    });
-    if (key == null) return;
-    try {
-      final pack = await widget.catalog.load(key);
-      if (!mounted || key != _otherKey) return;
-      setState(() {
-        _otherPack = pack;
-        _loadingOther = false;
-      });
-    } catch (error) {
-      if (!mounted || key != _otherKey) return;
-      setState(() {
-        _otherError = '$error';
-        _loadingOther = false;
-      });
-    }
-  }
-
   void _resetPair() {
     setState(() {
       _pair = null;
@@ -591,7 +515,6 @@ class _ContrastDrillState extends State<ContrastDrill> {
         contrastRecord(
           pair: pair,
           pack: widget.pack,
-          other: pair.kind == ContrastKind.hand ? null : _otherPack,
           answer: answer,
           grade: grade,
           timeMs: time,
@@ -619,9 +542,9 @@ class _ContrastDrillState extends State<ContrastDrill> {
   }
 
   /// Rebuilds the pair behind a saved record so the exact stored result can
-  /// reopen read-only. Null when a side is no longer installed.
+  /// reopen read-only. Null when a side is no longer in the one chart.
   Future<ContrastPair?> _rebuild(Json record) async {
-    if (!_comparable.any((p) => p.key == record['packB'])) return null;
+    if (record['packB'] != widget.pack.key) return null;
     final String nodeA = record['nodeA'] as String;
     final String nodeB = record['nodeB'] as String;
     Spot? spotA;
@@ -633,24 +556,10 @@ class _ContrastDrillState extends State<ContrastDrill> {
     }
     if (spotA == null) return null;
     Spot? spotB;
-    if (record['packB'] == widget.pack.key) {
-      for (final spot in widget.pack.nodes) {
-        if (spot.id == nodeB) {
-          spotB = spot;
-          break;
-        }
-      }
-    } else {
-      try {
-        final pack = await widget.catalog.load(record['packB'] as String);
-        for (final spot in pack.nodes) {
-          if (spot.id == nodeB) {
-            spotB = spot;
-            break;
-          }
-        }
-      } catch (_) {
-        return null;
+    for (final spot in widget.pack.nodes) {
+      if (spot.id == nodeB) {
+        spotB = spot;
+        break;
       }
     }
     if (spotB == null ||
@@ -726,7 +635,6 @@ class _ContrastDrillState extends State<ContrastDrill> {
             isExpanded: true,
             value: value,
             hint: Text(switch (key) {
-              'compareProfile' => 'Choose a comparison profile',
               'spotSelect' => 'Choose a decision point',
               'handSelect' => 'Choose a starting hand',
               _ => 'Choose an action',
@@ -739,19 +647,6 @@ class _ContrastDrillState extends State<ContrastDrill> {
           ),
         ),
       ),
-    );
-  }
-
-  Widget _pairTile(int index, ContrastPair pair, {bool selected = false}) {
-    return ListTile(
-      key: ValueKey('pair_$index'),
-      selected: selected,
-      leading: const Icon(Icons.compare_arrows),
-      title: Text('${pair.handA} · ${pair.handB}'),
-      subtitle: Text(
-        '${_kindName(pair.kind)} · ${pair.labelA} → ${pair.labelB}',
-      ),
-      onTap: () => _open(pair),
     );
   }
 
@@ -1008,7 +903,6 @@ class _ContrastDrillState extends State<ContrastDrill> {
   }
 
   Widget _setup() {
-    final List<ContrastPair> pairs = _matchedPairs;
     final spots = _spots;
     final names = <String, int>{};
     String name(Spot s) => '${s.actor} · ${s.state.scenario}';
@@ -1021,120 +915,52 @@ class _ContrastDrillState extends State<ContrastDrill> {
         const Padding(
           padding: EdgeInsets.only(bottom: 16),
           child: Text(
-            'Choose a spot and a hand to compare neighbours. For position or depth, select a profile first.',
+            'Choose a spot and a hand to compare neighbours. Pairs without '
+            'an eligible neighbour stay hidden.',
           ),
         ),
         _select<String>(
-          'Compare with (position / depth)',
-          _otherKey,
+          'Spot',
+          _spotId,
           <String, String>{
-            for (final Profile p in _comparable)
-              p.key: '${p.status} · ${p.key}',
+            for (final spot in spots)
+              spot.id: names[name(spot)] == 1
+                  ? name(spot)
+                  : '${name(spot)} · ${spot.id}',
           },
-          _selectCompare,
-          key: 'compareProfile',
-        ),
-        if (_loadingOther)
-          const Text('Loading…', key: ValueKey('loadingOther')),
-        if (_otherError != null)
-          Text(
-            _otherError!,
-            key: const ValueKey('compareError'),
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
-          ),
-        SegmentedButton<ContrastKind>(
-          key: const ValueKey('kindSelect'),
-          segments: <ButtonSegment<ContrastKind>>[
-            ButtonSegment<ContrastKind>(
-              value: ContrastKind.hand,
-              label: const Text('Hand'),
-              enabled: _handAvailable,
-            ),
-            ButtonSegment<ContrastKind>(
-              value: ContrastKind.position,
-              label: const Text('Position'),
-              enabled: _otherPack != null,
-            ),
-            ButtonSegment<ContrastKind>(
-              value: ContrastKind.depth,
-              label: const Text('Depth'),
-              enabled: _otherPack != null,
-            ),
-          ],
-          selected: <ContrastKind>{_kind},
-          showSelectedIcon: false,
-          onSelectionChanged: (Set<ContrastKind> s) => setState(() {
-            _kind = s.first;
-            _limit = 24;
-            _resetPair();
+          (String? v) => setState(() {
+            _spotId = v;
+            _hand = null;
           }),
+          key: 'spotSelect',
         ),
-        const SizedBox(height: 10),
-        if (_kind == ContrastKind.hand) ...<Widget>[
+        if (_spotId != null)
           _select<String>(
-            'Spot',
-            _spotId,
+            'Hand',
+            _hand,
             <String, String>{
-              for (final spot in spots)
-                spot.id: names[name(spot)] == 1
-                    ? name(spot)
-                    : '${name(spot)} · ${spot.id}',
+              for (final entry
+                  in _spots.firstWhere((s) => s.id == _spotId).hands.entries)
+                if (entry.value.reachable) entry.key: entry.key,
             },
-            (String? v) => setState(() {
-              _spotId = v;
-              _hand = null;
-            }),
-            key: 'spotSelect',
+            (String? v) {
+              setState(() => _hand = v);
+              if (v != null) {
+                final Spot spot = _spots.firstWhere((s) => s.id == _spotId!);
+                final ContrastPair? pair = handPair(spot, v);
+                if (pair != null) _open(pair);
+              }
+            },
+            key: 'handSelect',
           ),
-          if (_spotId != null)
-            _select<String>(
-              'Hand',
-              _hand,
-              <String, String>{
-                for (final entry
-                    in _spots.firstWhere((s) => s.id == _spotId).hands.entries)
-                  if (entry.value.reachable) entry.key: entry.key,
-              },
-              (String? v) {
-                setState(() => _hand = v);
-                if (v != null) {
-                  final Spot spot = _spots.firstWhere((s) => s.id == _spotId!);
-                  final ContrastPair? pair = handPair(spot, v);
-                  if (pair != null) _open(pair);
-                }
-              },
-              key: 'handSelect',
-            ),
-          if (_spotId != null &&
-              _hand != null &&
-              handPair(_spots.firstWhere((s) => s.id == _spotId!), _hand!) ==
-                  null)
-            const Text(
-              'No eligible neighbouring hand — comparison hidden.',
-              key: ValueKey('noNeighbour'),
-            ),
-        ] else if (_otherPack == null) ...<Widget>[
+        if (_spotId != null &&
+            _hand != null &&
+            handPair(_spots.firstWhere((s) => s.id == _spotId!), _hand!) ==
+                null)
           const Text(
-            'Choose a profile to compare — invalid pairs stay hidden.',
+            'No eligible neighbouring hand — comparison hidden.',
+            key: ValueKey('noNeighbour'),
           ),
-        ] else ...<Widget>[
-          if (pairs.isEmpty)
-            const Text(
-              'No strictly comparable spot for this kind — comparison hidden.',
-              key: ValueKey('noMatch'),
-            ),
-          for (final (int i, ContrastPair pair) in pairs.take(_limit).indexed)
-            _pairTile(i, pair),
-          if (pairs.length > _limit)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: OutlinedButton(
-                key: const ValueKey('showMorePairs'),
-                onPressed: () => setState(() => _limit += 24),
-                child: Text('Show more pairs (${pairs.length - _limit} left)'),
-              ),
-            ),
-        ],
         if (_previous.isNotEmpty) ...<Widget>[
           const SizedBox(height: 12),
           Text(

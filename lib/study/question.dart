@@ -23,7 +23,7 @@ import 'engine.dart';
 import 'feedback.dart';
 import 'types.dart';
 
-// Dark, high-contrast palette mirroring lib/training/training.dart (spec §4).
+// Dark, high-contrast palette for the question card (spec §4).
 const Color _cardBg = Color(0xFF192630);
 const Color _actionBg = Color(0xFF22303C);
 const Color _mint = Color(0xFF63E6BE);

@@ -24,8 +24,6 @@ void main() {
     final pack = validatePack(syntheticPack());
     final prompts = selectPrompts(pack, seed: 34, mode: Mode.drill, count: 3);
     if (path.isEmpty) {
-      await db.catalog.install(pack);
-      await db.catalog.activate(pack.key);
       final r = await store.start(pack.key, Mode.drill, 34, prompts);
       final saved = await store.submit(r, const Attempt(choice: 0));
       await store.annotate(saved, 0, 'Transfer fixture ♠', true);
@@ -44,7 +42,6 @@ void main() {
       // ignore: avoid_print
       print('Restored Android artifact: ${bytes.length} bytes');
     }
-    expect((await db.catalog.list()).single.active, isTrue);
     final r = (await store.history(pack.key)).single;
     expect(r.current.toJson(), prompts.first.toJson());
     expect(r.answers.single.choice, 0);

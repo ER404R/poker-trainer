@@ -4,8 +4,9 @@ import 'package:drift/drift.dart';
 
 import 'types.dart';
 
-/// A run pins the immutable catalog revision. Answer and cursor writes share
-/// one transaction even for tests, where there is no intervening reveal.
+/// A run pins the chart it was drawn from (the `profile` column holds the
+/// one chart key). Answer and cursor writes share one transaction even for
+/// tests, where there is no intervening reveal.
 class StudyStore {
   StudyStore(this.db, {this.now = DateTime.now});
   final GeneratedDatabase db;
@@ -146,14 +147,10 @@ class StudyStore {
       throw ArgumentError('Invalid question set');
     }
     final id = await db.transaction(() async {
-      final row = await db
-          .customSelect(
-            'SELECT 1 FROM packs WHERE key=? AND (demo=1 OR verified=1)',
-            variables: [Variable(profile)],
-          )
-          .getSingleOrNull();
-      if (row == null || await pendingAssessment() != null) {
-        throw StateError('Profile unavailable or assessment unfinished.');
+      // The single chart ships bundled; the honesty gate (no scored Start
+      // for an unverified chart) lives in the Workspace UI, not here.
+      if (await pendingAssessment() != null) {
+        throw StateError('An assessment is already unfinished.');
       }
       return db.customInsert(
         '''INSERT INTO study_runs
@@ -195,23 +192,16 @@ class StudyStore {
     if (r.feedback) throw StateError('Already answered');
     final split = answer.split;
     final answered = answer.status == 'answered';
-    final node = await db
-        .customSelect(
-          r'''SELECT json_array_length(node_json, '$.actions') AS size
-          FROM pack_nodes WHERE pack_key=? AND json_extract(node_json, '$.id')=?''',
-          variables: [Variable(r.profile), Variable(r.current.node)],
-        )
-        .getSingle();
-    final size = node.read<int>('size');
+    // The node action count lives in the bundled chart, not the database;
+    // the player UI only offers real actions, so the store checks shape and
+    // probability validity here.
     if (!const {'answered', 'timeout', 'skipped'}.contains(answer.status) ||
         (answered && r.current.mode == Mode.frequency) != (split != null) ||
         (answered && r.current.mode != Mode.frequency) !=
             (answer.choice != null) ||
         (answer.choice ?? 0) < 0 ||
-        (answer.choice ?? 0) >= size ||
         (split != null &&
-            (split.length != size ||
-                split.any((p) => !p.isFinite || p < 0 || p > 1) ||
+            (split.any((p) => !p.isFinite || p < 0 || p > 1) ||
                 (split.fold<double>(0, (sum, p) => sum + p) - 1).abs() >
                     1e-6))) {
       throw ArgumentError('Expected one complete response or a non-answer');

@@ -6,36 +6,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:poker_trainer/demo/controller.dart';
 import 'package:poker_trainer/demo/fixture.dart';
 import 'package:poker_trainer/demo/repository.dart';
-import 'package:poker_trainer/packs/catalog.dart';
 import 'package:poker_trainer/packs/pack.dart';
 import 'package:poker_trainer/study/history.dart';
 import 'package:poker_trainer/study/library.dart';
 import 'package:poker_trainer/study/preview.dart';
-import 'package:poker_trainer/study/providers.dart';
 import 'package:poker_trainer/study/store.dart';
 import 'package:poker_trainer/study/types.dart';
 import 'package:poker_trainer/study/workspace.dart';
 
 const Timeout kTimeout = Timeout(Duration(seconds: 60));
 
-/// Installs [pack] and activates it. Returns the in-memory database and the
-/// installed profile list; database work runs in the real event loop.
-Future<({DemoRepository db, List<Profile> profiles})> installPack(
-  WidgetTester tester,
-  Pack pack,
-) async {
-  final db = DemoRepository.memory();
-  addTearDown(db.close);
-  final profiles = (await tester.runAsync(() async {
-    final catalog = Catalog(db.database);
-    await catalog.install(pack);
-    await catalog.activate(pack.key);
-    return catalog.list();
-  }))!;
-  return (db: db, profiles: profiles);
-}
-
-/// Unverified variant of the synthetic pack: installs as unverified.
+/// Unverified variant of the synthetic pack: the honest status of the one
+/// bundled chart — browse and unscored previews only.
 Pack unverifiedPack() {
   final Json raw = jsonDecode(syntheticPack()) as Json;
   raw['status'] = 'unverified';
@@ -43,28 +25,22 @@ Pack unverifiedPack() {
   return validatePack(jsonEncode(raw));
 }
 
-/// Pumps [Workspace] for [profile] on [tab] over the in-memory database.
+/// Pumps [Workspace] for [pack] on [tab] over the in-memory database.
 Future<void> pumpWorkspace(
   WidgetTester tester, {
   required DemoRepository db,
   required Pack pack,
-  required Profile profile,
-  required List<Profile> profiles,
   required String tab,
   void Function(String)? select,
   void Function(Pack, Run)? play,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [
-        repositoryProvider.overrideWithValue(db),
-        packProvider(pack.key).overrideWith((_) async => pack),
-      ],
+      overrides: [repositoryProvider.overrideWithValue(db)],
       child: MaterialApp(
         home: Scaffold(
           body: Workspace(
-            profile: profile,
-            profiles: profiles,
+            pack: pack,
             tab: tab,
             select: select ?? (_) {},
             play: play ?? (_, _) {},
@@ -108,24 +84,14 @@ void main() {
       final db = DemoRepository.memory();
       addTearDown(db.close);
       final pack = validatePack(syntheticPack());
-      final profiles = (await tester.runAsync(() async {
-        final catalog = Catalog(db.database);
-        await catalog.install(pack);
-        await catalog.activate(pack.key);
-        return catalog.list();
-      }))!;
       Run? started;
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [
-            repositoryProvider.overrideWithValue(db),
-            packProvider(pack.key).overrideWith((_) async => pack),
-          ],
+          overrides: [repositoryProvider.overrideWithValue(db)],
           child: MaterialApp(
             home: Scaffold(
               body: Workspace(
-                profile: profiles.single,
-                profiles: profiles,
+                pack: pack,
                 tab: 'train',
                 select: (_) {},
                 play: (_, run) => started = run,
@@ -159,14 +125,13 @@ void main() {
   testWidgets('Opening ranges focus pins the RFI scenario', (tester) async {
     narrow(tester);
     final pack = validatePack(syntheticPack());
-    final (db: db, profiles: profiles) = await installPack(tester, pack);
+    final db = DemoRepository.memory();
+    addTearDown(db.close);
     Run? started;
     await pumpWorkspace(
       tester,
       db: db,
       pack: pack,
-      profile: profiles.single,
-      profiles: profiles,
       tab: 'train',
       play: (_, run) => started = run,
     );
@@ -189,7 +154,8 @@ void main() {
   testWidgets('focus clears a stale position and spot', (tester) async {
     narrow(tester);
     final pack = validatePack(syntheticPack());
-    final (db: db, profiles: profiles) = await installPack(tester, pack);
+    final db = DemoRepository.memory();
+    addTearDown(db.close);
     await tester.runAsync(
       () => StudyStore(db.database).saveSetting('train:${pack.key}', {
         'mode': 'drill',
@@ -206,8 +172,6 @@ void main() {
       tester,
       db: db,
       pack: pack,
-      profile: profiles.single,
-      profiles: profiles,
       tab: 'train',
       play: (_, run) => started = run,
     );
@@ -238,7 +202,8 @@ void main() {
   testWidgets('Train all resets position, scenario and spot', (tester) async {
     narrow(tester);
     final pack = validatePack(syntheticPack());
-    final (db: db, profiles: profiles) = await installPack(tester, pack);
+    final db = DemoRepository.memory();
+    addTearDown(db.close);
     await tester.runAsync(
       () => StudyStore(db.database).saveSetting('train:${pack.key}', {
         'mode': 'drill',
@@ -255,8 +220,6 @@ void main() {
       tester,
       db: db,
       pack: pack,
-      profile: profiles.single,
-      profiles: profiles,
       tab: 'train',
       play: (_, run) => started = run,
     );
@@ -277,15 +240,9 @@ void main() {
   testWidgets('focus descriptions follow the offered actions', (tester) async {
     narrow(tester);
     final pack = validatePack(syntheticPack());
-    final (db: db, profiles: profiles) = await installPack(tester, pack);
-    await pumpWorkspace(
-      tester,
-      db: db,
-      pack: pack,
-      profile: profiles.single,
-      profiles: profiles,
-      tab: 'train',
-    );
+    final db = DemoRepository.memory();
+    addTearDown(db.close);
+    await pumpWorkspace(tester, db: db, pack: pack, tab: 'train');
     await tester.tap(find.byKey(const ValueKey('focus_3-bet vs open')));
     await tester.pumpAndSettle();
     expect(find.text('3 spots · Fold, call or 3-bet.'), findsOneWidget);
@@ -297,7 +254,8 @@ void main() {
   testWidgets('More options collapsed on first paint', (tester) async {
     narrow(tester);
     final pack = validatePack(syntheticPack());
-    final (db: db, profiles: profiles) = await installPack(tester, pack);
+    final db = DemoRepository.memory();
+    addTearDown(db.close);
     await tester.runAsync(
       () => StudyStore(db.database).saveSetting('train:${pack.key}', {
         'mode': 'drill',
@@ -309,14 +267,7 @@ void main() {
         'excludeObvious': false,
       }),
     );
-    await pumpWorkspace(
-      tester,
-      db: db,
-      pack: pack,
-      profile: profiles.single,
-      profiles: profiles,
-      tab: 'train',
-    );
+    await pumpWorkspace(tester, db: db, pack: pack, tab: 'train');
     // The advanced controls are built lazily and stay hidden until tapped.
     expect(find.byKey(const ValueKey('Hero')), findsNothing);
     expect(find.byKey(const ValueKey('Spot')), findsNothing);
@@ -335,14 +286,13 @@ void main() {
   ) async {
     narrow(tester);
     final pack = validatePack(syntheticPack());
-    final (db: db, profiles: profiles) = await installPack(tester, pack);
+    final db = DemoRepository.memory();
+    addTearDown(db.close);
     Run? started;
     await pumpWorkspace(
       tester,
       db: db,
       pack: pack,
-      profile: profiles.single,
-      profiles: profiles,
       tab: 'train',
       play: (_, run) => started = run,
     );
@@ -408,14 +358,13 @@ void main() {
   ) async {
     narrow(tester);
     final pack = unverifiedPack();
-    final (db: db, profiles: profiles) = await installPack(tester, pack);
+    final db = DemoRepository.memory();
+    addTearDown(db.close);
     Run? started;
     await pumpWorkspace(
       tester,
       db: db,
       pack: pack,
-      profile: profiles.single,
-      profiles: profiles,
       tab: 'train',
       play: (_, run) => started = run,
     );
@@ -446,15 +395,9 @@ void main() {
   ) async {
     narrow(tester);
     final pack = unverifiedPack();
-    final (db: db, profiles: profiles) = await installPack(tester, pack);
-    await pumpWorkspace(
-      tester,
-      db: db,
-      pack: pack,
-      profile: profiles.single,
-      profiles: profiles,
-      tab: 'train',
-    );
+    final db = DemoRepository.memory();
+    addTearDown(db.close);
+    await pumpWorkspace(tester, db: db, pack: pack, tab: 'train');
     await selectThreeBetMatchup(tester);
     final field = find.byKey(const ValueKey('previewHand'));
     final launch = find.byKey(const ValueKey('launch'));
@@ -497,14 +440,13 @@ void main() {
   ) async {
     narrow(tester);
     final pack = unverifiedPack();
-    final (db: db, profiles: profiles) = await installPack(tester, pack);
+    final db = DemoRepository.memory();
+    addTearDown(db.close);
     Run? started;
     await pumpWorkspace(
       tester,
       db: db,
       pack: pack,
-      profile: profiles.single,
-      profiles: profiles,
       tab: 'train',
       play: (_, run) => started = run,
     );
@@ -533,33 +475,24 @@ void main() {
     expect(prefs, isEmpty);
   }, timeout: kTimeout);
 
-  testWidgets('best streak tile shows the stored best for scored profiles', (
+  testWidgets('best streak tile shows the stored best for scored charts', (
     tester,
   ) async {
     narrow(tester);
-    final pack = unverifiedPack();
-    final (db: db, profiles: _) = await installPack(tester, pack);
-    // Flip the stored row to a verified, non-demo profile: the workspace body
-    // (not the preview gate) is the scored surface.
-    await tester.runAsync(() async {
-      await db.database.customStatement(
-        'UPDATE packs SET demo=0, verified=1, record=? WHERE key=?',
-        ['manual check', pack.key],
-      );
-      await StudyStore(db.database)
-          .saveSetting('streak:${pack.key}', {'best': 3, 'updatedAtMs': 0});
-    });
-    final scored = (await tester.runAsync(() => Catalog(db.database).list()))!;
-    expect(scored.single.demo, isFalse);
-    expect(scored.single.verified, isTrue);
-    await pumpWorkspace(
-      tester,
-      db: db,
-      pack: pack,
-      profile: scored.single,
-      profiles: scored,
-      tab: 'train',
+    // A verified, non-demo chart is the scored surface (not the preview
+    // gate): the pack's own status is the only gate source now.
+    final Json raw = jsonDecode(syntheticPack()) as Json;
+    raw['status'] = 'verified';
+    raw['packId'] = 'scored';
+    final pack = validatePack(jsonEncode(raw));
+    final db = DemoRepository.memory();
+    addTearDown(db.close);
+    await tester.runAsync(
+      () =>
+          StudyStore(db.database)
+              .saveSetting('streak:${pack.key}', {'best': 3, 'updatedAtMs': 0}),
     );
+    await pumpWorkspace(tester, db: db, pack: pack, tab: 'train');
     expect(find.byKey(const ValueKey('streak-best')), findsOneWidget);
     expect(find.text('Best streak: 3'), findsOneWidget);
     expect(
@@ -571,20 +504,14 @@ void main() {
     );
   }, timeout: kTimeout);
 
-  testWidgets('demo profile hides the best streak tile', (tester) async {
+  testWidgets('demo pack hides the best streak tile', (tester) async {
     narrow(tester);
-    // The synthetic pack installs as demo status: no personal statistics.
+    // The synthetic pack carries demo status: no personal statistics.
     final pack = validatePack(syntheticPack());
-    final (db: db, profiles: profiles) = await installPack(tester, pack);
-    expect(profiles.single.demo, isTrue);
-    await pumpWorkspace(
-      tester,
-      db: db,
-      pack: pack,
-      profile: profiles.single,
-      profiles: profiles,
-      tab: 'train',
-    );
+    final db = DemoRepository.memory();
+    addTearDown(db.close);
+    expect(pack.demo, isTrue);
+    await pumpWorkspace(tester, db: db, pack: pack, tab: 'train');
     expect(
       find.text('Synthetic demo · not for study or personal statistics'),
       findsOneWidget,
@@ -597,14 +524,13 @@ void main() {
   ) async {
     narrow(tester);
     final pack = unverifiedPack();
-    final (db: db, profiles: profiles) = await installPack(tester, pack);
+    final db = DemoRepository.memory();
+    addTearDown(db.close);
     String? selected;
     await pumpWorkspace(
       tester,
       db: db,
       pack: pack,
-      profile: profiles.single,
-      profiles: profiles,
       tab: 'review',
       select: (name) => selected = name,
     );
@@ -621,18 +547,11 @@ void main() {
   testWidgets('unverified Ranges opens the read-only library', (tester) async {
     narrow(tester);
     final pack = unverifiedPack();
-    final (db: db, profiles: profiles) = await installPack(tester, pack);
-    await pumpWorkspace(
-      tester,
-      db: db,
-      pack: pack,
-      profile: profiles.single,
-      profiles: profiles,
-      tab: 'ranges',
-    );
+    final db = DemoRepository.memory();
+    addTearDown(db.close);
+    await pumpWorkspace(tester, db: db, pack: pack, tab: 'ranges');
     expect(find.byType(StudyLibrary), findsOneWidget);
-    // Preview browse: no comparison and no reconstruction.
-    expect(find.byKey(const ValueKey('compareProfile')), findsNothing);
+    // Preview browse: no reconstruction toggle.
     expect(find.byKey(const ValueKey('modeToggle')), findsNothing);
     expect(find.byKey(const ValueKey('node_co-rfi')), findsOneWidget);
   }, timeout: kTimeout);
