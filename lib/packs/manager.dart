@@ -341,21 +341,20 @@ class _ProfileTile extends StatelessWidget {
             borderRadius: BorderRadius.circular(16),
           ),
           isThreeLine: true,
-          title: Text(profile.tree),
+          title: Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [Text(profile.tree), _StatusChip(profile.status)],
+          ),
           subtitle: Text(subtitle.toString()),
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _StatusChip(profile.status),
-              const SizedBox(width: 8),
-              if (isActive)
-                Icon(
+          trailing: isActive
+              ? Icon(
                   Icons.check_circle,
                   key: ValueKey('active_${profile.key}'),
                   semanticLabel: 'Active profile',
                 )
-              else
-                TextButton(
+              : TextButton(
                   key: ValueKey('use_${profile.key}'),
                   // The built-in demo is activated with a null key.
                   onPressed: busy
@@ -365,8 +364,6 @@ class _ProfileTile extends StatelessWidget {
                         ),
                   child: const Text('Use'),
                 ),
-            ],
-          ),
         ),
         if (onVerify != null)
           Align(
@@ -446,9 +443,7 @@ class _ImportPreviewDialogState extends ConsumerState<_ImportPreviewDialog> {
       if (mounted) Navigator.pop(context);
       // Spec §7: imported as unverified; activation is a separate choice.
       _scaffoldNotify(
-        widget.pack.demo
-            ? 'Imported as demo. Choose Use to activate it.'
-            : 'Imported as unverified. It does not activate automatically.',
+        widget.pack.demo ? 'Imported as demo. Choose Use to activate it.' : 'Imported as unverified. Choose Use to preview in Ranges and Preflop.',
       );
     } catch (_) {
       _scaffoldNotify('Import failed. Existing data is unchanged.');
@@ -494,7 +489,6 @@ class _ImportPreviewDialogState extends ConsumerState<_ImportPreviewDialog> {
                 'attribution',
                 'exportDate',
                 'permittedUse',
-                'settings',
                 'postflopModel',
                 'evConvention',
                 'qualityNotes',
@@ -502,6 +496,12 @@ class _ImportPreviewDialogState extends ConsumerState<_ImportPreviewDialog> {
               ])
                 if (source[field] != null) '$field: ${source[field]}',
             ]),
+            if (source['settings'] != null)
+              ExpansionTile(
+                title: const Text('Calculation settings'),
+                tilePadding: EdgeInsets.zero,
+                children: [Text('${source['settings']}')],
+              ),
             _section('Node coverage', [
               for (final entry in byScenario.entries)
                 '${entry.key}: ${entry.value.map((n) => n.actor).toSet().join(', ')} '

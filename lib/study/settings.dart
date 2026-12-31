@@ -5,7 +5,7 @@ import '../packs/providers.dart';
 import 'providers.dart';
 import 'types.dart';
 
-/// Edit the same per-revision preferences as Train. A change here only
+/// Edit the same per-revision preferences as Preflop. A change here only
 /// affects the next start, never a frozen session or an active timer.
 class Settings extends ConsumerStatefulWidget {
   const Settings({super.key});
@@ -39,7 +39,7 @@ class _SettingsState extends ConsumerState<Settings> {
             return const Padding(
               padding: EdgeInsets.all(20),
               child: Text(
-                'The quick demo has ten untimed prompts. Activate an exercise profile in Solution manager to change session defaults.',
+                'Session defaults apply to verified and demo exercise profiles, not previews or the ten-hand quick demo.',
               ),
             );
           }
@@ -49,7 +49,7 @@ class _SettingsState extends ConsumerState<Settings> {
             children: [
               Text(key, style: Theme.of(context).textTheme.titleLarge),
               const Text(
-                'Defaults for the next session. Train also saves your last selection.',
+                'Defaults for the next session. Preflop also saves your last selection.',
               ),
               const SizedBox(height: 16),
               const Text('Questions'),

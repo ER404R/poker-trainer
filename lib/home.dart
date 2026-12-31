@@ -52,7 +52,7 @@ class Home extends ConsumerWidget {
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
       children: [
         Text(
-          training ? 'Train' : 'Poker Trainer',
+          training ? 'Preflop' : 'Poker Trainer',
           style: theme.textTheme.headlineMedium?.copyWith(
             fontWeight: FontWeight.bold,
           ),
@@ -78,6 +78,16 @@ class Home extends ConsumerWidget {
           'Offline demo • Synthetic data only',
           style: TextStyle(color: Colors.amber),
         ),
+        if (training) ...[
+          const SizedBox(height: 16),
+          const _Examples(preflop: true),
+          ListTile(
+            leading: const Icon(Icons.file_upload_outlined),
+            title: const Text('Open a local profile'),
+            subtitle: const Text('Import a preflop file or switch profiles.'),
+            onTap: () => _manage(context),
+          ),
+        ],
         const SizedBox(height: 24),
         DecoratedBox(
           decoration: BoxDecoration(
@@ -151,20 +161,23 @@ class Home extends ConsumerWidget {
             color: colors.onSurfaceVariant,
           ),
         ),
-        ListTile(
-          key: const ValueKey('manage'),
-          leading: const Icon(Icons.file_upload_outlined),
-          title: const Text('Import solutions'),
-          subtitle: Text(
-            catalog.hasError
-                ? 'Could not load catalog. Retry'
-                : 'Coverage and profile management',
+        if (!training)
+          ListTile(
+            key: const ValueKey('manage'),
+            leading: const Icon(Icons.file_upload_outlined),
+            title: const Text('Import solutions'),
+            subtitle: Text(
+              catalog.hasError
+                  ? 'Could not load catalog. Retry'
+                  : 'Coverage and profile management',
+            ),
+            onTap: () => _manage(context),
           ),
-          onTap: () => _manage(context),
-        ),
-        const _Examples(),
-        const MathsLink(),
-        const LessonLink(),
+        if (!training) ...[
+          const _Examples(),
+          const MathsLink(),
+          const LessonLink(),
+        ],
         Align(
           alignment: Alignment.centerLeft,
           child: TextButton(
@@ -178,7 +191,8 @@ class Home extends ConsumerWidget {
 }
 
 class _Examples extends ConsumerStatefulWidget {
-  const _Examples();
+  const _Examples({this.preflop = false});
+  final bool preflop;
   @override
   ConsumerState<_Examples> createState() => _ExamplesState();
 }
@@ -217,10 +231,16 @@ class _ExamplesState extends ConsumerState<_Examples> {
   @override
   Widget build(BuildContext context) => ListTile(
     key: const ValueKey('examples'),
-    leading: const Icon(Icons.science_outlined),
-    title: const Text('Try all exercises · demo'),
-    subtitle: const Text(
-      'Install synthetic 6-max 100 & 200 BB profiles and switch to 100 BB. No solver data.',
+    leading: saving
+        ? const CircularProgressIndicator()
+        : const Icon(Icons.science_outlined),
+    title: Text(
+      widget.preflop ? 'Try all positions · demo' : 'Try all exercises · demo',
+    ),
+    subtitle: Text(
+      widget.preflop
+          ? 'Opening ranges, 3-bets and facing a 3-bet. Install synthetic examples and start at 6-max, 100 BB.'
+          : 'Install synthetic 6-max 100 & 200 BB profiles and switch to 100 BB. No solver data.',
     ),
     onTap: saving ? null : install,
   );

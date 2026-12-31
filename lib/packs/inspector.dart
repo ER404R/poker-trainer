@@ -60,7 +60,7 @@ class _ProfileInspectorState extends ConsumerState<ProfileInspector> {
               }
               final spot = pack.nodes[i - 1];
               return ListTile(
-                title: Text('${spot.actor} · ${spot.state.scenario}'),
+                title: Text(preflopSpotLabel(spot)),
                 subtitle: Text(
                   '${spot.id} · ${spot.hands.length}/169 rows\n${[for (final i in spot.actions.asMap().keys) choiceLabel(spot, i, pack.stackMbb)].join(' · ')}',
                 ),

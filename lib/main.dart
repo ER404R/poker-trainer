@@ -51,7 +51,7 @@ class PokerTrainer extends StatelessWidget {
 
 enum _Tab {
   home('Home', Icons.home_outlined),
-  train('Train', Icons.style_outlined),
+  train('Preflop', Icons.style_outlined),
   ranges('Ranges', Icons.grid_on_rounded),
   review('Review', Icons.history_rounded),
   more('More', Icons.more_horiz);

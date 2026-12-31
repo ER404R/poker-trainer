@@ -32,7 +32,7 @@ String auditPack(String raw, String label) {
       'depth: ${pack.stackMbb ~/ 1000} BB',
     )
     ..writeln(
-      '  rake: ${rakeLabel(<String, dynamic>{'percent': pack.rake.percent, 'capMbb': pack.rake.capMbb, 'rule': pack.rake.rule, 'dropMbb': pack.rake.dropMbb})}',
+      '  rake: ${rakeLabel(<String, dynamic>{'percent': pack.rake.percent, 'capMbb': pack.rake.capMbb, 'rule': pack.rake.rule, 'dropMbb': pack.rake.dropMbb}, detailed: true)}',
     )
     ..writeln('  scenarios: ${_scenarioLine(pack)}')
     ..writeln(

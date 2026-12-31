@@ -36,6 +36,14 @@ void main() {
       if (scale > 1) await tester.scrollUntilVisible(scope, 150);
       expect(scope, findsOneWidget);
       expect(find.textContaining('Remembered later'), findsNothing);
+      await tester.tap(find.text('Preflop'));
+      await tester.pumpAndSettle();
+      expect(find.text('Try all positions · demo'), findsOneWidget);
+      expect(find.text('Open a local profile'), findsOneWidget);
+      expect(find.text('Postflop'), findsNothing);
+      expect(find.text('Maths & equity'), findsNothing);
+      await tester.tap(find.text('Home'));
+      await tester.pumpAndSettle();
       final start = find.byKey(const ValueKey('start'));
       await tester.ensureVisible(start);
       await tester.tap(start);

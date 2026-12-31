@@ -283,6 +283,12 @@ void main() {
     await _tap(tester, find.byKey(const ValueKey('use_beta@1')));
     expect(catalog.activations, ['beta@1']);
     expect(find.byKey(const ValueKey('active_beta@1')), findsOneWidget);
+    // The previous profile can be above the ListView's cache after activation.
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('use_alpha@1')),
+      -180,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.byKey(const ValueKey('use_alpha@1')), findsOneWidget);
     await _tap(tester, find.byKey(const ValueKey('use_demo')));
     expect(find.textContaining('Demo'), findsWidgets);
@@ -302,6 +308,11 @@ void main() {
     await _tap(tester, find.byKey(const ValueKey('use_p@1')));
     expect(catalog.activations, ['p@1']);
     expect(find.byKey(const ValueKey('active_p@1')), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('use_p@2')),
+      -180,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.byKey(const ValueKey('use_p@2')), findsOneWidget);
   });
 

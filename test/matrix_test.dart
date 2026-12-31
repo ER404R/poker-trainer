@@ -51,7 +51,7 @@ Future<void> showList(WidgetTester tester) async {
 void main() {
   testWidgets('app bar shows spot and profile', (tester) async {
     await pumpMatrix(tester);
-    expect(find.text('CO • RFI • synthetic-6-100'), findsOneWidget);
+    expect(find.text('CO · Open first in • synthetic-6-100'), findsOneWidget);
   });
 
   testWidgets('browse tap shows exact split, combos and EVs', (tester) async {

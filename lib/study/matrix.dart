@@ -11,6 +11,11 @@
 /// combos by selected action and hand family, individual cells and the three
 /// largest weighted differences. An optional matched second spot adds a
 /// difference grid with both profile labels visible.
+///
+/// [previewOnly] (set by the library for unverified profiles) forces a
+/// read-only browse: no editing, no comparison grid, no saving and no
+/// practice, and a visible 'Unverified · preview only' label even when the
+/// pack claims verification.
 library;
 
 import 'dart:math' as math;
@@ -58,6 +63,7 @@ class StudyMatrix extends StatefulWidget {
     required this.spot,
     this.hand,
     this.reconstruct = false,
+    this.previewOnly = false,
     this.otherPack,
     this.otherSpot,
     this.onSave,
@@ -73,6 +79,11 @@ class StudyMatrix extends StatefulWidget {
 
   /// Start directly in reconstruction mode.
   final bool reconstruct;
+
+  /// Read-only preview for unverified profiles: browse only, no editing,
+  /// comparison, saving or practice. The label is shown even when the pack
+  /// claims verification — the status comes from the profile, not the file.
+  final bool previewOnly;
 
   /// Optional matched spot for the difference grid (spec §4).
   final Pack? otherPack;
@@ -130,7 +141,10 @@ class _StudyMatrixState extends State<StudyMatrix> {
   }
 
   bool get _locked => _result != null;
-  bool get _editing => widget.reconstruct && !_locked;
+
+  /// Previews are always read-only; otherwise reconstruction editing runs
+  /// until a submitted result locks the grid.
+  bool get _editing => widget.reconstruct && !widget.previewOnly && !_locked;
 
   static Map<String, List<double>> _copy(Map<String, List<double>> src) => {
     for (final e in src.entries) e.key: List<double>.of(e.value),
@@ -373,7 +387,7 @@ class _StudyMatrixState extends State<StudyMatrix> {
   /// A failed save keeps the grid editable and reports the error so the
   /// player can retry (spec §4: preserve the work across interruption).
   Future<void> _submit() async {
-    if (_saving) return;
+    if (_saving || !_editing) return;
     final Map<String, List<double>> map = _completeAnswers();
     setState(() {
       _saving = true;
@@ -856,7 +870,9 @@ class _StudyMatrixState extends State<StudyMatrix> {
             style: Theme.of(context).textTheme.bodySmall,
           ),
         const SizedBox(height: 8),
-        if (widget.onPractise != null && result.differences.isNotEmpty)
+        if (widget.onPractise != null &&
+            !widget.previewOnly &&
+            result.differences.isNotEmpty)
           OutlinedButton.icon(
             key: const ValueKey('practiseButton'),
             onPressed: () => widget.onPractise!(result.differences),
@@ -890,8 +906,7 @@ class _StudyMatrixState extends State<StudyMatrix> {
 
   @override
   Widget build(BuildContext context) {
-    final String title =
-        '${widget.spot.actor} • ${widget.spot.state.scenario} • ${widget.pack.id}';
+    final String title = '${preflopSpotLabel(widget.spot)} • ${widget.pack.id}';
     return Scaffold(
       appBar: AppBar(
         title: Text(title, style: Theme.of(context).textTheme.titleMedium),
@@ -916,6 +931,13 @@ class _StudyMatrixState extends State<StudyMatrix> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      if (widget.previewOnly)
+                        Text(
+                          'Unverified · preview only',
+                          key: const ValueKey('previewOnlyLabel'),
+                          style: Theme.of(context).textTheme.labelLarge
+                              ?.copyWith(color: kMatrixHighlight),
+                        ),
                       if (_view == _View.diff && widget.otherPack != null)
                         Text(
                           'A: ${widget.pack.id}@${widget.pack.revision} ${widget.spot.id}\n'
@@ -934,7 +956,9 @@ class _StudyMatrixState extends State<StudyMatrix> {
                               value: _View.list,
                               label: Text('List'),
                             ),
-                            if (widget.otherSpot != null && !_editing)
+                            if (widget.otherSpot != null &&
+                                !widget.previewOnly &&
+                                !_editing)
                               const ButtonSegment(
                                 value: _View.diff,
                                 label: Text('Diff'),
@@ -1090,7 +1114,9 @@ class _StudyMatrixState extends State<StudyMatrix> {
                       Row(
                         children: [
                           const Spacer(),
-                          if (_locked && widget.previous == null)
+                          if (_locked &&
+                              widget.previous == null &&
+                              !widget.previewOnly)
                             OutlinedButton(
                               key: const ValueKey('retryButton'),
                               onPressed: _retry,

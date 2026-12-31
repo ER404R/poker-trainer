@@ -26,22 +26,44 @@ account, backend, analytics or remote content. Sessions are local to the device.
 
 ## Profile training
 
-On the built-in Home screen tap **Try all exercises · demo** to install
-two synthetic, restricted trees without a file transfer. Switch profiles in
-**More → Solution manager**. Use **Train** to filter by seat, scenario and
-specific decision. The timer defaults to off. The test prompt list is frozen:
+For the first local game, use **6-max cash, 100 BB, no rake**. The phone
+looks up one chart per position matchup, not a live solver. See
+[private range charts](docs/PREFLOP.md) for generating a complete set or
+entering individual charts with permission.
+
+Open **Preflop → Try all positions · demo** to install two synthetic,
+restricted trees without a file transfer. For a local file, choose
+**More → Solution manager → Import pack**, confirm the import and choose
+**Use** on the profile. Both tabs use the same active revision.
+
+- **Ranges**: filter by position or situation, open a spot and tap a hand in
+  the 13×13 matrix to read its action frequencies.
+- **Preflop**: choose **Train all**, **Opening ranges** (first in),
+  **3-betting** (facing an open), or **Facing a 3-bet** (the opener deciding
+  whether to fold, call or 4-bet). These filters select situations, not the
+  correct action. Only choices available in the active profile are offered.
+  Narrow the selection further by seat or exact spot.
+- **Unverified** imports: browse ranges read-only or choose **Preview 10
+  hands**. Pick an action before seeing the imported frequencies. These are
+  estimates, not grades. Previews never save attempts, affect statistics or
+  mark a profile verified. No postflop decision data is needed or included.
+  To play a specific hand, select **Facing a 3-bet → Hero: BTN → Spot:
+  BTN · vs BB 3-bet to 9 BB**, enter `T9s`, then choose **Preview hand**.
+  Leave the hand empty for random deals from that chart.
+
+For verified and demo exercises the timer defaults to off. The test prompt list is frozen:
 even after restart the app returns to the assessment before exposing solutions.
 In a drill use number keys for actions and Enter to advance. **Review** shows
 individual answers, status counts, EV coverage, notes, bookmarks and retries.
 **Ranges** opens the multi-action matrix, comparison and drawing history.
 
-The generator covers all six action types, including SB completion, BB
+The synthetic fixture covers all six action types, including SB completion, BB
 option, multi-size raises, squeezes, cold 4-bets and shoves. A missing
 reach weight means uniform practice within that spot. Boundary drills use
 mixed hands and adjacent changes in dominant action. Frequency estimates
 score a full vector, while RNG execution uses 100 largest-remainder tickets.
 An unsupported near tie is not an error. EV contradictions are flagged,
-not graded. An unverified import can be inspected but cannot start training.
+not graded. An unverified import cannot start scored training.
 Drift schema v3 adds immutable session prompts, atomic attempts, saved
 filters and complete drawings, keyed to one installed revision.
 
@@ -81,7 +103,7 @@ filters and complete drawings, keyed to one installed revision.
 ## Without solver data
 
 Open **Lessons** for six worked examples and retrieval questions, or
-**Maths & equity** from Home, Train or More. Maths tracks each concept
+**Maths & equity** from Home or More. Maths tracks each concept
 independently of poker profiles. The glossary is under **More**.
 
 The calculator accepts `As Kh` or `A♠ K♥`, an optional flop, turn or river,
@@ -263,6 +285,32 @@ from Downloads opened the preview and installed it as demo only. Screenshots:
   7,920 exact outcomes. The Linux release is in `build/linux/x64/release/bundle/`.
   Local verification logs are in `build/qa/v1/` (not source-controlled).
 
+### Preflop pivot checks
+
+- `bash tool/check.sh`: 95 Dart files formatted without changes, no analyzer
+  issues, **471 tests passed** (includes the new preview, position-chart
+  converter, label and compare-run suites).
+- `flutter test integration_test/suite_test.dart -d emulator-5576`:
+  **9/9 passed** on Android 16 in airplane mode at 360 × 800; the preflop
+  case ran against the bundled demo pack. On Linux the same suite passed
+  **9/9** with `--dart-define=PREFLOP_FILE` pointing at the generated
+  rake-free pack, and a partial three-spot chart passed the standalone
+  preflop case 1/1. The ordinary debug APK was rebuilt, installed and
+  cold-launched after the suite.
+- The pinned GTOpen run produced `private/gtopen-6-100-nfnd-0-0-r1.json`
+  (6-max, 100 BB, no rake, 100 iterations): 35 charts, 5,915 hand entries,
+  545,156 bytes. Import round-trip matched all 100 action aggregates
+  (maximum absolute difference 3.45e-8, reach 1.10e-7). Model best-response
+  gaps were 0.033–0.157 BB per seat; the pack stays `unverified`.
+- A 500-iteration rerun (`…-r2.json`) tightened those gaps to
+  0.0019–0.0053 BB per seat and changed no reachability among the 5,915
+  shared rows, but individual hands still moved by up to ~34 pp and open
+  ranges shifted (e.g. BTN 41.99% → 43.26%, SB 52.30% → 47.81%). The
+  comparison log is `build/qa/preflop/zero-comparison.log`; stability is
+  not verification.
+- Logs are in `build/qa/preflop/` (not source-controlled). These checks
+  exercise the software, not strategic correctness.
+
 ### Manual V1 smoke test
 
 1. In airplane mode, try **Maths & equity** before installing any packs.
@@ -289,6 +337,6 @@ from Downloads opened the preview and installed it as demo only. Screenshots:
   The synthetic CO grid does not count towards that requirement.
 - The original quick demo is deliberately isolated and its scratch drawings
   are temporary. Activate an exercise profile for saved reconstructions.
-- The app imports only the internal format. The desktop GTOpen exporter
-  writes that format. A separate HRC adapter still needs an authorized
+- The app imports only the internal format. Both the desktop GTOpen exporter
+  and the chart converter write that format. A separate HRC adapter still needs an authorized
   export. Keep private exports out of version control (`private/` is ignored).

@@ -1,11 +1,63 @@
-# Generating private preflop packs
+# Private position ranges
+
+The phone uses one static chart per decision. In a six-seat game there are
+five first-in charts (everyone folding to BB ends the hand), 15 charts
+responding to a single open, and 15 for the original opener responding to
+a single 3-bet. Each chart has up to 169 hand classes. No other player has
+called. Squeezes, multiway continuations and postflop decisions are out of
+scope for this set.
+
+For example, when BTN opens to 3 BB, SB folds and BB raises to 9 BB,
+look up `T9s` in **BTN vs BB 3-bet**, not in **BB vs BTN open**. The first
+chart gives BTN's fold/call/4-bet split; the second gives BB's fold/call/3-bet
+split. One cannot be inferred from the other. The 4-bet here is to 27 BB.
+Do not substitute a chart with different stakes, sizes, stack depth or rake.
+
+## Enter your own or licensed charts
+
+For a **6-max, 100 BB, no-rake** chart with the exact assumptions above,
+enter the percentages in `private/charts.json`. The following is an
+**invented format example, not strategy**:
+
+```json
+{
+  "packId": "my-charts",
+  "revision": 1,
+  "source": {
+    "name": "synthetic",
+    "attribution": "Format example only",
+    "permittedUse": "Private testing only"
+  },
+  "ranges": [
+    {"opener": "BTN", "hands": {"T9s": [50, 50]}},
+    {"opener": "BTN", "defender": "BB", "hands": {"T9s": [20, 30, 50]}},
+    {"opener": "BTN", "threeBettor": "BB", "hands": {"T9s": [10, 70, 20]}}
+  ]
+}
+```
+
+In order, the vectors mean **fold/open**, **fold/call/3-bet**, and
+**fold/call/4-bet**. Enter each hand once with all its percentages summing
+to 100. Missing classes stay unavailable, never automatic folds. Include
+only charts you have permission to reproduce for your own use. Keep the
+source, attribution and permitted use accurate; use separate files and
+pack IDs for different sources. An image or a list of hands to raise alone
+is not a complete response chart.
+
+```sh
+dart run tool/position_ranges.dart private/charts.json private/my-charts-r1.json
+dart run tool/audit_preflop.dart private/my-charts-r1.json
+```
+
+Import the **output**, not the chart notes. Alternatively, generate all
+the charts together using the desktop workflow below.
+
+## Generate charts locally
 
 The app does not solve hands. This optional **desktop** workflow produces
 real numerical model output, not demo tables. It does **not** establish that
 the ranges are correct for a casino or suitable for grading. No solver code,
 model files or generated strategies are shipped in the APK.
-
-## Run a batch
 
 From the project root on Linux, use the project's Flutter/Dart SDK, recent
 Git with `clone --revision`, and a Rust toolchain with Cargo (1.98 or newer).
@@ -16,19 +68,21 @@ runs reuse the checkout. No account, paid API, GPU or hand-history upload.
 ```sh
 flutter pub get
 # Arguments: seats, depth BB, iterations, rake basis points, cap milli-BB, revision
-# Smoke tests ONLY: 500 = 5%, 3000 = 3 BB. Not an assumed casino schedule.
-for depth in 100 200; do
-  bash tool/gtopen/generate.sh 6 "$depth" 100 500 3000 1 || break
-done
-dart run tool/audit_preflop.dart private/gtopen-*.json
+# First profile: 6-max, 100 BB, no rake. Revision 1 is a smoke test.
+bash tool/gtopen/generate.sh 6 100 100 0 0 1
+# Same game with more iterations, saved separately as revision 2.
+bash tool/gtopen/generate.sh 6 100 500 0 0 2
+dart run tool/audit_preflop.dart private/gtopen-6-100-nfnd-0-0-r2.json
 flutter test tool/gtopen/roundtrip_test.dart \
-  --dart-define=PACK="$PWD/private/gtopen-6-100-nfnd-500-3000-r1.json"
+  --dart-define=PACK="$PWD/private/gtopen-6-100-nfnd-0-0-r2.json"
 ```
 
 Choose **4, 5 or 6 seats**, **100 or 200 BB**, and a confirmed rake and cap.
-Use `0 0` for no rake. Only no-flop-no-drop with no extra drop is supported;
-don't substitute that for another collection rule. The game has equal
-stacks, 0.5/1 blinds, no ante, no limps, flats allowed, and a restricted
+Use `0 0` for no rake. The first profile is intentionally **rake-free**,
+not a match for a raked casino game. A later raked profile should be a new
+solve, not a fixed adjustment to the old frequencies. Only no-flop-no-drop
+with no extra drop is supported; don't substitute that for another rule.
+The game has equal stacks, 0.5/1 blinds, no ante, no limps, flats allowed, and a restricted
 3 BB → 9 BB → 27 BB → all-in tree. A new rake or depth makes a new profile.
 Increase revision for a longer run of the same game, e.g. change `100` iterations
 to `500` and revision `1` to `2`. Do not overwrite an installed revision.
@@ -43,11 +97,39 @@ branch probability. It keeps all actions for included decisions, including
 calls, and the actor's class reach relative to the starting distribution.
 Zero reach is explicitly unreachable. It does not invent per-action EVs.
 
-The script runs the app's validator before saving to ignored `private/`.
-For inspection, use **More → Solution manager** to import the JSON. The
-packs are unverified, not demo or verified, and omitted from backups.
+## Use on the phone
+
+Both tools validate the converted file. Keep it under ignored `private/`.
+Copy just the selected JSON to the phone. Choose **More → Solution manager
+→ Import pack**, confirm, then choose **Use**. Browse **Ranges** or try
+**Preflop → Preview 10 hands**. The packs are unverified, not demo or
+verified, and omitted from backups. No preview score or history is saved.
 Keep the originals private and outside Git. GitHub releases do not deliver
 private packs. Use the same file on each device.
+
+## What gets bigger?
+
+Iterations refine the numbers for a fixed decision tree. They do not append
+training history, boards or solver state to the pack. File size may shift
+slightly with numeric precision, metadata or branches crossing the export
+cutoff. More bet sizes, positions, action sequences or separate games **do**
+add rows. Postflop estimates matter to the price of calling preflop, but the
+model and its calculations stay on the desktop.
+
+For two revisions of the same solve, compare local stability:
+
+```sh
+dart run tool/gtopen/compare.dart \
+  private/gtopen-6-100-nfnd-0-0-r1.json \
+  private/gtopen-6-100-nfnd-0-0-r2.json
+```
+
+The report compares model gaps and opening frequencies. **Moved** measures
+how much action probability shifted (half the sum of absolute changes per
+hand, averaged by combinations × minimum reach across runs). **Peak** is the
+largest individual change among classes with positive reach in both runs;
+even a rare hand can move a lot. Different games, spot sets and action orders
+are rejected, not silently compared. Stable output can still be biased.
 
 ## What to check
 
@@ -58,7 +140,9 @@ private packs. Use the same file on each device.
    gaps and up to ten sample rows per decision. An exit code of zero only
    certifies **structural validity**. The optional round-trip test installs
    the pack into a disposable database, checks that verification is blocked,
-   and compares every reach- and combo-weighted action frequency against
+   checks the complete opening and opponent pairs, checks opener reach
+   against each hand's earlier open frequency, and compares every
+   reach- and combo-weighted action frequency against
    the solver's aggregates with absolute tolerance 0.000001. This checks
    the conversion, not the underlying poker model.
 2. Read `source.settings.modelGapsBb`: per-seat best-response gains in BB

@@ -288,14 +288,14 @@ class _QuestionState extends State<Question> {
                           false))
                     const Text('Practice · reach unavailable'),
                   if (spot != null) ...<Widget>[
-                    _SpotTable(pack: widget.pack, spot: spot),
+                    SpotTable(pack: widget.pack, spot: spot),
                     const SizedBox(height: 12),
-                    _PotLine(spot: spot),
+                    PotLine(spot: spot),
                     const SizedBox(height: 12),
-                    _HistoryTags(spot: spot, actor: spot.actor),
+                    HistoryTags(spot: spot, actor: spot.actor),
                     const SizedBox(height: 12),
                   ],
-                  _HeroCards(prompt: widget.prompt, actor: spot?.actor ?? '—'),
+                  HeroCards(prompt: widget.prompt, actor: spot?.actor ?? '—'),
                   if (!answered && widget.prompt.mode == Mode.rng) ...<Widget>[
                     const SizedBox(height: 12),
                     _TicketCard(ticket: widget.prompt.ticket),
@@ -590,13 +590,13 @@ class AnswerCard extends StatelessWidget {
   }
 }
 
-// ---- shared pieces ---------------------------------------------------------
+// ---- shared board pieces (also used by the preview route) -------------------
 
 /// The compact spot table (spec §4): positions, dealer, stacks,
 /// contributions and folded seats, for any 4–9 seat pack. Scrolls
 /// horizontally and scales with large text.
-class _SpotTable extends StatelessWidget {
-  const _SpotTable({required this.pack, required this.spot});
+class SpotTable extends StatelessWidget {
+  const SpotTable({super.key, required this.pack, required this.spot});
 
   final Pack pack;
   final Spot spot;
@@ -723,8 +723,8 @@ class _SpotTable extends StatelessWidget {
 }
 
 /// Pot, amount to call, last raise and scenario (spec §4).
-class _PotLine extends StatelessWidget {
-  const _PotLine({required this.spot});
+class PotLine extends StatelessWidget {
+  const PotLine({super.key, required this.spot});
 
   final Spot spot;
 
@@ -756,8 +756,8 @@ class _PotLine extends StatelessWidget {
 
 /// Readable action history: ordered prior actions including folds, plus the
 /// actor tag (spec §4).
-class _HistoryTags extends StatelessWidget {
-  const _HistoryTags({required this.spot, required this.actor});
+class HistoryTags extends StatelessWidget {
+  const HistoryTags({super.key, required this.spot, required this.actor});
 
   final Spot spot;
   final String actor;
@@ -816,8 +816,8 @@ class _ActionTag extends StatelessWidget {
 }
 
 /// Hero cards and hand class (spec §4).
-class _HeroCards extends StatelessWidget {
-  const _HeroCards({required this.prompt, required this.actor});
+class HeroCards extends StatelessWidget {
+  const HeroCards({super.key, required this.prompt, required this.actor});
 
   final Prompt prompt;
   final String actor;

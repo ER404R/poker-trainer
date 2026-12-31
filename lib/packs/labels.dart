@@ -23,6 +23,27 @@ String bb(int mbb) {
   return '${value.replaceFirst(RegExp(r'\.?0+$'), '')} BB';
 }
 
+/// Identify the opponent and sizing without exposing a hand's strategy.
+String preflopSpotLabel(Spot spot) {
+  final hero = spot.actor;
+  final line = spot.history.where((a) => a.$2 != 'fold');
+  switch (spot.state.scenario) {
+    case 'RFI':
+      return '$hero · Open first in';
+    case 'Facing open':
+    case 'Facing 3-bet':
+      final (seat, _, target) = line.last;
+      final bet = spot.state.scenario == 'Facing open' ? 'open' : '3-bet';
+      return '$hero · vs $seat $bet to ${bb(target)}';
+    default:
+      final actions = [
+        for (final (seat, action, amount) in line)
+          '$seat ${actionLabel((action, amount))}',
+      ];
+      return '$hero · ${actions.join(' → ')}';
+  }
+}
+
 /// Display implied targets without changing the order or the action vectors.
 String choiceLabel(Spot spot, int index, int stackMbb) {
   final (id, target) = spot.actions[index];
@@ -49,8 +70,15 @@ String actionLabel((String, int?) action) {
   };
 }
 
-String rakeLabel(Map<String, dynamic> rake) =>
-    '${rake['percent']}% · ${bb(rake['capMbb'])} cap · ${rake['rule']} · ${bb(rake['dropMbb'])} drop';
+String rakeLabel(Map<String, dynamic> rake, {bool detailed = false}) {
+  if (!detailed &&
+      rake['percent'] == 0 &&
+      rake['capMbb'] == 0 &&
+      rake['dropMbb'] == 0) {
+    return 'No rake';
+  }
+  return '${rake['percent']}% · ${bb(rake['capMbb'])} cap · ${rake['rule']} · ${bb(rake['dropMbb'])} drop';
+}
 
 String percentage(double frequency) {
   if (frequency > 0 && frequency < .000001) return '<0.0001%';
