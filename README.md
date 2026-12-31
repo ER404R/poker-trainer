@@ -95,6 +95,10 @@ betting, not how much equity a player can realize.
 
 ## Import a profile
 
+For non-demo data, see [generating private preflop packs](docs/PREFLOP.md).
+The optional desktop solver produces **unverified estimates**; it is not
+part of the app. Audit a file with `dart run tool/audit_preflop.dart path.json`.
+
 1. Use [the partial sample](fixtures/partial.json) or run `dart run tool/fixture.dart`
    to write two larger synthetic files to `build/fixtures/`. Each contains
    17 six-handed spots at one depth (100 or 200 BB). Their action patterns
@@ -285,6 +289,6 @@ from Downloads opened the preview and installed it as demo only. Screenshots:
   The synthetic CO grid does not count towards that requirement.
 - The original quick demo is deliberately isolated and its scratch drawings
   are temporary. Activate an exercise profile for saved reconstructions.
-- Only the internal format is supported. A vendor adapter needs a real
-  authorized export. Keep private exports out of version control (`private/`
-  is ignored). No purchases, scraping or solver access are required.
+- The app imports only the internal format. The desktop GTOpen exporter
+  writes that format. A separate HRC adapter still needs an authorized
+  export. Keep private exports out of version control (`private/` is ignored).
