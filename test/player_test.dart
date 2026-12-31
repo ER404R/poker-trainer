@@ -225,6 +225,7 @@ void main() {
     WidgetTester tester,
     Run run, {
     bool settle = true,
+    Pack? withPack,
   }) async {
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1;
@@ -232,7 +233,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: StudyPlayer(
-          pack: pack,
+          pack: withPack ?? pack,
           run: run,
           store: store,
           onClose: () => closed.add(1),
@@ -281,6 +282,72 @@ void main() {
     expect(after.finished, isFalse);
     expect(find.text('Question 2 / 3'), findsOneWidget);
     expect(closed, isEmpty);
+  });
+
+  testWidgets('streak grows on correct picks and resets on a wrong one', (
+    tester,
+  ) async {
+    // The streak chip is hidden for demo packs (their workspace hides the
+    // Best-streak tile), so the streak story runs on a verified profile:
+    // simulate documented provenance solely inside this test database, as
+    // catalog_test does. A distinct packId keeps it out of the demo fixture's
+    // key, which setup already installed.
+    final raw = jsonDecode(syntheticPack()) as Map<String, dynamic>;
+    raw['packId'] = 'synthetic-verified';
+    raw['status'] = 'unverified';
+    raw['source'] = {
+      'name': 'test-only',
+      'attribution': 'test harness',
+      'permittedUse': 'unit tests',
+      'exportDate': '2026-10-10',
+      'solverBuild': 'test',
+      'settings': {'openToMbb': 3000, 'flatCallCapMbb': 3000},
+      'postflopModel': 'test',
+      'evConvention': 'test BB',
+      'qualityNotes': 'test only',
+      'validationRecord': 'simulated',
+      'personalBackup': true,
+    };
+    final verified = validatePack(jsonEncode(raw));
+    // Catalog install/verify run Isolates: outside the fake-async zone.
+    await tester.runAsync(() async {
+      await createCatalog(repo.database).install(verified);
+      await repo.catalog.verify(verified.key, 'Cross-checked every RFI row.');
+    });
+    // K7s at co-rfi is 70/30 with tied EVs: the raise is correct. The first
+    // pure-fold hand's raise is unsupported outside tolerance: wrong.
+    final run = await store.start(verified.key, Mode.drill, 7, <Prompt>[
+      promptOf('K7s'),
+      promptOf('K7s'),
+      promptOf(pureFoldHand()),
+    ]);
+    await pumpPlayer(tester, run, withPack: verified);
+    expect(find.text('Streak 0 · local best 0'), findsOneWidget);
+
+    await tapKey(tester, 'action-1'); // K7s raise: correct, +1.
+    expect(find.text('Streak 1 · local best 1'), findsOneWidget);
+    expect(await store.streakBest(verified.key), 1);
+    await tapKey(tester, 'advance');
+
+    await tapKey(tester, 'action-1'); // K7s raise again: correct, +1.
+    expect(find.text('Streak 2 · local best 2'), findsOneWidget);
+    expect(await store.streakBest(verified.key), 2);
+    await tapKey(tester, 'advance');
+
+    await tapKey(tester, 'action-1'); // pure-fold raise: wrong, reset to 0.
+    expect(find.text('Streak 0 · local best 2'), findsOneWidget);
+    // The personal best survives the miss.
+    expect(await store.streakBest(verified.key), 2);
+  });
+
+  testWidgets('app bar icons keep the 48dp touch floor', (tester) async {
+    final run = await startRun();
+    await pumpPlayer(tester, run);
+    for (final key in ['saveExit', 'skip', 'finish', 'discard']) {
+      final Size size = tester.getSize(find.byKey(ValueKey<String>(key)));
+      expect(size.width, greaterThanOrEqualTo(48), reason: key);
+      expect(size.height, greaterThanOrEqualTo(48), reason: key);
+    }
   });
 
   testWidgets('manual skip and save on a narrow phone preserves feedback', (

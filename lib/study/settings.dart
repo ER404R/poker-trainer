@@ -39,7 +39,7 @@ class _SettingsState extends ConsumerState<Settings> {
             return const Padding(
               padding: EdgeInsets.all(20),
               child: Text(
-                'Session defaults apply to verified and demo exercise profiles, not previews or the ten-hand quick demo.',
+                'Session defaults apply to verified and demo exercise profiles, not previews.',
               ),
             );
           }

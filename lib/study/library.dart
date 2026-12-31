@@ -263,7 +263,9 @@ class _StudyLibraryState extends State<StudyLibrary> {
   }
 
   /// Compact filter dropdown: an 'All' entry plus only the actual choices in
-  /// the pack. Long labels ellipsize so narrow windows never overflow.
+  /// the pack. Long labels ellipsize so narrow windows never overflow. The
+  /// fixed 48dp strip keeps this control a comfortable touch target on
+  /// phones; the workspace setup fields use their own dense styling.
   Widget _filterDropdown({
     required ValueKey<String> key,
     required String hint,
@@ -271,25 +273,33 @@ class _StudyLibraryState extends State<StudyLibrary> {
     required List<String> options,
     required ValueChanged<String?> onChanged,
   }) {
-    return DropdownButtonHideUnderline(
-      child: DropdownButton<String>(
-        key: key,
-        isDense: true,
-        isExpanded: true,
-        value: value ?? '',
-        hint: Text(hint, maxLines: 1, overflow: TextOverflow.ellipsis),
-        items: [
-          DropdownMenuItem<String>(
-            value: '',
-            child: Text(hint, maxLines: 1, overflow: TextOverflow.ellipsis),
-          ),
-          for (final String option in options)
+    return SizedBox(
+      height: kMinInteractiveDimension,
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<String>(
+          key: key,
+          isDense: true,
+          isExpanded: true,
+          value: value ?? '',
+          hint: Text(hint, maxLines: 1, overflow: TextOverflow.ellipsis),
+          items: [
             DropdownMenuItem<String>(
-              value: option,
-              child: Text(option, maxLines: 1, overflow: TextOverflow.ellipsis),
+              value: '',
+              child: Text(hint, maxLines: 1, overflow: TextOverflow.ellipsis),
             ),
-        ],
-        onChanged: (String? v) => onChanged(v == null || v.isEmpty ? null : v),
+            for (final String option in options)
+              DropdownMenuItem<String>(
+                value: option,
+                child: Text(
+                  option,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+          ],
+          onChanged: (String? v) =>
+              onChanged(v == null || v.isEmpty ? null : v),
+        ),
       ),
     );
   }

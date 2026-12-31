@@ -437,6 +437,7 @@ void main() {
     for (final (size, scale) in [
       (const Size(320, 640), 1.0),
       (const Size(360, 800), 1.3),
+      (const Size(360, 800), 1.4),
     ]) {
       await pump(tester, size: size, textScale: scale);
       expect(tester.takeException(), isNull, reason: 'at $size scale $scale');
@@ -444,6 +445,17 @@ void main() {
         find.byKey(const ValueKey('filterActor')),
         findsOneWidget,
         reason: 'filters stay reachable at $size',
+      );
+      // Both filters keep a >=48dp touch target at every size.
+      expect(
+        tester.getSize(find.byKey(const ValueKey('filterActor'))).height,
+        greaterThanOrEqualTo(48),
+        reason: 'position filter tap height at $size scale $scale',
+      );
+      expect(
+        tester.getSize(find.byKey(const ValueKey('filterScenario'))).height,
+        greaterThanOrEqualTo(48),
+        reason: 'scenario filter tap height at $size scale $scale',
       );
       expect(find.text(preflopSpotLabel(spotById('co-rfi'))), findsWidgets);
       await tester.pumpWidget(const SizedBox());

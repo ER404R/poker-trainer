@@ -49,6 +49,36 @@ class _WorkspaceState extends ConsumerState<Workspace> {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(message)));
 
+  // Personal best streak tile data. The future is cached so FutureBuilder
+  // never rebuilds on a fresh future; it is invalidated when the profile,
+  // the stored runs or a preview session changes.
+  Future<int>? _streakBestFuture;
+  List<Run>? _lastRuns;
+
+  Future<int> get _streakBest =>
+      _streakBestFuture ??= store.streakBest(profile.key);
+
+  void _invalidateStreakBest() => _streakBestFuture = null;
+
+  @override
+  void didUpdateWidget(Workspace oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.profile.key != widget.profile.key) _invalidateStreakBest();
+  }
+
+  Widget _streakBestTile() => FutureBuilder<int>(
+    future: _streakBest,
+    builder: (BuildContext context, AsyncSnapshot<int> snapshot) => ListTile(
+      key: const ValueKey<String>('streak-best'),
+      leading: const Icon(Icons.local_fire_department, color: Colors.amber),
+      title: Text('Best streak: ${snapshot.data ?? 0}'),
+      subtitle: const Text(
+        'Longest run of correct answers in a row on this pack. '
+        'Saved on this device only.',
+      ),
+    ),
+  );
+
   Future<void> start(
     Pack pack,
     Mode mode,
@@ -146,7 +176,8 @@ class _WorkspaceState extends ConsumerState<Workspace> {
             key: ValueKey('unverifiedGate'),
           ),
           const Text(
-            'Verify the source or choose a demo profile for stored training.',
+            'Verify this pack in the solution manager, or import a verified '
+            'pack, for scored training.',
           ),
           Wrap(
             spacing: 8,
@@ -190,6 +221,12 @@ class _WorkspaceState extends ConsumerState<Workspace> {
       );
     }
     final runs = ref.watch(runsProvider(profile.key));
+    // Any stored-run change (e.g. a player session just closed) can move the
+    // personal best: drop the cached future so the tile reloads.
+    if (runs.hasValue && !identical(runs.value, _lastRuns)) {
+      _lastRuns = runs.value;
+      _invalidateStreakBest();
+    }
     if (pack.hasError || runs.hasError) return _loadError();
     if (!pack.hasValue || !runs.hasValue) {
       return const Center(child: CircularProgressIndicator());
@@ -212,6 +249,9 @@ class _WorkspaceState extends ConsumerState<Workspace> {
       const Text(
         'Previews are unscored: nothing is saved to training history.',
       ),
+      // Previews count for the streak: the personal best persists, the
+      // session itself never does.
+      _streakBestTile(),
       const SizedBox(height: 12),
       _Setup(
         pack: pack,
@@ -245,10 +285,17 @@ class _WorkspaceState extends ConsumerState<Workspace> {
     try {
       await Navigator.of(context).push<void>(
         MaterialPageRoute(
-          builder: (_) => PreflopPreview(pack: pack, prompts: prompts),
+          builder: (_) => PreflopPreview(
+            pack: pack,
+            prompts: prompts,
+            store: store,
+            packKey: pack.key,
+          ),
         ),
       );
     } finally {
+      // The preview may have raised the personal best: reload the tile.
+      _invalidateStreakBest();
       if (mounted) setState(() => busy = false);
     }
   }
@@ -358,7 +405,10 @@ class _WorkspaceState extends ConsumerState<Workspace> {
           const Text(
             'Synthetic demo · not for study or personal statistics',
             style: TextStyle(color: Colors.amber),
-          ),
+          )
+        else
+          // Scored profiles only: demo packs carry no personal statistics.
+          _streakBestTile(),
         const SizedBox(height: 12),
         if (active != null)
           FilledButton.icon(
@@ -436,7 +486,7 @@ class _WorkspaceState extends ConsumerState<Workspace> {
 const List<(String?, String)> _focusPresets = [
   (null, 'Train all'),
   ('RFI', 'Opening ranges'),
-  ('Facing open', '3-betting'),
+  ('Facing open', '3-bet vs open'),
   ('Facing 3-bet', 'Facing a 3-bet'),
 ];
 
@@ -703,6 +753,13 @@ class _SetupState extends State<_Setup> {
         .where((h) => h.reachable)
         .take(kPreviewHandLimit)
         .length;
+    // Non-default filters only; count and seconds are session settings, not
+    // filters, so they do not raise the badge.
+    final setCount =
+        (actor != null ? 1 : 0) +
+        (scenario != null ? 1 : 0) +
+        (node != null ? 1 : 0) +
+        (mixed ? 1 : 0);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -712,11 +769,15 @@ class _SetupState extends State<_Setup> {
           children: [
             for (final (focus, label) in _focusPresets)
               if (_focusAvailable(focus))
-                ChoiceChip(
-                  key: ValueKey('focus_$label'),
-                  label: Text(label),
-                  selected: scenario == focus,
-                  onSelected: (_) => _applyFocus(focus),
+                // 48dp tap strip for every focus preset chip.
+                SizedBox(
+                  height: kMinInteractiveDimension,
+                  child: ChoiceChip(
+                    key: ValueKey('focus_$label'),
+                    label: Text(label),
+                    selected: scenario == focus,
+                    onSelected: (_) => _applyFocus(focus),
+                  ),
                 ),
           ],
         ),
@@ -744,114 +805,128 @@ class _SetupState extends State<_Setup> {
           ),
         ),
         const SizedBox(height: 12),
-        if (!widget.previewOnly) ...[
-          select(
-            'Exercise',
-            mode,
-            {
-              for (final m in [
-                Mode.learn,
-                Mode.drill,
-                Mode.test,
-                Mode.boundary,
-                Mode.frequency,
-                Mode.rng,
-              ])
-                m: m.title,
-            },
-            (m) {
-              mode = m;
-              if (mode.assessment && count == 0) count = 10;
-            },
+        // Advanced controls stay collapsed until asked for; they build
+        // lazily so the default setup is just focus presets and launch.
+        ExpansionTile(
+          key: const ValueKey('moreOptions'),
+          title: Text(
+            setCount == 0
+                ? 'More options'
+                : 'More options ($setCount filters on)',
           ),
-          if (mode.assessment)
-            const Text('Answers and solutions stay hidden until submission.'),
-          if (mode == Mode.learn)
-            const Text('Reveal hints or explore a spot from Ranges.'),
-        ],
-        select(
-          'Hero',
-          actor ?? '',
-          {
-            '': 'All positions',
-            // Only positions reachable in the current scenario; All stays.
-            for (final s in spots)
-              if (scenario == null || s.state.scenario == scenario)
-                s.actor: s.actor,
-          },
-          (a) {
-            actor = a.isEmpty ? null : a;
-            // A compatible focus survives a position change; the spot does
-            // not, and the exact preview hand is cleared.
-            node = null;
-            previewHand = '';
-          },
-        ),
-        select(
-          'Scenario',
-          scenario ?? '',
-          {
-            '': 'All scenarios',
-            for (final s in spots)
-              if (actor == null || s.actor == actor)
-                s.state.scenario: s.state.scenario,
-          },
-          (s) {
-            scenario = s.isEmpty ? null : s;
-            node = null;
-            previewHand = '';
-          },
-        ),
-        select(
-          'Spot',
-          node ?? '',
-          {
-            '': 'All matching spots',
-            for (final s in filtered) s.id: preflopSpotLabel(s),
-          },
-          (n) {
-            if (n == node) return;
-            node = n.isEmpty ? null : n;
-            previewHand = '';
-          },
-        ),
-        if (widget.previewOnly && node != null) ...[
-          const SizedBox(height: 4),
-          KeyedSubtree(
-            key: ValueKey(node),
-            child: TextField(
-              key: const ValueKey('previewHand'),
-              decoration: InputDecoration(
-                labelText: 'Hand class (optional)',
-                hintText: 'e.g. T9s · empty deals random hands',
-                isDense: true,
-                border: const OutlineInputBorder(),
-                errorText: _previewHandError,
+          children: [
+            if (!widget.previewOnly) ...[
+              select(
+                'Exercise',
+                mode,
+                {
+                  for (final m in [
+                    Mode.learn,
+                    Mode.drill,
+                    Mode.test,
+                    Mode.boundary,
+                    Mode.frequency,
+                    Mode.rng,
+                  ])
+                    m: m.title,
+                },
+                (m) {
+                  mode = m;
+                  if (mode.assessment && count == 0) count = 10;
+                },
               ),
-              onChanged: (v) => setState(() => previewHand = v),
+              if (mode.assessment)
+                const Text(
+                  'Answers and solutions stay hidden until submission.',
+                ),
+              if (mode == Mode.learn)
+                const Text('Reveal hints or explore a spot from Ranges.'),
+            ],
+            select(
+              'Hero',
+              actor ?? '',
+              {
+                '': 'All positions',
+                // Only positions reachable in the current scenario; All stays.
+                for (final s in spots)
+                  if (scenario == null || s.state.scenario == scenario)
+                    s.actor: s.actor,
+              },
+              (a) {
+                actor = a.isEmpty ? null : a;
+                // A compatible focus survives a position change; the spot does
+                // not, and the exact preview hand is cleared.
+                node = null;
+                previewHand = '';
+              },
             ),
-          ),
-        ],
-        if (!widget.previewOnly) ...[
-          select('Questions', count, {
-            for (final n in [10, 25, 50, 100]) n: '$n',
-            if (!mode.assessment) 0: 'Unlimited',
-          }, (n) => count = n),
-          select('Timer', seconds, {
-            0: 'Off',
-            for (final s in [5, 10, 20, 30, 60]) s: '$s seconds',
-          }, (n) => seconds = n),
-          if (mode != Mode.frequency && mode != Mode.rng)
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Exclude pure hands'),
-              value: mixed,
-              onChanged: (v) => setState(() => mixed = v),
+            select(
+              'Scenario',
+              scenario ?? '',
+              {
+                '': 'All scenarios',
+                for (final s in spots)
+                  if (actor == null || s.actor == actor)
+                    s.state.scenario: s.state.scenario,
+              },
+              (s) {
+                scenario = s.isEmpty ? null : s;
+                node = null;
+                previewHand = '';
+              },
             ),
-          const Text(
-            'Distinct hands only, up to the available pool. Unknown reach uses uniform practice sampling.',
-          ),
-        ],
+            select(
+              'Spot',
+              node ?? '',
+              {
+                '': 'All matching spots',
+                for (final s in filtered) s.id: preflopSpotLabel(s),
+              },
+              (n) {
+                if (n == node) return;
+                node = n.isEmpty ? null : n;
+                previewHand = '';
+              },
+            ),
+            if (widget.previewOnly && node != null) ...[
+              const SizedBox(height: 4),
+              KeyedSubtree(
+                key: ValueKey(node),
+                child: TextField(
+                  key: const ValueKey('previewHand'),
+                  decoration: InputDecoration(
+                    labelText: 'Hand class (optional)',
+                    hintText: 'e.g. T9s · empty deals random hands',
+                    isDense: true,
+                    border: const OutlineInputBorder(),
+                    errorText: _previewHandError,
+                  ),
+                  onChanged: (v) => setState(() => previewHand = v),
+                ),
+              ),
+            ],
+            if (!widget.previewOnly) ...[
+              select('Questions', count, {
+                for (final n in [10, 25, 50, 100]) n: '$n',
+                if (!mode.assessment) 0: 'Unlimited',
+              }, (n) => count = n),
+              select('Timer', seconds, {
+                0: 'Off',
+                for (final s in [5, 10, 20, 30, 60]) s: '$s seconds',
+              }, (n) => seconds = n),
+              if (mode != Mode.frequency && mode != Mode.rng)
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Exclude pure hands'),
+                  value: mixed,
+                  onChanged: (v) => setState(() => mixed = v),
+                ),
+              const Text(
+                'Distinct hands only, up to the available pool. Unknown reach uses uniform practice sampling.',
+              ),
+            ],
+          ],
+        ),
       ],
     );
   }

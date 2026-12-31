@@ -2,17 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'demo/controller.dart';
-import 'demo/model.dart';
 import 'home.dart';
 import 'packs/pack.dart';
 import 'packs/providers.dart';
-import 'ranges/ranges.dart';
 import 'study/player.dart';
 import 'study/providers.dart';
 import 'study/types.dart';
 import 'study/workspace.dart';
-import 'training/training.dart';
 
 void main() {
   runApp(const ProviderScope(child: PokerTrainer()));
@@ -71,8 +67,6 @@ class _Shell extends ConsumerStatefulWidget {
 
 class _ShellState extends ConsumerState<_Shell> {
   _Tab tab = _Tab.home;
-  bool busy = false;
-  Ranges? rangeEditor;
   (Pack, Run)? playing;
 
   @override
@@ -81,71 +75,33 @@ class _ShellState extends ConsumerState<_Shell> {
     _installBundledCharts();
   }
 
-  /// First launch installs the bundled rake-free 6-max/100 BB charts so the
-  /// phone needs no file transfer. Hash dedup makes repeat launches no-ops;
-  /// a conflicting installed revision or any failure stays silent in the log.
+  /// First launch installs the bundled rake-free 6-max/100 BB charts and
+  /// activates them, so the phone needs no file transfer and lands in the
+  /// preview-only Workspace. Only an empty catalog is touched, so repeat
+  /// launches are no-ops and never steal the user's active profile; a
+  /// conflicting installed revision or any failure stays silent in the log.
   Future<void> _installBundledCharts() async {
     try {
       final raw = await rootBundle.loadString(
         'assets/bundled/gtopen-6-100-nfnd-0-0-r2.json',
       );
-      await ref.read(catalogProvider).install(validatePack(raw));
+      final pack = validatePack(raw);
+      final catalog = ref.read(catalogProvider);
+      if ((await catalog.list()).isNotEmpty) return;
+      await catalog.install(pack);
+      await catalog.activate(pack.key);
+      // The shell may already have cached the empty catalog: refresh the
+      // profile list so the first launch shows the active profile instead
+      // of the no-profile Home until relaunch.
+      if (mounted) ref.invalidate(profilesProvider);
     } catch (error) {
       debugPrint('Bundled charts not installed: $error');
     }
   }
 
-  void select(int index) => setState(() {
-    tab = _Tab.values[index];
-    // Build the editor only on first visit, then keep the drawing across tabs.
-    if (tab == _Tab.ranges) rangeEditor ??= const Ranges();
-  });
+  void select(int index) => setState(() => tab = _Tab.values[index]);
 
-  Future<void> save(
-    Future<void> Function(Sessions) action, {
-    _Tab? then,
-  }) async {
-    if (busy) return;
-    setState(() => busy = true);
-    try {
-      await action(ref.read(sessionsProvider.notifier));
-      if (mounted && then != null) select(then.index);
-    } catch (error, stack) {
-      debugPrint('$error\n$stack');
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Could not save. Check the current hand and try again.',
-            ),
-          ),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => busy = false);
-    }
-  }
-
-  void openRange({Hand? hand, bool reconstruct = false}) {
-    Navigator.push<void>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => Scaffold(
-          appBar: AppBar(title: const Text('Demo range')),
-          body: SafeArea(
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 900),
-                child: Ranges(initialHand: hand, reconstruct: reconstruct),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget page(List<Session> sessions) {
+  Widget page() {
     final profiles = ref.watch(profilesProvider).asData?.value;
     final profile = profiles?.where((p) => p.active).firstOrNull;
     if (profile != null && tab != _Tab.more) {
@@ -158,33 +114,10 @@ class _ShellState extends ConsumerState<_Shell> {
         play: (pack, run) => setState(() => playing = (pack, run)),
       );
     }
-    final active = sessions.where((s) => !s.finished).firstOrNull;
-    void inspect(Hand hand) => openRange(hand: hand);
+    // No active profile: every tab except More lands on Home.
     return switch (tab) {
-      _Tab.train when active != null => Drill(
-        session: active,
-        busy: busy,
-        inspect: inspect,
-        onAnswer: (raised) => save((s) => s.answer(active, raised)),
-        onNext: () => save(
-          (s) => s.next(active),
-          then: active.index + 1 == active.prompts.length ? _Tab.review : null,
-        ),
-      ),
-      _Tab.review => Review(sessions: sessions, inspect: inspect),
       _Tab.more => ProfileDetails(statistics: () => select(_Tab.review.index)),
-      _Tab.ranges => const SizedBox.shrink(), // Kept mounted below.
-      _ => Home(
-        key: ValueKey(tab),
-        training: tab == _Tab.train,
-        active: active,
-        busy: busy,
-        onStart: () => active != null
-            ? select(_Tab.train.index)
-            : save((s) => s.start(), then: _Tab.train),
-        onReconstruct: () => openRange(reconstruct: true),
-        onProfile: () => select(_Tab.more.index),
-      ),
+      _ => Home(key: ValueKey(tab)),
     };
   }
 
@@ -220,11 +153,7 @@ class _ShellState extends ConsumerState<_Shell> {
         },
       );
     }
-    final builtIn =
-        !(ref.watch(profilesProvider).asData?.value.any((p) => p.active) ??
-            false);
     final wide = MediaQuery.sizeOf(context).width >= 700;
-    final history = ref.watch(sessionsProvider);
     return Scaffold(
       body: SafeArea(
         child: Row(
@@ -234,7 +163,7 @@ class _ShellState extends ConsumerState<_Shell> {
                 selectedIndex: tab.index,
                 labelType: NavigationRailLabelType.all,
                 scrollable: true,
-                onDestinationSelected: busy ? null : select,
+                onDestinationSelected: select,
                 destinations: [
                   for (final entry in _Tab.values)
                     NavigationRailDestination(
@@ -247,24 +176,7 @@ class _ShellState extends ConsumerState<_Shell> {
               child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 900),
-                  child: IndexedStack(
-                    sizing: StackFit.expand,
-                    index: builtIn && tab == _Tab.ranges ? 1 : 0,
-                    children: [
-                      history.when(
-                        data: page,
-                        loading: () =>
-                            const Center(child: CircularProgressIndicator()),
-                        error: (_, _) => Center(
-                          child: FilledButton(
-                            onPressed: () => ref.invalidate(sessionsProvider),
-                            child: const Text('Could not load sessions. Retry'),
-                          ),
-                        ),
-                      ),
-                      if (builtIn) rangeEditor ?? const SizedBox.shrink(),
-                    ],
-                  ),
+                  child: page(),
                 ),
               ),
             ),
@@ -275,7 +187,7 @@ class _ShellState extends ConsumerState<_Shell> {
           ? null
           : NavigationBar(
               selectedIndex: tab.index,
-              onDestinationSelected: busy ? null : select,
+              onDestinationSelected: select,
               destinations: [
                 for (final entry in _Tab.values)
                   NavigationDestination(

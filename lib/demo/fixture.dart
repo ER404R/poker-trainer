@@ -2,8 +2,9 @@ import 'dart:convert';
 
 import 'model.dart';
 
-/// Artificial action-index patterns for exercising the importer and trainer.
-/// Not generated from a chart, not intended to resemble a poker strategy.
+/// Test fixture only: artificial action-index patterns for exercising the
+/// importer and trainer in tests. Not generated from a chart, not intended
+/// to resemble a poker strategy.
 String syntheticPack({int depth = 100}) {
   if (depth != 100 && depth != 200) throw ArgumentError.value(depth);
   const seats = ['UTG', 'HJ', 'CO', 'BTN', 'SB', 'BB'];

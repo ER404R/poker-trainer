@@ -80,6 +80,12 @@ class _StudyPlayerState extends State<StudyPlayer> with WidgetsBindingObserver {
   Set<String> _cycleSeen = <String>{};
   int _batchSize = 0;
 
+  // Streak rule per decision: correct +1, wrong resets to 0, no verdict
+  // keeps the streak. The current streak is in-memory only; the personal
+  // best is persisted through StudyStore.recordStreak.
+  int _streak = 0;
+  int _streakBest = 0;
+
   static const Color _barBg = Color(0xFF22303C);
 
   @override
@@ -93,6 +99,18 @@ class _StudyPlayerState extends State<StudyPlayer> with WidgetsBindingObserver {
     _initCycle();
     WidgetsBinding.instance.addObserver(this);
     _syncClock();
+    // The stored personal best loads once; the current streak starts at 0
+    // and lives in memory for this session.
+    unawaited(
+      widget.store
+          .streakBest(widget.pack.key)
+          .then((int best) {
+            if (mounted) setState(() => _streakBest = best);
+          })
+          .catchError((Object error) {
+            debugPrint('streak load failed: $error');
+          }),
+    );
   }
 
   @override
@@ -206,8 +224,36 @@ class _StudyPlayerState extends State<StudyPlayer> with WidgetsBindingObserver {
   }
 
   Future<void> _submit(Attempt answer) => _guard(() async {
+    final Run before = _run;
     _adopt(await widget.store.submit(_run, answer));
+    await _applyStreak(before, answer);
   });
+
+  /// Streak rule per decision (spec: correct +1, wrong 0, no verdict
+  /// unchanged). The grade comes from the same [Grade] source of truth as the
+  /// feedback card; the personal best is written through the store.
+  Future<void> _applyStreak(Run before, Attempt answer) async {
+    final Grade g = grade(
+      widget.pack,
+      before.prompts[before.index],
+      choice: answer.choice,
+      split: answer.split,
+    );
+    // Verdict source of truth: error false is a correct decision, true is
+    // wrong, null is no verdict (streak unchanged).
+    final bool? correct = switch (g.error) {
+      false => true,
+      true => false,
+      _ => null,
+    };
+    if (correct == null) return;
+    _streak = correct ? _streak + 1 : 0;
+    _streakBest = await widget.store.recordStreak(
+      widget.pack.key,
+      _streak,
+      correct: correct,
+    );
+  }
 
   Future<void> _next() => _guard(() async {
     if (_run.finished || !_run.feedback) return;
@@ -732,6 +778,8 @@ class _StudyPlayerState extends State<StudyPlayer> with WidgetsBindingObserver {
             assessment: _run.mode.assessment,
             busy: _busy || _paused,
             answer: _run.feedback ? _run.answers[_run.index] : null,
+            streak: _streak,
+            best: _streakBest,
             submit: _submit,
             onNext: _next,
             onMatrix: _openMatrix,

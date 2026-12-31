@@ -484,13 +484,18 @@ class _StudyMatrixState extends State<StudyMatrix> {
   // ---- Grid -------------------------------------------------------------------
 
   Widget _grid(BoxConstraints constraints) {
-    final double cell = math.max(
+    double cell = math.max(
       4.0,
       math.min(
         (constraints.maxWidth - _gutter) / 13,
         (constraints.maxHeight - _headerHeight) / 13,
       ),
     );
+    // Editing cells carry the 48dp tap floor so a mis-tap cannot easily hit
+    // the wrong hand. The grid grows past a phone viewport in that mode, so
+    // the zoom viewer stays available and allows zooming out to reach every
+    // cell (pinch zooms, single-finger drag paints).
+    if (_editing) cell = math.max(cell, kMinInteractiveDimension);
     final labelStyle = Theme.of(context).textTheme.labelSmall;
     final Widget grid = Column(
       key: _gridKey,
@@ -538,11 +543,15 @@ class _StudyMatrixState extends State<StudyMatrix> {
       onPanCancel: _editing ? _onStrokeEnd : null,
       child: grid,
     );
-    return _zoomEnabled
+    final bool viewer = _zoomEnabled || _editing;
+    return viewer
         ? InteractiveViewer(
-            minScale: 1,
+            minScale: _editing ? 0.5 : 1,
             maxScale: 3.5,
             panEnabled: !_editing,
+            // The edit-mode grid exceeds a phone viewport: let it size to its
+            // natural content (clipped) and allow zooming out to see it all.
+            constrained: !_editing,
             child: Center(child: painted),
           )
         : Center(child: painted);
@@ -558,7 +567,10 @@ class _StudyMatrixState extends State<StudyMatrix> {
       child: Text(
         name,
         style: TextStyle(
-          fontSize: (cell * 0.34).clamp(6.0, 11.0),
+          // The chip always sits inside a FittedBox that rescales it to the
+          // cell, so this floor only keeps the label proportions sane; zoom
+          // and the detail dialog carry readability and the exact values.
+          fontSize: (cell * 0.34).clamp(10.0, 11.0),
           fontWeight: FontWeight.w700,
           color: Colors.white,
           height: 1.1,
@@ -575,26 +587,30 @@ class _StudyMatrixState extends State<StudyMatrix> {
       child = _diffCell(name, cell);
     } else if (!_editing) {
       // Reference bands (also shown for a read-only previous result).
-      child = GestureDetector(
-        key: ValueKey('cell_$name'),
-        onTap: () => _showHandDetails(name),
-        child: Stack(
-          children: [
-            Positioned.fill(child: _bands(name)),
-            Center(child: FittedBox(child: _nameChip(name, cell))),
-            if (highlighted)
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: Container(
-                    margin: const EdgeInsets.all(1),
-                    decoration: BoxDecoration(
-                      border: Border.all(color: kMatrixHighlight, width: 2),
-                      borderRadius: BorderRadius.circular(4),
+      child = Semantics(
+        button: true,
+        label: _cellLabel(name),
+        child: GestureDetector(
+          key: ValueKey('cell_$name'),
+          onTap: () => _showHandDetails(name),
+          child: Stack(
+            children: [
+              Positioned.fill(child: _bands(name)),
+              Center(child: FittedBox(child: _nameChip(name, cell))),
+              if (highlighted)
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: Container(
+                      margin: const EdgeInsets.all(1),
+                      decoration: BoxDecoration(
+                        border: Border.all(color: kMatrixHighlight, width: 2),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
                     ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       );
     } else {
@@ -602,30 +618,35 @@ class _StudyMatrixState extends State<StudyMatrix> {
       final List<double> q = _vector(name);
       final Strategy? hand = widget.spot.hands[name];
       final bool unavailable = hand == null || !hand.reachable;
-      child = GestureDetector(
-        key: ValueKey('cell_$name'),
-        onTap: unavailable ? null : () => _editSplit(name),
-        child: Stack(
-          children: [
-            Positioned.fill(child: _userBands(q, unavailable)),
-            Center(child: FittedBox(child: _nameChip(name, cell))),
-            if (!unavailable && q[_paintAction] > 0 && q[_paintAction] < 1)
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                child: Text(
-                  '${(q[_paintAction] * 100).round()}%',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: (cell * 0.30).clamp(6.0, 10.0),
-                    fontWeight: FontWeight.w700,
-                    color: kMatrixSurface,
-                    height: 1.1,
+      child = Semantics(
+        button: true,
+        label: _cellLabel(name),
+        child: GestureDetector(
+          key: ValueKey('cell_$name'),
+          onTap: unavailable ? null : () => _editSplit(name),
+          child: Stack(
+            children: [
+              Positioned.fill(child: _userBands(q, unavailable)),
+              Center(child: FittedBox(child: _nameChip(name, cell))),
+              if (!unavailable && q[_paintAction] > 0 && q[_paintAction] < 1)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: Text(
+                    '${(q[_paintAction] * 100).round()}%',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: (cell * 0.30).clamp(9.0, 10.0),
+                      fontWeight: FontWeight.w700,
+                      // Legible on whatever band sits under the label.
+                      color: _onBand(_bottomBand(q)),
+                      height: 1.1,
+                    ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       );
     }
@@ -697,6 +718,56 @@ class _StudyMatrixState extends State<StudyMatrix> {
     );
   }
 
+  /// The colour painted under the bottom percentage label: the last
+  /// non-zero action slice of the stacked bands.
+  Color _bottomBand(List<double> q) {
+    for (int k = q.length - 1; k >= 0; k--) {
+      if (q[k] > 0) return actionColor(widget.spot.actions[k].$1);
+    }
+    return kMatrixSurface;
+  }
+
+  /// Text colour with at least 4.5:1 contrast over a painted band: white on
+  /// dark bands (e.g. the slate fold colour), the dark surface on light ones.
+  static Color _onBand(Color band) =>
+      _luminance(band) < 0.179 ? Colors.white : kMatrixSurface;
+
+  /// WCAG relative luminance (0..1) of [color].
+  static double _luminance(Color color) {
+    double channel(double v) => v <= 0.03928
+        ? v / 12.92
+        : math.pow((v + 0.055) / 1.055, 2.4).toDouble();
+    return 0.2126 * channel(color.r) +
+        0.7152 * channel(color.g) +
+        0.0722 * channel(color.b);
+  }
+
+  /// Screen-reader label for a grid cell: the hand name plus its split, so
+  /// the colour-only grid stays usable without sight (spec §4). The list
+  /// view keeps its own plain rows.
+  String _cellLabel(String name) {
+    final Strategy? hand = widget.spot.hands[name];
+    if (hand == null || !hand.reachable) return '$name unavailable';
+    if (_view == _View.diff && widget.otherSpot != null) {
+      final Strategy? other = widget.otherSpot!.hands[name];
+      if (other == null || !other.reachable) {
+        return '$name comparison unavailable';
+      }
+      final double delta = other.p[_paintAction] - hand.p[_paintAction];
+      return delta == 0
+          ? '$name, no difference'
+          : '$name, ${delta > 0 ? 'higher' : 'lower'} in B by '
+                '${(delta * 100).abs().round()} points';
+    }
+    final List<double> p = _editing ? _vector(name) : hand.p;
+    final List<String> parts = [
+      for (int k = 0; k < widget.spot.actions.length; k++)
+        if (p[k] > 0)
+          '${actionLabel(widget.spot.actions[k])} ${percentage(p[k])}',
+    ];
+    return '$name, ${parts.join(', ')}';
+  }
+
   Widget _diffCell(String name, double cell) {
     final Strategy? a = widget.spot.hands[name];
     final Strategy? b = widget.otherSpot!.hands[name];
@@ -716,38 +787,44 @@ class _StudyMatrixState extends State<StudyMatrix> {
             alpha: (0.25 + 0.75 * delta.abs()).clamp(0, 1),
           )
         : kMatrixSurface;
-    return GestureDetector(
-      key: ValueKey('cell_$name'),
-      onTap: () => _showHandDetails(name),
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: Container(
-              margin: const EdgeInsets.all(1),
-              decoration: BoxDecoration(
-                color: color,
-                borderRadius: BorderRadius.circular(4),
-                border: Border.all(color: kMatrixSurface),
-              ),
-            ),
-          ),
-          Center(
-            child: FittedBox(
-              child: Text(
-                delta == 0
-                    ? name
-                    : '$name\n${delta > 0 ? '+' : ''}${(delta * 100).round()}pp',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: (cell * 0.28).clamp(5.0, 9.0),
-                  fontWeight: FontWeight.w700,
-                  color: Colors.white,
-                  height: 1.1,
+    return Semantics(
+      button: true,
+      label: _cellLabel(name),
+      child: GestureDetector(
+        key: ValueKey('cell_$name'),
+        onTap: () => _showHandDetails(name),
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: Container(
+                margin: const EdgeInsets.all(1),
+                decoration: BoxDecoration(
+                  color: color,
+                  borderRadius: BorderRadius.circular(4),
+                  border: Border.all(color: kMatrixSurface),
                 ),
               ),
             ),
-          ),
-        ],
+            Center(
+              child: FittedBox(
+                child: Text(
+                  delta == 0
+                      ? name
+                      : '$name\n${delta > 0 ? '+' : ''}${(delta * 100).round()}pp',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: (cell * 0.28).clamp(8.0, 9.0),
+                    fontWeight: FontWeight.w700,
+                    // Pick the text colour from the blended band luminance:
+                    // white on dark low-alpha fills, dark on bright raises.
+                    color: _onBand(Color.alphaBlend(color, kMatrixSurface)),
+                    height: 1.1,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -809,6 +886,13 @@ class _StudyMatrixState extends State<StudyMatrix> {
                   onPressed: hand != null && hand.reachable
                       ? () => _cycle(name)
                       : null,
+                  // >=48dp touch target for the cycle control.
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(
+                      kMinInteractiveDimension,
+                      kMinInteractiveDimension,
+                    ),
+                  ),
                   child: Text('${(user * 100).round()}%'),
                 )
               : Text(
@@ -946,28 +1030,35 @@ class _StudyMatrixState extends State<StudyMatrix> {
                           style: Theme.of(context).textTheme.labelMedium,
                         ),
                       if (!_locked) ...[
-                        SegmentedButton<_View>(
-                          segments: [
-                            const ButtonSegment(
-                              value: _View.grid,
-                              label: Text('Grid'),
+                        // Wrap keeps the view switch from overflowing on
+                        // narrow windows with scaled text.
+                        Wrap(
+                          key: const ValueKey('viewToggle'),
+                          children: [
+                            SegmentedButton<_View>(
+                              segments: [
+                                const ButtonSegment(
+                                  value: _View.grid,
+                                  label: Text('Grid'),
+                                ),
+                                const ButtonSegment(
+                                  value: _View.list,
+                                  label: Text('List'),
+                                ),
+                                if (widget.otherSpot != null &&
+                                    !widget.previewOnly &&
+                                    !_editing)
+                                  const ButtonSegment(
+                                    value: _View.diff,
+                                    label: Text('Diff'),
+                                  ),
+                              ],
+                              selected: {_view},
+                              showSelectedIcon: false,
+                              onSelectionChanged: (s) =>
+                                  setState(() => _view = s.first),
                             ),
-                            const ButtonSegment(
-                              value: _View.list,
-                              label: Text('List'),
-                            ),
-                            if (widget.otherSpot != null &&
-                                !widget.previewOnly &&
-                                !_editing)
-                              const ButtonSegment(
-                                value: _View.diff,
-                                label: Text('Diff'),
-                              ),
                           ],
-                          selected: {_view},
-                          showSelectedIcon: false,
-                          onSelectionChanged: (s) =>
-                              setState(() => _view = s.first),
                         ),
                         const SizedBox(height: 8),
                         if (_editing)
@@ -989,42 +1080,14 @@ class _StudyMatrixState extends State<StudyMatrix> {
                                 onSelectionChanged: (s) =>
                                     setState(() => _brush = s.first),
                               ),
-                              PopupMenuButton<int>(
-                                key: const ValueKey('paintAction'),
-                                tooltip: 'Painted action',
-                                onSelected: (int v) =>
-                                    setState(() => _paintAction = v),
-                                itemBuilder: (BuildContext context) => [
-                                  for (
-                                    int k = 0;
-                                    k < widget.spot.actions.length;
-                                    k++
-                                  )
-                                    PopupMenuItem<int>(
-                                      value: k,
-                                      child: Text(
-                                        choiceLabel(
-                                          widget.spot,
-                                          k,
-                                          widget.pack.stackMbb,
-                                        ),
-                                      ),
-                                    ),
-                                ],
-                                child: Chip(
-                                  label: Text(
-                                    actionLabel(
-                                      widget.spot.actions[_paintAction],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              if (widget.spot.actions.length > 1)
-                                PopupMenuButton<int>(
-                                  key: const ValueKey('baselineAction'),
-                                  tooltip: 'Baseline action',
+                              // >=48dp touch strips for the action pickers.
+                              SizedBox(
+                                height: kMinInteractiveDimension,
+                                child: PopupMenuButton<int>(
+                                  key: const ValueKey('paintAction'),
+                                  tooltip: 'Painted action',
                                   onSelected: (int v) =>
-                                      setState(() => _baselineAction = v),
+                                      setState(() => _paintAction = v),
                                   itemBuilder: (BuildContext context) => [
                                     for (
                                       int k = 0;
@@ -1034,13 +1097,52 @@ class _StudyMatrixState extends State<StudyMatrix> {
                                       PopupMenuItem<int>(
                                         value: k,
                                         child: Text(
-                                          'Start: ${choiceLabel(widget.spot, k, widget.pack.stackMbb)}',
+                                          choiceLabel(
+                                            widget.spot,
+                                            k,
+                                            widget.pack.stackMbb,
+                                          ),
                                         ),
                                       ),
                                   ],
-                                  child: Chip(
-                                    label: Text(
-                                      'Start: ${actionLabel(widget.spot.actions[_baselineAction])}',
+                                  child: Center(
+                                    child: Chip(
+                                      label: Text(
+                                        actionLabel(
+                                          widget.spot.actions[_paintAction],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              if (widget.spot.actions.length > 1)
+                                SizedBox(
+                                  height: kMinInteractiveDimension,
+                                  child: PopupMenuButton<int>(
+                                    key: const ValueKey('baselineAction'),
+                                    tooltip: 'Baseline action',
+                                    onSelected: (int v) =>
+                                        setState(() => _baselineAction = v),
+                                    itemBuilder: (BuildContext context) => [
+                                      for (
+                                        int k = 0;
+                                        k < widget.spot.actions.length;
+                                        k++
+                                      )
+                                        PopupMenuItem<int>(
+                                          value: k,
+                                          child: Text(
+                                            'Start: ${choiceLabel(widget.spot, k, widget.pack.stackMbb)}',
+                                          ),
+                                        ),
+                                    ],
+                                    child: Center(
+                                      child: Chip(
+                                        label: Text(
+                                          'Start: ${actionLabel(widget.spot.actions[_baselineAction])}',
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ),

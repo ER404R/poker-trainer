@@ -58,6 +58,8 @@ class Question extends StatefulWidget {
     required this.assessment,
     required this.busy,
     required this.answer,
+    required this.streak,
+    required this.best,
     required this.submit,
     required this.onNext,
     required this.onMatrix,
@@ -82,6 +84,10 @@ class Question extends StatefulWidget {
 
   /// Non-null only during feedback (spec Run.feedback).
   final Attempt? answer;
+
+  /// In-memory consecutive-correct streak (correct +1, wrong 0, no verdict
+  /// unchanged) and the stored personal best for this pack.
+  final int streak, best;
 
   final ValueChanged<Attempt> submit;
   final VoidCallback onNext;
@@ -391,7 +397,50 @@ class _QuestionState extends State<Question> {
             ],
           ),
           const SizedBox(height: 2),
-          Text(profile, style: const TextStyle(fontSize: 12, color: _muted)),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: <Widget>[
+              // The profile meta ellipsizes instead of forcing the fixed
+              // streak chip off-screen at narrow widths or scaled text.
+              Flexible(
+                child: Text(
+                  profile,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 12, color: _muted),
+                ),
+              ),
+              const SizedBox(width: 8),
+              // In-memory streak and stored personal best (never a verdict).
+              // Demo packs hide the chip: their workspace hides the
+              // Best-streak tile, so 'best' would have no explanation there.
+              if (!widget.pack.demo)
+                Semantics(
+                  label:
+                      'Streak ${widget.streak}. Personal best streak: ${widget.best}.',
+                  child: Container(
+                    key: const ValueKey<String>('streak-chip'),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0x33F2B33D),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: const Color(0x66F2B33D)),
+                    ),
+                    child: Text(
+                      'Streak ${widget.streak} · local best ${widget.best}',
+                      style: const TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: _amber,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
           const SizedBox(height: 8),
           LinearProgressIndicator(
             // total == 0 is unlimited: no fixed progress fraction.
@@ -560,22 +609,14 @@ class AnswerCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Row(
-            children: <Widget>[
-              Flexible(
-                child: Text(
-                  '${prompt.hand} · ${prompt.first} '
-                  '${prompt.second}',
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              _VerdictChip(grade: g, rng: prompt.mode == Mode.rng),
-            ],
+          // The hand identity stays visible in review: the banner alone does
+          // not say which hand the verdict belongs to.
+          Text(
+            '${prompt.hand} · ${prompt.first} ${prompt.second}',
+            style: const TextStyle(fontSize: 13, color: _muted),
           ),
+          const SizedBox(height: 6),
+          VerdictBanner(grade: g, rng: prompt.mode == Mode.rng),
           const SizedBox(height: 6),
           _FactsList(feedback: feedback),
           if (spot != null)
@@ -593,8 +634,9 @@ class AnswerCard extends StatelessWidget {
 // ---- shared board pieces (also used by the preview route) -------------------
 
 /// The compact spot table (spec §4): positions, dealer, stacks,
-/// contributions and folded seats, for any 4–9 seat pack. Scrolls
-/// horizontally and scales with large text.
+/// contributions and folded seats, for any 4–9 seat pack. It fits the
+/// available width (cells scale their text down as needed); wider packs
+/// scroll horizontally and everything scales with large text.
 class SpotTable extends StatelessWidget {
   const SpotTable({super.key, required this.pack, required this.spot});
 
@@ -631,8 +673,12 @@ class SpotTable extends StatelessWidget {
           MediaQuery.textScalerOf(context).scale(11) / 11,
         );
         final double minWidth = (64 + 46 * seats.length) * scale;
+        // Fit the available width whenever there is one: six seats stay fully
+        // visible at 360 dp instead of clipping the last column or scrolling
+        // the row labels out of view. Cells shrink their text (FittedBox)
+        // rather than overflow.
         final double width = constraints.maxWidth.isFinite
-            ? max(constraints.maxWidth - 18, minWidth)
+            ? constraints.maxWidth - 18
             : minWidth;
         return Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -1061,17 +1107,24 @@ class _ConfidenceRow extends StatelessWidget {
           'Confidence (optional)',
           style: TextStyle(fontSize: 12, color: _muted),
         ),
-        ChoiceChip(
-          key: const ValueKey<String>('sure'),
-          label: const Text('Sure'),
-          selected: sure == true,
-          onSelected: enabled ? (_) => onSure(true) : null,
+        // 48dp tap strips for both confidence options.
+        SizedBox(
+          height: kMinInteractiveDimension,
+          child: ChoiceChip(
+            key: const ValueKey<String>('sure'),
+            label: const Text('Sure'),
+            selected: sure == true,
+            onSelected: enabled ? (_) => onSure(true) : null,
+          ),
         ),
-        ChoiceChip(
-          key: const ValueKey<String>('unsure'),
-          label: const Text('Unsure'),
-          selected: sure == false,
-          onSelected: enabled ? (_) => onSure(false) : null,
+        SizedBox(
+          height: kMinInteractiveDimension,
+          child: ChoiceChip(
+            key: const ValueKey<String>('unsure'),
+            label: const Text('Unsure'),
+            selected: sure == false,
+            onSelected: enabled ? (_) => onSure(false) : null,
+          ),
         ),
       ],
     );
@@ -1158,21 +1211,7 @@ class _FeedbackCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Row(
-            children: <Widget>[
-              Flexible(
-                child: Text(
-                  _headline(g),
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              _VerdictChip(grade: g, rng: prompt.mode == Mode.rng),
-            ],
-          ),
+          VerdictBanner(grade: g, rng: prompt.mode == Mode.rng),
           const SizedBox(height: 6),
           _FactsList(feedback: feedback),
           if (spot != null)
@@ -1210,17 +1249,6 @@ class _FeedbackCard extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  String _headline(Grade g) {
-    if (prompt.mode == Mode.rng) {
-      return g.error == true ? 'Ticket miss' : 'Correct ticket';
-    }
-    if (g.error == true) return 'Not in the reference';
-    if (isNearTie(g)) return 'Near tie';
-    if (g.supported == true) return 'In the reference';
-    if (g.supported == false) return 'Not in the reference';
-    return 'Unknown';
   }
 }
 
@@ -1294,9 +1322,62 @@ class _FactsList extends StatelessWidget {
   }
 }
 
+/// The post-answer verdict banner (shared by the feedback card, the review
+/// answer card and the preflop preview reveal): one unambiguous wording per
+/// [Grade] — error false 'Correct', true 'Wrong', null 'Not graded' — with
+/// the existing fine-grained fact chip kept as a child ('verdict-fact').
+class VerdictBanner extends StatelessWidget {
+  const VerdictBanner({super.key, required this.grade, required this.rng});
+
+  final Grade grade;
+  final bool rng;
+
+  @override
+  Widget build(BuildContext context) {
+    final (String label, IconData icon, Color color) = switch (grade.error) {
+      false => ('Correct', Icons.check_circle, _good),
+      true => ('Wrong', Icons.cancel, _bad),
+      _ => ('Not graded', Icons.help_outline, _muted),
+    };
+    final (Color bg, Color border) = switch (grade.error) {
+      false => (const Color(0x334ADE80), const Color(0x664ADE80)),
+      true => (const Color(0x33F87171), const Color(0x66F87171)),
+      _ => (Colors.white10, Colors.white12),
+    };
+    return Container(
+      // The banner is identified as a whole by 'verdict-banner'.
+      key: const ValueKey<String>('verdict-banner'),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: border),
+      ),
+      child: Row(
+        children: <Widget>[
+          Icon(icon, size: 20, color: color),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+                color: color,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          _VerdictChip(grade: grade, rng: rng),
+        ],
+      ),
+    );
+  }
+}
+
 /// Verdict chip (spec §6: supported, near tie, unsupported and unknown stay
 /// distinct; RNG execution is graded separately). Shown only after answering,
-/// never before.
+/// never before. Kept as the VerdictBanner's fact child.
 class _VerdictChip extends StatelessWidget {
   const _VerdictChip({required this.grade, required this.rng});
 
@@ -1317,6 +1398,7 @@ class _VerdictChip extends StatelessWidget {
             _ => ('Unknown', _muted),
           };
     return Container(
+      key: const ValueKey<String>('verdict-fact'),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.18),

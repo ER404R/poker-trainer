@@ -11,7 +11,7 @@ import 'package:poker_trainer/study/store.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
-  testWidgets('No packs: maths, weighted equity, glossary and backup', (
+  testWidgets('Bundled charts auto-install: maths, equity, glossary, backup', (
     tester,
   ) async {
     final db = DemoRepository.memory();
@@ -24,6 +24,11 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    // First launch auto-installs the bundled rake-free pack: wait for the
+    // catalog to fill so the backup round-trip below is deterministic.
+    for (var i = 0; i < 200 && (await db.catalog.list()).isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
     Future<void> tap(String text) async {
       final item = find.text(text).first;
       if (item.evaluate().isEmpty) {
@@ -65,6 +70,9 @@ void main() {
     final data = await store.setting(mathKey);
     expect(validMaths(data), isTrue);
     expect(data['records'], hasLength(1));
-    expect(await db.catalog.list(), isEmpty);
+    // The bundled profile survived the round-trip (it is redistributable).
+    final profiles = await db.catalog.list();
+    expect(profiles, isNotEmpty);
+    expect(profiles.map((p) => p.key), contains('gtopen-6-100-nfnd-0-0@2'));
   });
 }

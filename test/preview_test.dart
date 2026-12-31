@@ -1,13 +1,16 @@
 // Widget tests for the experimental preflop preview route
 // (lib/study/preview.dart): the ten-hand cap, the hidden-before-choice
 // reveal, a facing 3-bet spot, next/done navigation, the persistent
-// 'Unverified · preview only' banner and scroll safety at 360 × 800 with
-// scaled text. The route is a pushed Scaffold; nothing is written.
+// 'Unverified · preview only' banner, the verdict banner + streak note and
+// scroll safety at 360 × 800 with scaled text. The route is a pushed
+// Scaffold; only the personal best streak is written.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:poker_trainer/demo/fixture.dart';
+import 'package:poker_trainer/demo/repository.dart';
 import 'package:poker_trainer/packs/pack.dart';
 import 'package:poker_trainer/study/preview.dart';
+import 'package:poker_trainer/study/store.dart';
 import 'package:poker_trainer/study/types.dart';
 
 Pack demoPack() => validatePack(syntheticPack());
@@ -24,12 +27,17 @@ Prompt prompt(String node, {String hand = 'K7s'}) => Prompt(
 
 void main() {
   /// Push the preview route over a host page so route pops are observable.
-  Future<void> pumpPreview(
+  /// Returns the isolated database and store so tests can read the streak.
+  Future<({DemoRepository db, StudyStore store})> pumpPreview(
     WidgetTester tester, {
     required List<Prompt> prompts,
     Size size = const Size(360, 800),
     double scale = 1.0,
   }) async {
+    final db = DemoRepository.memory();
+    addTearDown(db.close);
+    final store = StudyStore(db.database);
+    final pack = demoPack();
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = size;
     addTearDown(tester.view.reset);
@@ -45,8 +53,12 @@ void main() {
                 onPressed: () => Navigator.push<void>(
                   context,
                   MaterialPageRoute<void>(
-                    builder: (_) =>
-                        PreflopPreview(pack: demoPack(), prompts: prompts),
+                    builder: (_) => PreflopPreview(
+                      pack: pack,
+                      prompts: prompts,
+                      store: store,
+                      packKey: pack.key,
+                    ),
                   ),
                 ),
                 child: const Text('Open preview'),
@@ -59,6 +71,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey<String>('open')));
     await tester.pumpAndSettle();
+    return (db: db, store: store);
   }
 
   Future<void> choose(WidgetTester tester, String key) async {
@@ -73,14 +86,15 @@ void main() {
     tester,
   ) async {
     // Twelve hands supplied: the preview offers about ten.
-    await pumpPreview(
+    final (db: db, store: store) = await pumpPreview(
       tester,
       prompts: List<Prompt>.generate(12, (_) => prompt('co-rfi')),
     );
+    final pack = demoPack();
 
-    // Experimental banner throughout and the no-scores note.
+    // Experimental banner throughout and the unscored/streak note.
     expect(find.text('Unverified · preview only'), findsOneWidget);
-    expect(find.textContaining('nothing is saved'), findsOneWidget);
+    expect(find.textContaining('best streak counts'), findsOneWidget);
 
     // Session progress, hero position, cards, pot, to call, history and the
     // pack depth/rake line.
@@ -112,16 +126,34 @@ void main() {
     expect(find.text('Your choice'), findsNothing);
     expect(find.byKey(const ValueKey<String>('advance')), findsNothing);
 
-    // Pick one legal action: the reference appears, the choice is
-    // highlighted, nothing is graded, and the banner stays visible.
+    // Pick one legal action: the verdict banner, the streak note and the
+    // reference appear, the choice is highlighted, and the banner stays.
     await choose(tester, 'action-1');
-    expect(find.text('Reference — K7s'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('verdict-banner')),
+      findsOneWidget,
+    );
+    expect(find.text('Correct'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('preview-streak-note')),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        'Unscored preview — unverified chart, counts toward best '
+        'streak only',
+      ),
+      findsOneWidget,
+    );
     expect(find.text('You chose Raise to 3 BB'), findsOneWidget);
     expect(find.text('Fold 70%'), findsOneWidget);
     expect(find.text('Raise to 3 BB 30%'), findsOneWidget);
     expect(find.text('Your choice'), findsOneWidget);
     expect(find.text('Unverified · preview only'), findsOneWidget);
-    // No verdict, no score, no EV conclusion anywhere in the preview.
+    // The correct pick grew the in-memory streak and the stored best.
+    expect(find.text('Streak 1 · local best 1'), findsOneWidget);
+    expect(await tester.runAsync(() => store.streakBest(pack.key)), 1);
+    // No score, no EV conclusion and no old verdict wording anywhere.
     expect(find.textContaining('In the reference'), findsNothing);
     expect(find.textContaining('Not in the reference'), findsNothing);
     expect(find.text('Error'), findsNothing);
@@ -130,14 +162,21 @@ void main() {
 
     // The reveal replaces the buttons; a second choice is not possible.
     expect(find.byKey(const ValueKey('action-0')), findsNothing);
-    expect(find.text('Reference — K7s').hitTestable(), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('verdict-banner')).hitTestable(),
+      findsOneWidget,
+    );
     expect(find.byKey(const ValueKey<String>('advance')), findsOneWidget);
   });
 
-  testWidgets('facing 3-bet spot shows the real board and a quiet reveal', (
+  testWidgets('facing 3-bet spot shows the real board and the wrong verdict', (
     tester,
   ) async {
-    await pumpPreview(tester, prompts: <Prompt>[prompt('vs-three')]);
+    final (db: db, store: store) = await pumpPreview(
+      tester,
+      prompts: <Prompt>[prompt('vs-three')],
+    );
+    final pack = demoPack();
 
     expect(find.textContaining('Facing 3-bet'), findsOneWidget);
     expect(find.text('Hero · CO'), findsOneWidget);
@@ -152,25 +191,36 @@ void main() {
     expect(find.text('Raise to 24 BB'), findsWidgets);
     expect(find.text('All-in 100 BB'), findsWidgets);
 
-    // Flat call: the reference shows every percentage, the player's choice
-    // is highlighted even against a 100% row, and no verdict follows.
+    // Flat call against the 100% raise: the banner says Wrong, the choice
+    // stays highlighted and the best streak is untouched by the mistake.
     await choose(tester, 'action-1');
+    expect(
+      find.byKey(const ValueKey<String>('verdict-banner')),
+      findsOneWidget,
+    );
+    expect(find.text('Wrong'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('preview-streak-note')),
+      findsOneWidget,
+    );
     expect(find.text('You chose Call to 9 BB'), findsOneWidget);
     expect(find.text('Fold 0%'), findsOneWidget);
     expect(find.text('Call to 9 BB 0%'), findsOneWidget);
     expect(find.text('Raise to 24 BB 100%'), findsOneWidget);
     expect(find.text('All-in 100 BB 0%'), findsOneWidget);
     expect(find.text('Your choice'), findsOneWidget);
+    expect(find.text('Streak 0 · local best 0'), findsOneWidget);
+    expect(await tester.runAsync(() => store.streakBest(pack.key)), 0);
     expect(find.textContaining('In the reference'), findsNothing);
-    expect(find.text('Error'), findsNothing);
     expect(find.textContaining('EV loss'), findsNothing);
   });
 
   testWidgets('next advances hands and done pops the route', (tester) async {
-    await pumpPreview(
+    final (db: db, store: store) = await pumpPreview(
       tester,
       prompts: <Prompt>[prompt('co-rfi'), prompt('co-rfi'), prompt('co-rfi')],
     );
+    final pack = demoPack();
 
     await choose(tester, 'action-0');
     await choose(tester, 'advance');
@@ -184,6 +234,9 @@ void main() {
     expect(find.text('Hand 3 / 3'), findsOneWidget);
 
     await choose(tester, 'action-0');
+    // Three supported folds: the streak and the stored best both grow.
+    expect(find.text('Streak 3 · local best 3'), findsOneWidget);
+    expect(await tester.runAsync(() => store.streakBest(pack.key)), 3);
     // Last hand: Done replaces Next.
     expect(find.byKey(const ValueKey<String>('done')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('advance')), findsNothing);
@@ -204,7 +257,11 @@ void main() {
     );
     expect(find.text('Unverified · preview only'), findsOneWidget);
     await choose(tester, 'action-2');
-    expect(find.text('Reference — K7s'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('verdict-banner')),
+      findsOneWidget,
+    );
+    expect(find.text('Correct'), findsOneWidget);
     expect(find.text('Your choice'), findsOneWidget);
     await choose(tester, 'done');
     expect(find.text('Open preview'), findsOneWidget);
@@ -233,6 +290,9 @@ void main() {
     await choose(tester, 'advance');
     expect(find.text('22 unavailable at this spot.'), findsOneWidget);
     expect(find.byKey(const ValueKey('action-0')), findsNothing);
+    // No pick, no reveal: neither verdict banner nor streak note appears.
+    expect(find.byKey(const ValueKey('verdict-banner')), findsNothing);
+    expect(find.byKey(const ValueKey('preview-streak-note')), findsNothing);
     await choose(tester, 'done');
     expect(find.text('Open preview'), findsOneWidget);
   });

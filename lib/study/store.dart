@@ -58,6 +58,36 @@ class StudyStore {
     return row == null ? {} : jsonDecode(row.read<String>('value'));
   }
 
+  // ---- personal best streaks (preferences table, no schema bump) ----------
+  // Key 'streak:<packKey>', value {best, updatedAtMs}. The current streak
+  // lives in memory (player/preview); only the personal best is stored.
+
+  /// The stored best consecutive-correct streak for [packKey]; 0 when none.
+  Future<int> streakBest(String packKey) async {
+    final prefs = await setting('streak:$packKey');
+    return (prefs['best'] as int?) ?? 0;
+  }
+
+  /// Applies one decision to [packKey]'s personal best. [streak] is the
+  /// in-memory streak after the decision rule (correct: +1, wrong: 0,
+  /// no-verdict: unchanged). Only correct decisions can raise the stored
+  /// best; wrong and no-verdict decisions leave it untouched. Returns the
+  /// stored best.
+  Future<int> recordStreak(
+    String packKey,
+    int streak, {
+    required bool correct,
+  }) async {
+    if (!correct) return streakBest(packKey);
+    final best = await streakBest(packKey);
+    if (streak <= best) return best;
+    await saveSetting('streak:$packKey', {
+      'best': streak,
+      'updatedAtMs': now().millisecondsSinceEpoch,
+    });
+    return streak;
+  }
+
   Future<List<Run>> history(String profile, {int? id}) async {
     final filter = 'r.profile=?${id == null ? '' : ' AND r.id=?'}';
     final vars = [Variable(profile), if (id != null) Variable(id)];

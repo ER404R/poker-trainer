@@ -1,19 +1,18 @@
-/// Milestone 2 solution manager (spec §3, §7, §10): the installed profiles
-/// plus the built-in demo, the import flow (pick → preview metadata, node
-/// coverage, warnings, gaps and duplicate conflicts → confirm), manual
-/// verification checklists with an evidence record, and the coverage grid.
+/// Milestone 2 solution manager (spec §3, §7, §10): the installed profiles,
+/// the import flow (pick → preview metadata, node coverage, warnings, gaps
+/// and duplicate conflicts → confirm), manual verification checklists with
+/// an evidence record, and the coverage grid.
 ///
 /// Rules kept visible in the UI: imports land unverified and never activate
-/// automatically; rollback is just selecting an older revision; the built-in
-/// demo is activated with a null key; verification is manual cross-checking
-/// only and never trusts a file's self-declared flags; the coverage grid
-/// reports gaps explicitly instead of implying completeness.
+/// automatically; rollback is just selecting an older revision; verification
+/// is manual cross-checking only and never trusts a file's self-declared
+/// flags; the coverage grid reports gaps explicitly instead of implying
+/// completeness.
 library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../demo/model.dart' show kDemoPackId;
 import 'betting.dart';
 import 'catalog.dart';
 import 'labels.dart';
@@ -37,27 +36,6 @@ const List<String> kVerificationChecks = [
       'including mixed actions, raises and EVs where available',
   'Observed differences and rounding tolerances are recorded',
 ];
-
-/// The built-in demo is not a stored catalog row (catalog.dart), so the
-/// manager presents it from this fixed summary. It is synthetic data and is
-/// never eligible for verification; activating it means a null key.
-const Profile kDemoProfile = Profile(
-  key: 'demo',
-  id: kDemoPackId,
-  digest: 'demo',
-  tree: 'Synthetic RFI only',
-  revision: 1,
-  seatCount: 6,
-  stackMbb: 100000,
-  active: false,
-  demo: true,
-  verified: false,
-  record: null,
-  rake: {'percent': 0, 'capMbb': 0, 'rule': 'none', 'dropMbb': 0},
-  coverage: {
-    'RFI': ['CO'],
-  },
-);
 
 /// Stable identity of a rake map for grouping and filtering, independent of
 /// declaration order.
@@ -115,7 +93,6 @@ class _SolutionManagerState extends ConsumerState<SolutionManager> {
   }
 
   /// Activate a profile (or roll back to an older revision by selecting it).
-  /// The built-in demo is activated with a null key.
   Future<void> _activate(String? key) => _run(() async {
     await ref.read(catalogProvider).activate(key);
     ref.invalidate(profilesProvider);
@@ -163,13 +140,10 @@ class _SolutionManagerState extends ConsumerState<SolutionManager> {
   Widget _body(List<Profile> profiles) {
     final active = profiles.where((p) => p.active).toList();
     final study = profiles.where((p) => !p.demo).toList();
-    // The built-in demo occupies the activation slot whenever no stored
-    // profile is active (catalog.dart: a null activation key resolves to it).
-    final demoActive = active.isEmpty;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
       children: [
-        _ActiveCard(active.isEmpty ? kDemoProfile : active.first),
+        if (active.isNotEmpty) _ActiveCard(active.first),
         const SizedBox(height: 16),
         FilledButton.icon(
           key: const ValueKey('import_pack'),
@@ -191,6 +165,13 @@ class _SolutionManagerState extends ConsumerState<SolutionManager> {
           style: Theme.of(context).textTheme.titleMedium,
         ),
         const SizedBox(height: 8),
+        if (profiles.isEmpty)
+          Text(
+            'None yet — import a pack above.',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
         for (final profile in profiles)
           _ProfileTile(
             profile: profile,
@@ -203,19 +184,11 @@ class _SolutionManagerState extends ConsumerState<SolutionManager> {
                     builder: (_) => _VerifyDialog(profile: p),
                   ),
           ),
-        _ProfileTile(
-          profile: kDemoProfile,
-          busy: _busy,
-          active: demoActive,
-          onUse: _activate,
-          onVerify: null, // Demo data is never eligible for verification.
-        ),
         const SizedBox(height: 24),
         _CoverageGrid(profiles: study, onImport: _import),
         const SizedBox(height: 12),
         Text(
-          'The coverage grid counts installed study profiles only. The '
-          'synthetic demo is not solver data and is excluded.',
+          'The coverage grid counts installed study profiles only.',
           style: Theme.of(context).textTheme.bodySmall
               ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
         ),
@@ -305,7 +278,6 @@ class _ProfileTile extends StatelessWidget {
     required this.busy,
     required this.onUse,
     required this.onVerify,
-    this.active,
   });
 
   final Profile profile;
@@ -315,22 +287,14 @@ class _ProfileTile extends StatelessWidget {
   /// Null hides the verification entry point: demo data is never eligible.
   final void Function(Profile profile)? onVerify;
 
-  /// Overrides the stored profile's active flag (the built-in demo is active
-  /// exactly when no stored profile claims the activation slot).
-  final bool? active;
-
   @override
   Widget build(BuildContext context) {
-    final isActive = active ?? profile.active;
     final subtitle = StringBuffer()
-      ..writeln(identical(profile, kDemoProfile) ? 'Built-in' : profile.id)
+      ..writeln(profile.id)
       ..write(
         '${profile.seatCount}-max · ${bb(profile.stackMbb)} · rev '
         '${profile.revision} · ${rakeLabel(profile.rake)}',
       );
-    if (profile.demo) {
-      subtitle.write(' · synthetic demo, not eligible for verification');
-    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -348,7 +312,7 @@ class _ProfileTile extends StatelessWidget {
             children: [Text(profile.tree), _StatusChip(profile.status)],
           ),
           subtitle: Text(subtitle.toString()),
-          trailing: isActive
+          trailing: profile.active
               ? Icon(
                   Icons.check_circle,
                   key: ValueKey('active_${profile.key}'),
@@ -356,12 +320,14 @@ class _ProfileTile extends StatelessWidget {
                 )
               : TextButton(
                   key: ValueKey('use_${profile.key}'),
-                  // The built-in demo is activated with a null key.
-                  onPressed: busy
-                      ? null
-                      : () => onUse(
-                          identical(profile, kDemoProfile) ? null : profile.key,
-                        ),
+                  onPressed: busy ? null : () => onUse(profile.key),
+                  // 48dp tap target for the narrow activation control.
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(
+                      kMinInteractiveDimension,
+                      kMinInteractiveDimension,
+                    ),
+                  ),
                   child: const Text('Use'),
                 ),
         ),

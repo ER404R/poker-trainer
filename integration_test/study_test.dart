@@ -184,7 +184,7 @@ void main() {
     }
   });
 
-  testWidgets('Install exercises, drill, relaunch during a blind assessment', (
+  testWidgets('Import a pack, drill, relaunch during a blind assessment', (
     tester,
   ) async {
     final dir = await Directory.systemTemp.createTemp('study');
@@ -194,6 +194,12 @@ void main() {
       await db.close();
       await dir.delete(recursive: true);
     });
+    // Import a pack up front: with a non-empty catalog the first-launch
+    // bundled install is a no-op, and activating the demo fixture lands the
+    // app straight in the workspace ('Choose exercise' with no demo tiles).
+    final fixture = validatePack(syntheticPack());
+    await db.catalog.install(fixture);
+    await db.catalog.activate(fixture.key);
     Future<void> start() async {
       await tester.pumpWidget(
         ProviderScope(
@@ -212,22 +218,12 @@ void main() {
     }
 
     await start();
-    final install = find.byKey(const ValueKey('examples'));
     final list = find
         .descendant(
           of: find.byType(ListView),
           matching: find.byType(Scrollable),
         )
         .first;
-    await tester.scrollUntilVisible(install, 180, scrollable: list);
-    await tap(install);
-    for (
-      var i = 0;
-      i < 80 && find.text('Choose exercise').evaluate().isEmpty;
-      i++
-    ) {
-      await tester.pump(const Duration(milliseconds: 100));
-    }
     await tap(find.text('Choose exercise'));
     final launch = find.byKey(const ValueKey('launch'));
     await tester.scrollUntilVisible(launch, 150, scrollable: list);

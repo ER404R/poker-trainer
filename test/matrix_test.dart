@@ -19,11 +19,14 @@ Future<void> pumpMatrix(
   Map<String, List<double>>? previous,
   void Function(List<String>)? onPractise,
   Size size = const Size(360, 800),
+  double textScale = 1.0,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
+  tester.platformDispatcher.textScaleFactorTestValue = textScale;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   await tester.pumpWidget(
     MaterialApp(
       theme: ThemeData(colorScheme: ColorScheme.dark(primary: kMatrixRaise)),
@@ -44,7 +47,12 @@ Future<void> pumpMatrix(
 }
 
 Future<void> showList(WidgetTester tester) async {
-  await tester.tap(find.text('List'));
+  await tester.tap(
+    find.descendant(
+      of: find.byKey(const ValueKey('viewToggle')),
+      matching: find.text('List'),
+    ),
+  );
   await tester.pumpAndSettle();
 }
 
@@ -90,6 +98,11 @@ void main() {
   ) async {
     await pumpMatrix(tester, reconstruct: true);
     await showList(tester);
+    // The cycle control is a >=48dp touch target.
+    expect(
+      tester.getSize(find.byKey(const ValueKey('cycle_AKs'))).height,
+      greaterThanOrEqualTo(48),
+    );
     await tester.tap(find.byKey(const ValueKey('cycle_AKs')));
     await tester.pumpAndSettle();
     expect(find.text('25%'), findsOneWidget);
@@ -437,6 +450,51 @@ void main() {
     // zoom toggle remains usable.
     expect(find.byKey(const ValueKey('cell_AA')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('zoomToggle')));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('360x800 at text scale 1.4 renders without overflow', (
+    tester,
+  ) async {
+    // Mirrors the narrow-window cases with scaled text: the view switch,
+    // grid and editing controls must all survive 360x800 @ 1.4.
+    await pumpMatrix(tester, size: const Size(360, 800), textScale: 1.4);
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const ValueKey('cell_AA')), findsOneWidget);
+    expect(find.byKey(const ValueKey('viewToggle')), findsOneWidget);
+    await showList(tester);
+    expect(find.byKey(const ValueKey('row_AA')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await pumpMatrix(
+      tester,
+      reconstruct: true,
+      size: const Size(360, 800),
+      textScale: 1.4,
+    );
+    expect(tester.takeException(), isNull);
+    // The state survives the second pump: switch back to the grid view.
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const ValueKey('viewToggle')),
+        matching: find.text('Grid'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    // The action pickers keep >=48dp touch strips at the scaled size.
+    expect(
+      tester.getSize(find.byKey(const ValueKey('paintAction'))).height,
+      greaterThanOrEqualTo(48),
+    );
+    expect(
+      tester.getSize(find.byKey(const ValueKey('baselineAction'))).height,
+      greaterThanOrEqualTo(48),
+    );
+    await tester.tap(find.byKey(const ValueKey('cell_AKs')));
+    await tester.pumpAndSettle();
+    expect(find.text('AKs • 4 combos'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });

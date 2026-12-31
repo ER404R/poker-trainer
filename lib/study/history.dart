@@ -544,7 +544,7 @@ class _StudyHistoryState extends State<StudyHistory> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
       children: [
-        Text('History', style: theme.textTheme.headlineSmall),
+        Text('Review', style: theme.textTheme.headlineSmall),
         if (widget.insights != null) widget.insights!,
         if (widget.pack.demo)
           const Padding(

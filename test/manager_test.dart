@@ -266,20 +266,21 @@ Future<void> _scrollTo(WidgetTester tester, Finder finder) async {
 }
 
 void main() {
-  testWidgets('lists installed profiles with statuses and the built-in demo', (
-    tester,
-  ) async {
+  testWidgets('lists installed profiles with statuses', (tester) async {
     final catalog = _MemoryCatalog([
       _profile(key: 'alpha@1', tree: 'Alpha', active: true),
       _profile(key: 'beta@1', tree: 'Beta', verified: true, record: 'ok'),
     ]);
     await _pump(tester, catalog);
-    // Installed profiles and the demo are all listed with distinct statuses.
+    // Installed profiles are listed with distinct statuses.
     expect(find.text('Alpha'), findsWidgets); // tile plus active card
     expect(find.text('Beta'), findsOneWidget);
     expect(find.textContaining('Unverified'), findsWidgets);
     expect(find.textContaining('Verified'), findsWidgets);
-    // Selecting another profile activates it; the demo then offers Use.
+    // No built-in demo entry point remains.
+    expect(find.byKey(const ValueKey('use_demo')), findsNothing);
+    expect(find.byKey(const ValueKey('profile_demo')), findsNothing);
+    // Selecting another profile activates it.
     await _tap(tester, find.byKey(const ValueKey('use_beta@1')));
     expect(catalog.activations, ['beta@1']);
     expect(find.byKey(const ValueKey('active_beta@1')), findsOneWidget);
@@ -290,11 +291,6 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.byKey(const ValueKey('use_alpha@1')), findsOneWidget);
-    await _tap(tester, find.byKey(const ValueKey('use_demo')));
-    expect(find.textContaining('Demo'), findsWidgets);
-    // The built-in demo is activated with a null key.
-    expect(catalog.activations, ['beta@1', 'null']);
-    expect(find.byKey(const ValueKey('active_demo')), findsOneWidget);
   });
 
   testWidgets('rollback is selecting the older revision', (tester) async {
@@ -457,10 +453,11 @@ void main() {
       'and demo data is not eligible', (tester) async {
     final catalog = _MemoryCatalog([
       _profile(key: 'alpha@1', tree: 'Alpha', active: true),
+      _profile(key: 'synthetic@1', tree: 'Synthetic', demo: true),
     ]);
     await _pump(tester, catalog);
-    // The built-in demo has no verification entry point.
-    expect(find.byKey(const ValueKey('verify_demo')), findsNothing);
+    // A demo profile has no verification entry point.
+    expect(find.byKey(const ValueKey('verify_synthetic@1')), findsNothing);
     await _tap(tester, find.byKey(const ValueKey('verify_alpha@1')));
     final record = find.byKey(const ValueKey('record_verification'));
     expect(tester.widget<FilledButton>(record).onPressed, isNull);
@@ -523,6 +520,16 @@ void main() {
     // Two profiles cover 6-max 100 BB for the default scenario (RFI).
     await _scrollTo(tester, find.text('Coverage'));
     expect(find.textContaining('1 of 12'), findsOneWidget);
+    // Coverage copy: installed study profiles only, no demo claims.
+    await _scrollTo(
+      tester,
+      find.textContaining('counts installed study profiles only'),
+    );
+    expect(
+      find.text('The coverage grid counts installed study profiles only.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('synthetic demo'), findsNothing);
     await _tap(tester, find.byKey(const ValueKey('cell_6x100')));
     await _scrollTo(tester, find.textContaining('actors: CO, BTN'));
     expect(find.textContaining('actors: CO, BTN'), findsOneWidget);

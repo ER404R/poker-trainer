@@ -98,6 +98,7 @@ void main() {
     await tester.pumpAndSettle();
     await tap(find.text('Preflop'));
     await tap(find.text('Facing a 3-bet').first);
+    await tap(find.byKey(const ValueKey('moreOptions')));
     await tap(find.byKey(const ValueKey('launch')));
     final preview = tester.widget<PreflopPreview>(find.byType(PreflopPreview));
     final available = pack.nodes
@@ -112,7 +113,10 @@ void main() {
       expect(spot.hands[prompt.hand]!.reachable, isTrue);
     }
     await tap(find.byKey(const ValueKey('action-0')));
-    expect(find.textContaining('Reference —'), findsOneWidget);
+    // The reveal shows the shared verdict banner, the unscored-preview note
+    // and the outcome/split rows below.
+    expect(find.byKey(const ValueKey('verdict-banner')), findsOneWidget);
+    expect(find.byKey(const ValueKey('preview-streak-note')), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
     await select('Hero', hero);
@@ -125,9 +129,10 @@ void main() {
     final single = tester.widget<PreflopPreview>(find.byType(PreflopPreview));
     expect(single.prompts.single.node, target.id);
     expect(single.prompts.single.hand, 'T9s');
-    expect(find.textContaining('Reference —'), findsNothing);
+    // A fresh hand reveals nothing until an action is picked.
+    expect(find.byKey(const ValueKey('verdict-banner')), findsNothing);
     await tap(find.byKey(const ValueKey('action-1')));
-    expect(find.text('Reference — T9s'), findsOneWidget);
+    expect(find.byKey(const ValueKey('verdict-banner')), findsOneWidget);
     for (final (i, p) in row.p.indexed) {
       expect(
         find.text('${choiceLabel(target, i, pack.stackMbb)} ${percentage(p)}'),

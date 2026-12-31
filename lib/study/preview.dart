@@ -3,28 +3,34 @@
 /// to [kPreviewHandLimit] hands of a pack that has never been verified.
 ///
 /// Preview contract:
-/// - the 'Unverified · preview only' banner stays visible throughout and the
-///   body notes that nothing is saved — no scores;
-/// - no writes of any kind: no StudyStore, no Run, no saved scores, no
-///   verification. State is in-memory only and dies with the route;
+/// - the 'Unverified · preview only' banner stays visible throughout; each
+///   pick shows the shared VerdictBanner plus the note 'Unscored preview —
+///   unverified chart, counts toward best streak only';
+/// - no training writes: no StudyStore run, no saved scores, no verification.
+///   The only persistence is the personal best streak in the preferences
+///   table; the rest of the state is in-memory and dies with the route;
 /// - one legal action per spot: reference action percentages stay hidden
 ///   until the player picks, then every action shows its percentage with the
-///   player's choice highlighted — no verdict, no score, no EV conclusion;
+///   player's choice highlighted;
 /// - 'Next' advances through the session and 'Done' on the last hand pops
-///   the route; back pops too because nothing is saved;
+///   the route; back pops too because nothing else is saved;
 /// - scroll-safe at 360 × 800 with scaled text, large touch targets, preflop
 ///   only. The compact table, cards and history follow the same pattern as
 ///   lib/study/question.dart.
 library;
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../packs/labels.dart';
 import '../packs/pack.dart' show Pack, Spot, Strategy;
+import 'engine.dart' show Grade, grade;
 import 'feedback.dart' show spotOf;
 import 'question.dart'
-    show HeroCards, HistoryTags, PotLine, SpotTable, outcomeText;
-import 'types.dart' show Attempt, Prompt;
+    show HeroCards, HistoryTags, PotLine, SpotTable, VerdictBanner, outcomeText;
+import 'store.dart';
+import 'types.dart' show Attempt, Mode, Prompt;
 
 // Dark, high-contrast palette mirroring lib/study/question.dart.
 const Color _cardBg = Color(0xFF192630);
@@ -45,12 +51,21 @@ const int kPreviewHandLimit = 10;
 
 /// The experimental preflop preview. [pack] is an unverified imported pack
 /// (its status is never trusted or changed here) and [prompts] are the
-/// candidate hands; at most [kPreviewHandLimit] of them are offered.
+/// candidate hands; at most [kPreviewHandLimit] of them are offered. [store]
+/// and [packKey] persist only the personal best streak.
 class PreflopPreview extends StatefulWidget {
-  const PreflopPreview({super.key, required this.pack, required this.prompts});
+  const PreflopPreview({
+    super.key,
+    required this.pack,
+    required this.prompts,
+    required this.store,
+    required this.packKey,
+  });
 
   final Pack pack;
   final List<Prompt> prompts;
+  final StudyStore store;
+  final String packKey;
 
   @override
   State<PreflopPreview> createState() => _PreflopPreviewState();
@@ -60,7 +75,23 @@ class _PreflopPreviewState extends State<PreflopPreview> {
   int _index = 0;
   int? _choice;
 
+  // Same streak rule as the scored player: correct +1, wrong 0, no verdict
+  // unchanged. Only the personal best reaches the store.
+  int _streak = 0;
+  int _best = 0;
+
   int get _count => widget.prompts.length.clamp(0, kPreviewHandLimit);
+
+  @override
+  void initState() {
+    super.initState();
+    _loadBest();
+  }
+
+  Future<void> _loadBest() async {
+    final best = await widget.store.streakBest(widget.packKey);
+    if (mounted) setState(() => _best = best);
+  }
 
   @override
   void didUpdateWidget(PreflopPreview oldWidget) {
@@ -68,13 +99,39 @@ class _PreflopPreviewState extends State<PreflopPreview> {
     if (oldWidget.prompts != widget.prompts) {
       _index = 0;
       _choice = null;
+      _streak = 0;
     }
+    // A different pack carries a different personal best: reload it, the
+    // same way a prompt change resets the session state.
+    if (oldWidget.packKey != widget.packKey) _loadBest();
   }
 
   /// One legal action per spot: the first pick wins, nothing changes after.
+  /// The pick is graded for the banner and the streak; nothing else is
+  /// written.
   void _choose(int index) {
     if (_choice != null) return;
     setState(() => _choice = index);
+    unawaited(_recordStreak());
+  }
+
+  Future<void> _recordStreak() async {
+    final Grade g = grade(widget.pack, widget.prompts[_index], choice: _choice);
+    // Same verdict source of truth as the scored player: error false is a
+    // correct decision, true is wrong, null is no verdict (unchanged).
+    final bool? correct = switch (g.error) {
+      false => true,
+      true => false,
+      _ => null,
+    };
+    if (correct == null) return;
+    _streak = correct ? _streak + 1 : 0;
+    final best = await widget.store.recordStreak(
+      widget.packKey,
+      _streak,
+      correct: correct,
+    );
+    if (mounted) setState(() => _best = best);
   }
 
   void _advance() {
@@ -108,7 +165,7 @@ class _PreflopPreviewState extends State<PreflopPreview> {
         child: Column(
           children: <Widget>[
             // Always visible: the preview is explicitly unverified, preflop
-            // only and saves nothing.
+            // only; only the best streak is written (see the reveal note).
             _banner(),
             Expanded(
               child: prompt == null
@@ -215,7 +272,8 @@ class _PreflopPreviewState extends State<PreflopPreview> {
           ),
           SizedBox(height: 2),
           Text(
-            'Choose an action to see the split. No scores, nothing is saved.',
+            'Choose an action to see the split. Nothing is scored; the best '
+            'streak counts.',
             style: TextStyle(fontSize: 12, color: _muted),
           ),
         ],
@@ -274,14 +332,22 @@ class _PreflopPreviewState extends State<PreflopPreview> {
           valueColor: const AlwaysStoppedAnimation<Color>(_mint),
         ),
         const SizedBox(height: 6),
+        // Same in-memory streak rule as the scored player; only the best is
+        // persisted (preview-streak-note in the reveal explains it).
+        Text(
+          'Streak $_streak · local best $_best',
+          style: const TextStyle(fontSize: 12, color: _amber),
+        ),
+        const SizedBox(height: 6),
         Text(profile, style: const TextStyle(fontSize: 12, color: _muted)),
       ],
     );
   }
 }
 
-/// The post-choice reveal: every modeled action with its reference
-/// percentage, the player's choice highlighted, nothing graded.
+/// The post-choice reveal: the shared verdict banner with the streak note,
+/// then every modeled action with its reference percentage and the player's
+/// choice highlighted.
 class _RevealCard extends StatelessWidget {
   const _RevealCard({
     required this.pack,
@@ -299,15 +365,22 @@ class _RevealCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The same grading source of truth as the scored player: the preview
+    // check is not scored, but the streak counts.
+    final Grade g = grade(pack, prompt, choice: choice);
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: _cardDeco,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
+          VerdictBanner(grade: g, rng: prompt.mode == Mode.rng),
+          const SizedBox(height: 6),
           Text(
-            'Reference — ${prompt.hand}',
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+            'Unscored preview — unverified chart, counts toward best '
+            'streak only',
+            key: const ValueKey<String>('preview-streak-note'),
+            style: const TextStyle(fontSize: 12, color: _muted),
           ),
           const SizedBox(height: 2),
           Text(

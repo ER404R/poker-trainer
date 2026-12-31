@@ -72,8 +72,8 @@ class Catalog {
 
   /// Creates the pack tables and the activation slot. Called from the demo
   /// schema's onCreate and its v1 -> v2 upgrade, so it must be additive and
-  /// idempotent (IF NOT EXISTS / OR IGNORE). The built-in demo is not a
-  /// stored row: activate(null) resolves to it.
+  /// idempotent (IF NOT EXISTS / OR IGNORE). The seeded null key means
+  /// nothing is active until a profile is activated.
   static Future<void> createPackTables(GeneratedDatabase db) async {
     await db.customStatement('''
 CREATE TABLE IF NOT EXISTS packs (
@@ -106,8 +106,8 @@ CREATE TABLE IF NOT EXISTS pack_nodes (
   node_json TEXT NOT NULL,
   PRIMARY KEY (pack_key, node_index)
 )''');
-    // One activation slot; a null key means the built-in demo is active.
-    // The demo itself is not a stored row: activate(null) resolves to it.
+    // One activation slot; a null key means nothing is active. list() marks
+    // a profile active only when its key matches the slot.
     await db.customStatement('''
 CREATE TABLE IF NOT EXISTS active_profile (
   id INTEGER PRIMARY KEY,
@@ -201,8 +201,9 @@ CREATE TABLE IF NOT EXISTS active_profile (
     return pack;
   }
 
-  /// Switches the active profile, or rolls back: a null key activates the
-  /// built-in demo. Reactivating an earlier key is the rollback path.
+  /// Switches the active profile, or rolls back: Reactivating an earlier key
+  /// is the rollback path. A null key clears activation — nothing is active
+  /// (list() then marks no profile active).
   Future<void> activate(String? key) async {
     if (key != null && await _rowByKey(key) == null) {
       throw StateError('Unknown pack $key.');

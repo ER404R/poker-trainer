@@ -3,6 +3,8 @@
 // index, total = 0 unlimited, ValueKey('action-$i') and ValueKey('advance'),
 // answer non-null only during feedback, double-submit guard, assessment
 // suppression, Learn hint, Frequency split editor, visible RNG ticket.
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,6 +14,16 @@ import 'package:poker_trainer/study/question.dart';
 import 'package:poker_trainer/study/types.dart';
 
 Pack demoPack() => validatePack(syntheticPack());
+
+/// Non-demo variant of the fixture: the streak chip is hidden for demo
+/// packs, so the chip contract is asserted on this one. Verification is
+/// irrelevant to the Question widget.
+Pack studyPack() {
+  final Map<String, dynamic> raw =
+      jsonDecode(syntheticPack()) as Map<String, dynamic>;
+  raw['status'] = 'unverified';
+  return validatePack(jsonEncode(raw));
+}
 
 Prompt prompt(
   String hand, {
@@ -50,14 +62,19 @@ void main() {
     bool assessment = false,
     bool busy = false,
     Attempt? answer,
+    int streak = 0,
+    int best = 0,
+    Pack? pack,
   }) => Question(
-    pack: demoPack(),
+    pack: pack ?? demoPack(),
     prompt: prompt,
     index: index,
     total: total,
     assessment: assessment,
     busy: busy,
     answer: answer,
+    streak: streak,
+    best: best,
     submit: submitted.add,
     onNext: () => nextCount++,
     onMatrix: () => matrixCount++,
@@ -138,7 +155,14 @@ void main() {
       find.text('Reference: Fold 70% · Raise to 3 BB 30%.'),
       findsOneWidget,
     );
-    expect(find.text('In the reference'), findsOneWidget);
+    // The verdict banner carries one unambiguous wording; the fine-grained
+    // fact chip stays as its child.
+    expect(
+      find.byKey(const ValueKey<String>('verdict-banner')),
+      findsOneWidget,
+    );
+    expect(find.text('Correct'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('verdict-fact')), findsOneWidget);
     expect(find.text('In range'), findsOneWidget);
     expect(
       find.textContaining('Estimate the full split next.'),
@@ -309,8 +333,14 @@ void main() {
       find.text('Reference mapping: Fold 00–69 · Raise to 3 BB 70–99.'),
       findsOneWidget,
     );
-    // Heading and verdict chip both report the execution miss.
-    expect(find.text('Ticket miss'), findsWidgets);
+    // The banner reports the execution miss unambiguously; the fact chip
+    // keeps the RNG wording.
+    expect(
+      find.byKey(const ValueKey<String>('verdict-banner')),
+      findsOneWidget,
+    );
+    expect(find.text('Wrong'), findsOneWidget);
+    expect(find.text('Ticket miss'), findsOneWidget);
   });
 
   testWidgets('unlimited sessions, busy guard and skipped status', (
@@ -388,12 +418,18 @@ void main() {
         ),
       ),
     );
-    expect(find.text('K7s · K♠ 7♠'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('verdict-banner')),
+      findsOneWidget,
+    );
+    expect(find.text('Correct'), findsOneWidget);
     expect(find.text('In range'), findsOneWidget);
     expect(
       find.text('Reference: Fold 70% · Raise to 3 BB 30%.'),
       findsOneWidget,
     );
+    // The hand identity stays visible in review.
+    expect(find.text('K7s · K♠ 7♠'), findsOneWidget);
     expect(find.textContaining('Nearest contrast:'), findsOneWidget);
 
     await pump(
@@ -412,6 +448,33 @@ void main() {
       find.text('Timed out — no answer recorded. Not recorded as a fold.'),
       findsOneWidget,
     );
+    // A skipped/timeout attempt has no grade: the banner says so explicitly.
+    expect(find.text('Not graded'), findsOneWidget);
     expect(find.text('Unknown'), findsOneWidget);
+  });
+
+  testWidgets('streak chip shows the in-memory streak and stored best', (
+    tester,
+  ) async {
+    // The chip is neutral information, never a verdict: it shows the current
+    // streak and the personal best exactly as the player passes them. Demo
+    // packs hide the chip entirely (no Best-streak tile to explain it).
+    await pump(tester, question(prompt: prompt('K7s'), pack: studyPack()));
+    expect(find.byKey(const ValueKey<String>('streak-chip')), findsOneWidget);
+    expect(find.text('Streak 0 · local best 0'), findsOneWidget);
+
+    await pump(
+      tester,
+      question(prompt: prompt('K7s'), streak: 2, best: 7, pack: studyPack()),
+    );
+    expect(find.text('Streak 2 · local best 7'), findsOneWidget);
+    // No verdict wording leaks into the pre-answer header.
+    expect(find.text('Correct'), findsNothing);
+    expect(find.text('Wrong'), findsNothing);
+  });
+
+  testWidgets('streak chip is hidden for demo packs', (tester) async {
+    await pump(tester, question(prompt: prompt('K7s')));
+    expect(find.byKey(const ValueKey<String>('streak-chip')), findsNothing);
   });
 }
