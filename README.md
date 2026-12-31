@@ -1,6 +1,6 @@
 # Poker Trainer — offline study
 
-Implementation of [the V1 specification](PokerTrainer-V1-r2.md). The included
+Implementation of the V1 specification. The included
 data is for software demonstration, **not a study-ready strategy**. It uses no solver,
 account, backend, analytics or remote content. Sessions are local to the device.
 
@@ -121,6 +121,10 @@ betting, not how much equity a player can realize.
    keep the revision unverified. A verified subset is still partial coverage.
 
 ## Build and check
+
+For signed ARM64 releases, signing key backups and Obtainium setup, see
+[Android distribution](docs/DISTRIBUTION.md). Obtainium needs at least
+one published GitHub Release.
 
 Use the stable Flutter SDK with the Android toolchain and/or Linux desktop
 toolchain. See `flutter doctor -v`. From the project root:

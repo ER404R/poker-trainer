@@ -35,6 +35,13 @@ migrate_working_dir/
 
 # Private solver material and local user history
 /private/
+/PokerTrainer-V1-r2.md
+/.release-private/
+*.jks
+*.keystore
+*.p12
+key.properties
+__pycache__/
 *.sqlite*
 *.db
 
