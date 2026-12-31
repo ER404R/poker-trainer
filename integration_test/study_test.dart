@@ -19,6 +19,56 @@ import 'package:poker_trainer/study/types.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  testWidgets('Baseline → reconstruct → practise the largest gaps', (
+    tester,
+  ) async {
+    final db = DemoRepository.memory();
+    addTearDown(db.close);
+    final pack = validatePack(syntheticPack());
+    await db.catalog.install(pack);
+    await db.catalog.activate(pack.key);
+    final store = StudyStore(db.database);
+    final run = await store.start(
+      pack.key,
+      Mode.diagnostic,
+      37,
+      selectPrompts(pack, seed: 37, mode: Mode.drill, count: 1, node: 'co-rfi'),
+    );
+    await store.submit(run, const Attempt(choice: 0));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [repositoryProvider.overrideWithValue(db)],
+        child: const PokerTrainer(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    Future<void> tap(Finder item) async {
+      await tester.scrollUntilVisible(
+        item,
+        150,
+        scrollable: find
+            .descendant(
+              of: find.byType(ListView),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(item);
+      await tester.pumpAndSettle();
+    }
+
+    await tap(find.text('Reconstruct CO opening range'));
+    await tester.tap(find.byKey(const ValueKey('submitButton')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('coverage 169/169'), findsOneWidget);
+    await tap(find.byKey(const ValueKey('practiseButton')));
+    expect(find.byType(Question), findsOneWidget);
+    final saved = (await store.history(pack.key)).first;
+    expect(saved.mode, Mode.repair);
+    expect(saved.prompts, hasLength(3));
+    expect((await store.drawings(pack.key)).single.answers, hasLength(169));
+  });
   testWidgets('Offline exercise modes save independent responses', (
     tester,
   ) async {

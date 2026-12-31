@@ -9,8 +9,11 @@ import '../packs/labels.dart';
 import '../packs/manager.dart';
 import '../packs/pack.dart';
 import '../packs/providers.dart';
+import 'coach.dart';
+import 'contrast.dart';
 import 'engine.dart';
 import 'history.dart';
+import 'lessons.dart';
 import 'library.dart';
 import 'matrix.dart';
 import 'providers.dart';
@@ -48,11 +51,12 @@ class _WorkspaceState extends ConsumerState<Workspace> {
     Mode mode,
     Json filters, {
     List<Prompt>? set,
+    int? selectionSeed,
   }) async {
     if (busy) return;
     setState(() => busy = true);
     try {
-      final seed = Random().nextInt(1 << 31);
+      final seed = selectionSeed ?? Random().nextInt(1 << 31);
       final count = filters['count'] as int? ?? 10;
       final prompts =
           set ??
@@ -129,6 +133,7 @@ class _WorkspaceState extends ConsumerState<Workspace> {
             onPressed: manage,
             child: const Text('Solution manager'),
           ),
+          const LessonLink(),
         ],
       );
     }
@@ -174,6 +179,43 @@ class _WorkspaceState extends ConsumerState<Workspace> {
       );
     }
 
+    Future<void> annotate(Run run, int index, String note, bool marked) async {
+      await store.annotate(run, index, note, marked);
+      if (mounted) ref.invalidate(runsProvider(pack.key));
+    }
+
+    Widget coach({bool retention = false}) => Coach(
+      pack: pack,
+      store: store,
+      runs: finished,
+      demo: profile.demo,
+      retention: retention,
+      launch: (mode, seed, prompts) {
+        if (active != null) {
+          notify('Finish the current session first.');
+          return;
+        }
+        start(pack, mode, {}, set: prompts, selectionSeed: seed);
+      },
+      review: (run) => Navigator.push<void>(
+        context,
+        MaterialPageRoute(
+          builder: (_) => Scaffold(
+            appBar: AppBar(title: Text(run.mode.title)),
+            body: SafeArea(
+              child: Summary(
+                run: run,
+                pack: pack,
+                inspect: inspect,
+                retry: practise,
+                annotate: annotate,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
     if (widget.tab == 'ranges') {
       return StudyLibrary(
         pack: pack,
@@ -189,10 +231,17 @@ class _WorkspaceState extends ConsumerState<Workspace> {
         pack: pack,
         inspect: inspect,
         retry: practise,
-        annotate: (run, index, note, marked) async {
-          await store.annotate(run, index, note, marked);
-          if (mounted) ref.invalidate(runsProvider(pack.key));
-        },
+        annotate: annotate,
+        insights: Column(
+          children: [
+            coach(retention: true),
+            ListTile(
+              leading: const Icon(Icons.grid_on),
+              title: const Text('Previous range drawings'),
+              onTap: () => widget.select('ranges'),
+            ),
+          ],
+        ),
       );
     }
     final train = widget.tab == 'train';
@@ -232,6 +281,7 @@ class _WorkspaceState extends ConsumerState<Workspace> {
             label: const Text('Choose exercise'),
           ),
         if (!train) ...[
+          if (active == null) coach(),
           ListTile(
             leading: const Icon(Icons.grid_on),
             title: const Text('Study ranges'),
@@ -248,6 +298,26 @@ class _WorkspaceState extends ConsumerState<Workspace> {
               onTap: () => widget.select('review'),
             ),
         ],
+        if (active == null)
+          ListTile(
+            leading: const Icon(Icons.compare_arrows),
+            title: const Text('Contrast drill'),
+            subtitle: const Text(
+              'Predict the change before seeing either answer',
+            ),
+            onTap: () => Navigator.push<void>(
+              context,
+              MaterialPageRoute(
+                builder: (_) => ContrastDrill(
+                  pack: pack,
+                  profiles: widget.profiles,
+                  catalog: ref.read(catalogProvider),
+                  store: store,
+                ),
+              ),
+            ),
+          ),
+        const LessonLink(),
         ListTile(
           leading: const Icon(Icons.swap_horiz),
           title: const Text('Switch profile or depth'),

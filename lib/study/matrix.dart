@@ -204,7 +204,7 @@ class _StudyMatrixState extends State<StudyMatrix> {
     final int n = widget.spot.actions.length;
     final double v = _brush.clamp(0.0, 1.0);
     final List<double> q = List<double>.filled(n, 0);
-    q[_paintAction] = v;
+    q[_paintAction] = n == 1 ? 1 : v;
     if (n > 1) {
       final double rest = (1.0 - v) / (n - 1);
       for (int k = 0; k < n; k++) {
@@ -279,6 +279,7 @@ class _StudyMatrixState extends State<StudyMatrix> {
         builder: (context, setDialogState) {
           final int total = values.fold(0, (a, b) => a + b);
           return AlertDialog(
+            scrollable: true,
             backgroundColor: kMatrixRaised,
             title: Text('$name • ${comboCount(name)} combos'),
             content: Column(
@@ -379,11 +380,12 @@ class _StudyMatrixState extends State<StudyMatrix> {
       _saveError = null;
     });
     try {
+      final result = scoreGrid(widget.spot, map);
       await widget.onSave?.call(map);
       if (!mounted) return;
       setState(() {
         _answers = map;
-        _result = scoreGrid(widget.spot, map);
+        _result = result;
         _saving = false;
       });
     } catch (error) {
@@ -408,9 +410,11 @@ class _StudyMatrixState extends State<StudyMatrix> {
 
   void _showHandDetails(String name) {
     final Strategy? hand = widget.spot.hands[name];
+    final other = widget.otherSpot?.hands[name];
     showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
+        scrollable: true,
         backgroundColor: kMatrixRaised,
         title: Text('$name • ${comboCount(name)} combos'),
         content: Column(
@@ -422,6 +426,8 @@ class _StudyMatrixState extends State<StudyMatrix> {
             else if (!hand.reachable)
               const Text('Unreachable at this spot.')
             else ...[
+              if (_view == _View.diff)
+                Text('A · ${widget.pack.key} ${widget.spot.id}'),
               for (int k = 0; k < widget.spot.actions.length; k++)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 2),
@@ -436,6 +442,18 @@ class _StudyMatrixState extends State<StudyMatrix> {
                   'Reach ${percentage(hand.reach!)}',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
+              if (_view == _View.diff && widget.otherPack != null) ...[
+                Text('B · ${widget.otherPack!.key} ${widget.otherSpot!.id}'),
+                if (other == null || !other.reachable)
+                  const Text('Comparison unavailable')
+                else
+                  for (final (k, p) in other.p.indexed)
+                    Text(
+                      '${choiceLabel(widget.otherSpot!, k, widget.otherPack!.stackMbb)} '
+                      '${percentage(p)} · B − A: ${p > hand.p[k] ? "+" : ""}'
+                      '${((p - hand.p[k]) * 100).toStringAsFixed(2)} pp',
+                    ),
+              ],
             ],
           ],
         ),
@@ -650,6 +668,7 @@ class _StudyMatrixState extends State<StudyMatrix> {
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (int k = 0; k < p.length; k++)
             if (p[k] > 0)
@@ -667,9 +686,13 @@ class _StudyMatrixState extends State<StudyMatrix> {
   Widget _diffCell(String name, double cell) {
     final Strategy? a = widget.spot.hands[name];
     final Strategy? b = widget.otherSpot!.hands[name];
-    final double pa = (a != null && a.reachable) ? a.p[_paintAction] : 0;
-    final double pb = (b != null && b.reachable) ? b.p[_paintAction] : 0;
-    final double delta = pa - pb;
+    if (a == null || b == null || !a.reachable || !b.reachable) {
+      return Tooltip(
+        message: '$name · comparison unavailable',
+        child: const Center(child: Icon(Icons.block, size: 12)),
+      );
+    }
+    final double delta = b.p[_paintAction] - a.p[_paintAction];
     final Color color = delta > 0
         ? kMatrixRaise.withValues(
             alpha: (0.25 + 0.75 * delta.abs()).clamp(0, 1),
@@ -738,8 +761,8 @@ class _StudyMatrixState extends State<StudyMatrix> {
         for (final (String, int?) action in widget.spot.actions)
           swatch(actionColor(action.$1), actionLabel(action)),
         if (_view == _View.diff) ...[
-          swatch(kMatrixRaise, '${widget.pack.id} higher'),
-          swatch(kMatrixAllIn, '${widget.pack.id} lower'),
+          swatch(kMatrixRaise, 'B higher'),
+          swatch(kMatrixAllIn, 'B lower'),
         ],
       ],
     );
@@ -833,22 +856,6 @@ class _StudyMatrixState extends State<StudyMatrix> {
             style: Theme.of(context).textTheme.bodySmall,
           ),
         const SizedBox(height: 8),
-        if (result.cells.isEmpty)
-          const Text('Grid matched the reference exactly.')
-        else ...[
-          Text(
-            'Individual cells',
-            style: Theme.of(context).textTheme.titleSmall,
-          ),
-          for (final CellDifference c in result.cells)
-            Text(
-              '${c.hand}: ${choiceLabel(widget.spot, c.actionIndex, widget.pack.stackMbb)} '
-              '${percentage(c.user)} vs ${percentage(c.reference)}',
-              key: ValueKey('cellDiff_${c.hand}'),
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-        ],
-        const SizedBox(height: 8),
         if (widget.onPractise != null && result.differences.isNotEmpty)
           OutlinedButton.icon(
             key: const ValueKey('practiseButton'),
@@ -856,6 +863,25 @@ class _StudyMatrixState extends State<StudyMatrix> {
             icon: const Icon(Icons.refresh),
             label: const Text('Practise these hands'),
           ),
+        if (result.scoredClasses == 0)
+          const Text('No reachable rows to score.')
+        else if (result.cells.isEmpty)
+          const Text('Grid matched the reference exactly.')
+        else ...[
+          Text(
+            'Individual cells',
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+          for (final (index, c) in result.cells.indexed)
+            Text(
+              '${c.hand}: ${choiceLabel(widget.spot, c.actionIndex, widget.pack.stackMbb)} '
+              '${percentage(c.user)} vs ${percentage(c.reference)}',
+              key: ValueKey('cellDiff_${c.hand}'),
+              style: index < 3
+                  ? Theme.of(context).textTheme.titleSmall
+                  : Theme.of(context).textTheme.bodySmall,
+            ),
+        ],
       ],
     );
   }
@@ -1009,7 +1035,26 @@ class _StudyMatrixState extends State<StudyMatrix> {
                             ],
                           ),
                         const SizedBox(height: 4),
-                        if (_view == _View.grid) _legend(),
+                        if (_view != _View.list) _legend(),
+                        if (!_editing && _view != _View.grid)
+                          DropdownButton<int>(
+                            value: _paintAction,
+                            isExpanded: true,
+                            items: [
+                              for (
+                                int i = 0;
+                                i < widget.spot.actions.length;
+                                i++
+                              )
+                                DropdownMenuItem(
+                                  value: i,
+                                  child: Text(
+                                    '${_view == _View.diff ? "B − A · " : ""}${choiceLabel(widget.spot, i, widget.pack.stackMbb)}',
+                                  ),
+                                ),
+                            ],
+                            onChanged: (v) => setState(() => _paintAction = v!),
+                          ),
                         if (_editing && _view == _View.list)
                           Text(
                             'Tap a percentage to cycle the painted action; '
@@ -1023,7 +1068,7 @@ class _StudyMatrixState extends State<StudyMatrix> {
                 Expanded(
                   child: _locked
                       ? _resultView()
-                      : _view == _View.grid
+                      : _view != _View.list
                       ? LayoutBuilder(builder: (context, c) => _grid(c))
                       : Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 8),

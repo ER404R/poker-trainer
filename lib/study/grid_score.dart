@@ -22,7 +22,6 @@
 library;
 
 import '../packs/classes.dart';
-import '../packs/labels.dart';
 import '../packs/pack.dart';
 import 'engine.dart';
 
@@ -78,7 +77,7 @@ class CellDifference {
   final double user;
   final double reference;
 
-  /// |user − reference| × cell weight (combos or reach).
+  /// Total variation across actions × cell weight (combos and any reach).
   final double weighted;
 }
 
@@ -102,7 +101,7 @@ class GridResult {
   /// engine defines no boundary cells for this spot.
   final double? boundaryScore;
 
-  /// The three largest weighted deviations as display strings, ordered by
+  /// Canonical hand IDs for the three largest weighted deviations, ordered by
   /// largest weighted deviation, ties in canonical hand order. Feeds the
   /// practise set (spec §6A.A.4).
   final List<String> differences;
@@ -194,14 +193,14 @@ GridResult scoreGrid(Spot spot, Map<String, List<double>> answers) {
         worst = k;
       }
     }
-    if (worstDelta > 0) {
+    if (worstDelta > 1e-12) {
       cells.add(
         CellDifference(
           hand: name,
           actionIndex: worst,
           user: q[worst],
           reference: hand.p[worst],
-          weighted: worstDelta * w,
+          weighted: (1 - cellScore / 100) * w,
         ),
       );
     }
@@ -261,9 +260,7 @@ GridResult scoreGrid(Spot spot, Map<String, List<double>> answers) {
   return GridResult(
     score: score,
     boundaryScore: boundaryScore,
-    differences: [
-      for (final CellDifference c in cells.take(3)) _diffLabel(spot, c),
-    ],
+    differences: [for (final c in cells.take(3)) c.hand],
     cells: cells,
     scoredClasses: scored.length,
     totalClasses: handNames.length,
@@ -271,15 +268,6 @@ GridResult scoreGrid(Spot spot, Map<String, List<double>> answers) {
     byAction: byAction,
   );
 }
-
-/// Display string for one cell difference, e.g. `AKs: Raise to 3 BB 50% vs
-/// 20%` (uses the labels helpers).
-String _diffLabel(Spot spot, CellDifference c) {
-  final String label = actionLabel(spot.actions[c.actionIndex]);
-  return '${c.hand}: $label ${_pct(c.user)} vs ${_pct(c.reference)}';
-}
-
-String _pct(double v) => '${(v * 100).toStringAsFixed(2)}%';
 
 /// A missing drawing entry denotes the chosen baseline, never a partial split.
 List<double> _userVector(

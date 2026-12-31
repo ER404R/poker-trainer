@@ -151,7 +151,7 @@ class _ShellState extends ConsumerState<_Shell> {
         ),
       ),
       _Tab.review => Review(sessions: sessions, inspect: inspect),
-      _Tab.more => const ProfileDetails(),
+      _Tab.more => ProfileDetails(statistics: () => select(_Tab.review.index)),
       _Tab.ranges => const SizedBox.shrink(), // Kept mounted below.
       _ => Home(
         key: ValueKey(tab),

@@ -3,12 +3,15 @@ import 'dart:isolate';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'backup/page.dart';
 import 'demo/fixture.dart';
 import 'demo/model.dart';
 import 'packs/inspector.dart';
 import 'packs/manager.dart';
 import 'packs/pack.dart';
 import 'packs/providers.dart';
+import 'study/lessons.dart';
+import 'study/settings.dart';
 
 void _manage(BuildContext context) {
   Navigator.push<void>(
@@ -158,6 +161,7 @@ class Home extends ConsumerWidget {
           onTap: () => _manage(context),
         ),
         const _Examples(),
+        const LessonLink(),
         Align(
           alignment: Alignment.centerLeft,
           child: TextButton(
@@ -220,7 +224,8 @@ class _ExamplesState extends ConsumerState<_Examples> {
 }
 
 class ProfileDetails extends StatelessWidget {
-  const ProfileDetails({super.key});
+  const ProfileDetails({super.key, required this.statistics});
+  final VoidCallback statistics;
 
   @override
   Widget build(BuildContext context) {
@@ -234,6 +239,29 @@ class ProfileDetails extends StatelessWidget {
           title: const Text('Solution manager'),
           subtitle: const Text('Import · Coverage · Switch profile'),
           onTap: () => _manage(context),
+        ),
+        ListTile(
+          leading: const Icon(Icons.insights),
+          title: const Text('Statistics & review'),
+          subtitle: const Text('Sessions and evidence for the current profile'),
+          onTap: statistics,
+        ),
+        const LessonLink(),
+        ListTile(
+          leading: const Icon(Icons.settings_outlined),
+          title: const Text('Settings'),
+          onTap: () => Navigator.push<void>(
+            context,
+            MaterialPageRoute(builder: (_) => const Settings()),
+          ),
+        ),
+        ListTile(
+          leading: const Icon(Icons.save_outlined),
+          title: const Text('Backup & restore'),
+          onTap: () => Navigator.push<void>(
+            context,
+            MaterialPageRoute(builder: (_) => const BackupPage()),
+          ),
         ),
         const Divider(),
         Text('Demo profile', style: type.titleLarge),

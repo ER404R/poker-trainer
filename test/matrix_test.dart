@@ -244,7 +244,7 @@ void main() {
     expect(find.byKey(const ValueKey('submitButton')), findsNothing);
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('practiseButton')),
-      300,
+      -300,
       scrollable: find.byType(Scrollable).last,
     );
     await tester.pumpAndSettle();
@@ -287,7 +287,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(practised, hasLength(1));
     expect(practised.single.length, lessThanOrEqualTo(3));
-    expect(practised.single.every((s) => s.contains(':')), isTrue);
+    expect(practised.single.every(coRfi().hands.containsKey), isTrue);
   });
 
   testWidgets('previous starts as a read-only submitted result', (
@@ -372,7 +372,12 @@ void main() {
   });
 
   testWidgets('diff grid keeps both profile labels visible', (tester) async {
-    await pumpMatrix(tester, otherPack: pack, otherSpot: btnCo());
+    final other = validatePack(syntheticPack(depth: 200));
+    await pumpMatrix(
+      tester,
+      otherPack: other,
+      otherSpot: other.nodes.singleWhere((s) => s.id == 'co-rfi'),
+    );
     await tester.tap(find.text('Diff'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('diffLabels')), findsOneWidget);
@@ -380,7 +385,25 @@ void main() {
         .widget<Text>(find.byKey(const ValueKey('diffLabels')))
         .data!;
     expect(labels, contains('synthetic-6-100@2 co-rfi'));
-    expect(labels, contains('synthetic-6-100@2 btn-co'));
+    expect(labels, contains('synthetic-6-200@2 co-rfi'));
+    expect(find.byKey(const ValueKey('slot_22')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('cell_K7s')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('B − A:'), findsNWidgets(2));
+  });
+
+  testWidgets('a mixed class has two visible proportional bands', (
+    tester,
+  ) async {
+    await pumpMatrix(tester);
+    final bands = find.descendant(
+      of: find.byKey(const ValueKey('cell_K7s')),
+      matching: find.byType(ColoredBox),
+    );
+    final fold = tester.getSize(bands.first);
+    final raise = tester.getSize(bands.last);
+    expect(fold.width, greaterThan(10));
+    expect(fold.height / raise.height, closeTo(7 / 3, 0.001));
   });
 
   testWidgets('non-RFI baseline is selectable', (tester) async {

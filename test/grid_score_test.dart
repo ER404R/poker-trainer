@@ -182,8 +182,7 @@ void main() {
         'K7s': const [1, 0],
       });
       expect(result.differences, hasLength(2));
-      expect(result.differences[0], startsWith('77:'));
-      expect(result.differences[1], startsWith('K7s:'));
+      expect(result.differences, ['77', 'K7s']);
       expect(result.cells.first.weighted, 6);
       expect(result.cells[1].weighted, 4);
     });

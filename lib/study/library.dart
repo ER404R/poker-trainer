@@ -15,10 +15,12 @@
 ///   list (spec §1, §7).
 library;
 
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 import '../packs/catalog.dart';
-import '../packs/classes.dart' show handNames, holdings;
+import '../packs/classes.dart' show holdings;
 import '../packs/labels.dart';
 import '../packs/pack.dart';
 import 'match.dart';
@@ -141,24 +143,23 @@ class _StudyLibraryState extends State<StudyLibrary> {
   }
 
   /// Prompts for the largest weighted gaps (spec §6A.A.4): one prompt per
-  /// differing hand, deterministic first legal deal, repair mode.
-  List<Prompt> _gapPrompts(Spot spot, List<String> differences) => [
-    for (final String label in differences)
-      if (handNames.contains(label.split(':').first.trim()))
-        () {
-          final String hand = label.split(':').first.trim();
-          final (String first, String second) = holdings(hand).first;
-          return Prompt(
-            node: spot.id,
-            hand: hand,
-            first: first,
-            second: second,
-            ticket: 0,
-            mode: Mode.repair,
-            reason: 'top gaps',
-          );
-        }(),
-  ];
+  /// differing hand; the original session preserves the dealt cards.
+  List<Prompt> _gapPrompts(Spot spot, List<String> differences) {
+    final rng = Random();
+    return differences.map((hand) {
+      final options = holdings(hand);
+      final (first, second) = options[rng.nextInt(options.length)];
+      return Prompt(
+        node: spot.id,
+        hand: hand,
+        first: first,
+        second: second,
+        ticket: 0,
+        mode: Mode.repair,
+        reason: 'top gaps',
+      );
+    }).toList();
+  }
 
   Widget _spotTile(Spot spot) {
     final bool noMatch =

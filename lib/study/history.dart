@@ -496,6 +496,7 @@ class _SummaryState extends State<Summary> {
 class StudyHistory extends StatefulWidget {
   const StudyHistory({
     super.key,
+    this.insights,
     required this.runs,
     required this.pack,
     required this.inspect,
@@ -504,6 +505,7 @@ class StudyHistory extends StatefulWidget {
   });
 
   final List<Run> runs;
+  final Widget? insights;
   final Pack pack;
   final void Function(Run run, int index) inspect;
   final ValueChanged<List<Prompt>> retry;
@@ -529,16 +531,21 @@ class _StudyHistoryState extends State<StudyHistory> {
     final theme = Theme.of(context);
     final finished = widget.runs.where((r) => r.finished).toList();
     final modes = {for (final r in finished) r.mode};
-    final tendencyGroups = tendencies(finished, widget.pack);
-    final recurrenceGroups = recurrences(
-      finished,
-      widget.pack,
-    ).where((r) => r.recurring).toList();
+    final tendencyGroups = widget.pack.demo
+        ? <Tendency>[]
+        : tendencies(
+            finished,
+            widget.pack,
+          ).where((t) => t.samples > 1).toList();
+    final recurrenceGroups = widget.pack.demo
+        ? <Recurrence>[]
+        : recurrences(finished, widget.pack).where((r) => r.recurring).toList();
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
       children: [
         Text('History', style: theme.textTheme.headlineSmall),
+        if (widget.insights != null) widget.insights!,
         if (widget.pack.demo)
           const Padding(
             padding: EdgeInsets.only(top: 8),
@@ -568,26 +575,37 @@ class _StudyHistoryState extends State<StudyHistory> {
         if (recurrenceGroups.isNotEmpty) ...[
           Text('Recurring mistakes', style: theme.textTheme.titleMedium),
           for (final rec in recurrenceGroups)
-            ListTile(
-              dense: true,
-              contentPadding: EdgeInsets.zero,
+            ExpansionTile(
+              tilePadding: EdgeInsets.zero,
               leading: const Icon(
                 Icons.repeat_rounded,
                 color: Colors.redAccent,
               ),
               title: Text('${rec.hand} at ${rec.node}'),
-              subtitle: Text('${rec.runIds.length} sessions'),
-              trailing: TextButton(
-                onPressed: () {
-                  for (final run in finished.where(
-                    (r) => r.id == rec.runIds.first,
-                  )) {
-                    _open(run);
-                    return;
-                  }
-                },
-                child: const Text('Review'),
+              subtitle: Text(
+                '${rec.exercise.title} · ${rec.runIds.length} sessions',
               ),
+              children: [
+                for (final run in finished.where(
+                  (r) => rec.runIds.contains(r.id),
+                ))
+                  for (final o in outcomesFor(run, widget.pack))
+                    if (o.mistake &&
+                        !o.assisted &&
+                        o.prompt.node == rec.node &&
+                        o.prompt.hand == rec.hand &&
+                        exerciseOf(o.prompt) == rec.exercise)
+                      ListTile(
+                        title: Text(
+                          '${o.answer.date} · ${run.mode.title} #${o.index + 1}',
+                        ),
+                        onTap: () => _open(run),
+                        trailing: TextButton(
+                          onPressed: () => widget.retry([o.prompt]),
+                          child: const Text('Retry'),
+                        ),
+                      ),
+              ],
             ),
           const SizedBox(height: 16),
         ],
@@ -597,14 +615,35 @@ class _StudyHistoryState extends State<StudyHistory> {
             style: theme.textTheme.titleMedium,
           ),
           for (final t in tendencyGroups.take(8))
-            ListTile(
-              dense: true,
-              contentPadding: EdgeInsets.zero,
+            ExpansionTile(
+              tilePadding: EdgeInsets.zero,
               title: Text('${t.hand} at ${t.node}'),
               subtitle: Text(
                 '${t.samples} samples · ${t.mistakes} mistakes'
-                '${t.labeled && t.dominantAction != null ? ' · observed ${_shareText(t.observedShares, t.dominantAction)} ${t.dominantAction} vs expected ${_shareText(t.expectedShares, t.expectedAction)} ${t.expectedAction ?? '—'}' : ' · label withheld below $kTendencyMinSamples samples'}',
+                '${t.labeled ? ' · most chosen: ${t.dominantAction}' : ' · label withheld below $kTendencyMinSamples samples'}',
               ),
+              children: [
+                const Text('Observed vs reference · percentage point change'),
+                TextButton(
+                  onPressed: () =>
+                      widget.retry([t.evidence.first.outcome.prompt]),
+                  child: const Text('Practise this hand'),
+                ),
+                for (final e in t.expectedShares.entries)
+                  ListTile(
+                    title: Text(e.key),
+                    subtitle: Text(
+                      _change(t.observedShares[e.key] ?? 0, e.value),
+                    ),
+                  ),
+                for (final sample in t.evidence)
+                  ListTile(
+                    title: Text(
+                      '${sample.outcome.answer.date} · ${sample.run.mode.title} #${sample.outcome.index + 1}',
+                    ),
+                    onTap: () => _open(sample.run),
+                  ),
+              ],
             ),
           const SizedBox(height: 16),
         ],
@@ -674,12 +713,9 @@ class _StudyHistoryState extends State<StudyHistory> {
 
 String _two(int v) => v.toString().padLeft(2, '0');
 
-/// Observed/expected share text for tendency rows; '—' when unknown.
-String _shareText(Map<String, double> shares, String? action) {
-  if (action == null) return '—';
-  final share = shares[action];
-  if (share == null) return '—';
-  return '${(share * 100).toStringAsFixed(0)}%';
+String _change(double share, double expected) {
+  final delta = 100 * (share - expected);
+  return '${percentage(share)} vs ${percentage(expected)} · ${delta > 0 ? "+" : ""}${delta.toStringAsFixed(1)} pp';
 }
 
 /// Note and bookmark editor dialog; owns its controller so disposal follows
