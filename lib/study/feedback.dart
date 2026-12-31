@@ -305,7 +305,9 @@ StudyFeedback buildFeedback({
   final int? choice = answer.choice;
   if (choice != null && choice >= 0 && choice < row.p.length) {
     final String label = choiceLabel(spot, choice, pack.stackMbb);
-    final int positives = row.p.where((double x) => x > 0).length;
+    final int positives = row.p
+        .where((double x) => x > kFrequencyEpsilon)
+        .length;
     if (grade.supported == true) {
       if (positives >= 2) {
         templateId = 'supported-mix';

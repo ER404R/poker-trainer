@@ -80,9 +80,16 @@ String rakeLabel(Map<String, dynamic> rake, {bool detailed = false}) {
   return '${rake['percent']}% · ${bb(rake['capMbb'])} cap · ${rake['rule']} · ${bb(rake['dropMbb'])} drop';
 }
 
+/// The smallest frequency the app treats as a real strategy weight. Solver
+/// output carries epsilon noise (e.g. 1e-8 raises on pure-fold hands); below
+/// this threshold a frequency counts as zero for support, mixed-hand and
+/// contrast detection, and displays as '<0.01%'. One constant keeps the
+/// display and the grading contract in agreement.
+const double kFrequencyEpsilon = 1e-4;
+
 /// Display percentage, rounded to 2 decimals. A positive frequency that
 /// rounds away to zero stays explicitly tiny instead of showing 0%.
 String percentage(double frequency) {
-  if (frequency > 0 && frequency < 0.00005) return '<0.01%';
+  if (frequency > 0 && frequency < kFrequencyEpsilon) return '<0.01%';
   return '${(frequency * 100).toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '')}%';
 }

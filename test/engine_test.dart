@@ -215,6 +215,43 @@ void main() {
       expect(ok.loss, isNull);
     });
 
+    test('epsilon noise is not support, real small frequencies are', () {
+      // Solver output carries ~1e-8 raises on pure-fold hands; they must not
+      // count as range. A genuine 0.05% raise stays supported.
+      final noisy = validatePack(
+        customJson(
+          packId: 'epsilon',
+          nodes: <Map<String, dynamic>>[
+            rfiNode(
+              hands: <String, dynamic>{
+                '93o': <String, dynamic>{
+                  'p': <double>[1, 1e-8],
+                },
+                '94s': <String, dynamic>{
+                  'p': <double>[0.9995, 0.0005],
+                },
+                '87o': <String, dynamic>{
+                  'p': <double>[1 - 5e-5, 5e-5],
+                },
+              },
+            ),
+          ],
+        ),
+      );
+      final noise = grade(noisy, prompt('93o'), choice: 1);
+      expect(noise.supported, isFalse);
+      expect(noise.error, isTrue);
+      final real = grade(noisy, prompt('94s'), choice: 1);
+      expect(real.supported, isTrue);
+      expect(real.error, isFalse);
+      final below = grade(noisy, prompt('87o'), choice: 1);
+      expect(below.supported, isFalse);
+      expect(below.error, isTrue);
+      final folds = grade(noisy, prompt('93o'), choice: 0);
+      expect(folds.supported, isTrue);
+      expect(folds.error, isFalse);
+    });
+
     test('unsupported within EV tolerance is a near tie, not an error', () {
       final g = grade(pack, prompt('TT'), choice: 1);
       expect(g.supported, isFalse);

@@ -7,6 +7,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:poker_trainer/packs/pack.dart';
+import 'package:poker_trainer/study/engine.dart';
+import 'package:poker_trainer/study/types.dart';
 
 void main() {
   test('bundled rake-free charts load and stay unverified', () async {
@@ -21,5 +23,30 @@ void main() {
     expect(pack.source['redistributable'], isTrue);
     expect(pack.source['personalBackup'], isTrue);
     expect('${pack.source['attribution']}', contains('GTOpen'));
+  });
+
+  test('solver epsilon noise never reads as range: 93o CO is a fold', () async {
+    // The GTOpen chart carries ~1e-8 raise frequencies on pure-fold hands.
+    // They are numerical noise, not strategy: raising 93o from CO must grade
+    // as unsupported while folding is supported.
+    final raw = await File('assets/bundled/gtopen-6-100-nfnd-0-0-r2.json')
+        .readAsString();
+    final pack = validatePack(raw);
+    final prompt = Prompt(
+      node: 'CO-rfi',
+      hand: '93o',
+      first: '9♥',
+      second: '3♦',
+      ticket: 0,
+      mode: Mode.drill,
+      reason: 'test',
+    );
+    final raise = grade(pack, prompt, choice: 1);
+    expect(raise.supported, isFalse);
+    expect(raise.error, isTrue);
+    expect(raise.label, 'error');
+    final fold = grade(pack, prompt, choice: 0);
+    expect(fold.supported, isTrue);
+    expect(fold.error, isFalse);
   });
 }

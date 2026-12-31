@@ -15,6 +15,10 @@ void main() {
     expect(percentage(0), '0%');
     expect(percentage(1), '100%');
     expect(percentage(0.7), '70%');
+    // Epsilon noise displays as '<0.01%' and counts as zero for grading;
+    // the threshold itself displays as '0.01%' and stays in range.
+    expect(percentage(1e-8), '<0.01%');
+    expect(percentage(kFrequencyEpsilon), '0.01%');
   });
   test('no seat, depth or opening substitution on import', () {
     final raw = jsonDecode(syntheticPack()) as Map<String, dynamic>;
