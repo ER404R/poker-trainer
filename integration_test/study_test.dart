@@ -10,6 +10,7 @@ import 'package:poker_trainer/demo/repository.dart';
 import 'package:poker_trainer/main.dart';
 import 'package:poker_trainer/packs/catalog.dart';
 import 'package:poker_trainer/packs/pack.dart';
+import 'package:poker_trainer/study/contrast.dart';
 import 'package:poker_trainer/study/engine.dart';
 import 'package:poker_trainer/study/history.dart';
 import 'package:poker_trainer/study/player.dart';
@@ -19,6 +20,52 @@ import 'package:poker_trainer/study/types.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  testWidgets('Contrast requires both actions and a prediction before reveal', (
+    tester,
+  ) async {
+    final db = DemoRepository.memory();
+    addTearDown(db.close);
+    final pack = validatePack(syntheticPack());
+    await db.catalog.install(pack);
+    final store = StudyStore(db.database);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ContrastDrill(
+          pack: pack,
+          profiles: await db.catalog.list(),
+          catalog: db.catalog,
+          store: store,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    Future<void> tap(Finder item) async {
+      await tester.ensureVisible(item);
+      await tester.pumpAndSettle();
+      await tester.tap(item);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> choose(String key, String value) async {
+      await tap(find.byKey(ValueKey(key)));
+      await tap(find.text(value).last);
+    }
+
+    await choose('spotSelect', 'CO · RFI');
+    await choose('handSelect', 'AA');
+    await choose('actionA', 'Fold');
+    await choose('actionB', 'Raise to 3 BB');
+    final submit = find.byKey(const ValueKey('contrastSubmit'));
+    expect(tester.widget<FilledButton>(submit).onPressed, isNull);
+    await tap(find.text('Same rounded %'));
+    expect(find.textContaining('Reference —'), findsNothing);
+    await tap(submit);
+    expect(find.textContaining('Reference —'), findsNWidgets(2));
+    expect(find.byKey(const ValueKey('deltaRow_0')), findsOneWidget);
+    final index = await store.setting(contrastIndexKey(pack.key));
+    expect(index['keys'], hasLength(1));
+  });
+
   testWidgets('Baseline → reconstruct → practise the largest gaps', (
     tester,
   ) async {

@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'backup/page.dart';
 import 'demo/fixture.dart';
 import 'demo/model.dart';
+import 'maths/glossary.dart';
+import 'maths/page.dart';
 import 'packs/inspector.dart';
 import 'packs/manager.dart';
 import 'packs/pack.dart';
@@ -161,6 +163,7 @@ class Home extends ConsumerWidget {
           onTap: () => _manage(context),
         ),
         const _Examples(),
+        const MathsLink(),
         const LessonLink(),
         Align(
           alignment: Alignment.centerLeft,
@@ -246,7 +249,16 @@ class ProfileDetails extends StatelessWidget {
           subtitle: const Text('Sessions and evidence for the current profile'),
           onTap: statistics,
         ),
+        const MathsLink(),
         const LessonLink(),
+        ListTile(
+          leading: const Icon(Icons.menu_book_outlined),
+          title: const Text('Glossary'),
+          onTap: () => Navigator.push<void>(
+            context,
+            MaterialPageRoute(builder: (_) => const Glossary()),
+          ),
+        ),
         ListTile(
           leading: const Icon(Icons.settings_outlined),
           title: const Text('Settings'),

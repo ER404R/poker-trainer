@@ -683,10 +683,17 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('compareProfile')));
       await tester.pumpAndSettle();
       await tester.tap(find.textContaining('synthetic-6-200@2'));
-      // The Position/Depth segments unlock only once the pack is loaded:
-      // wait for the loading marker to appear, then to clear.
-      await waitFor(tester, () => find.text('Loading…').evaluate().isNotEmpty);
-      await waitFor(tester, () => find.text('Loading…').evaluate().isEmpty);
+      // Loading can complete between frames; wait for the user-visible result.
+      await waitFor(
+        tester,
+        () => tester
+            .widget<SegmentedButton<ContrastKind>>(
+              find.byKey(const ValueKey('kindSelect')),
+            )
+            .segments
+            .firstWhere((s) => s.value == ContrastKind.depth)
+            .enabled,
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.text('Depth'));
       await tester.pumpAndSettle();

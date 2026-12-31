@@ -725,7 +725,12 @@ class _ContrastDrillState extends State<ContrastDrill> {
             isDense: true,
             isExpanded: true,
             value: value,
-            hint: const Text('—'),
+            hint: Text(switch (key) {
+              'compareProfile' => 'Choose a comparison profile',
+              'spotSelect' => 'Choose a decision point',
+              'handSelect' => 'Choose a starting hand',
+              _ => 'Choose an action',
+            }),
             items: <DropdownMenuItem<T>>[
               for (final entry in options.entries)
                 DropdownMenuItem(value: entry.key, child: Text(entry.value)),
@@ -771,15 +776,17 @@ class _ContrastDrillState extends State<ContrastDrill> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text('Compare', style: Theme.of(context).textTheme.titleMedium),
-                Text(
-                  '${pair.spotA.id} · ${pair.handA} ↔ ${pair.spotB.id} · ${pair.handB}',
-                ),
-                Text(pair.labelA, key: const ValueKey('sideAHeader')),
-                Text(pair.labelB, key: const ValueKey('sideBHeader')),
+                if (pair.kind == ContrastKind.hand)
+                  Text(
+                    '${pair.spotA.actor} · ${pair.spotA.state.scenario} · ${pair.spotA.id}',
+                  )
+                else
+                  Text('Starting hand: ${pair.handA}'),
+                Text('A: ${pair.labelA}', key: const ValueKey('sideAHeader')),
+                Text('B: ${pair.labelB}', key: const ValueKey('sideBHeader')),
                 const SizedBox(height: 6),
                 Text(
-                  'Submit both actions and your prediction before either reveal. '
-                  'No frequencies are shown yet.',
+                  'Choose the most frequent action for each side, then predict the difference.',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ],
@@ -1002,9 +1009,21 @@ class _ContrastDrillState extends State<ContrastDrill> {
 
   Widget _setup() {
     final List<ContrastPair> pairs = _matchedPairs;
+    final spots = _spots;
+    final names = <String, int>{};
+    String name(Spot s) => '${s.actor} · ${s.state.scenario}';
+    for (final s in spots) {
+      names[name(s)] = (names[name(s)] ?? 0) + 1;
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
+        const Padding(
+          padding: EdgeInsets.only(bottom: 16),
+          child: Text(
+            'Choose a spot and a hand to compare neighbours. For position or depth, select a profile first.',
+          ),
+        ),
         _select<String>(
           'Compare with (position / depth)',
           _otherKey,
@@ -1056,8 +1075,10 @@ class _ContrastDrillState extends State<ContrastDrill> {
             'Spot',
             _spotId,
             <String, String>{
-              for (final spot in _spots)
-                spot.id: '${spot.actor} · ${spot.state.scenario}',
+              for (final spot in spots)
+                spot.id: names[name(spot)] == 1
+                    ? name(spot)
+                    : '${name(spot)} · ${spot.id}',
             },
             (String? v) => setState(() {
               _spotId = v;
@@ -1146,7 +1167,19 @@ class _ContrastDrillState extends State<ContrastDrill> {
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 900),
-              child: _body(),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    '${widget.pack.demo ? 'Demo · synthetic' : 'Study'} · ${widget.pack.key}',
+                    style: widget.pack.demo
+                        ? const TextStyle(color: Colors.amber)
+                        : Theme.of(context).textTheme.labelLarge,
+                  ),
+                  const SizedBox(height: 8),
+                  _body(),
+                ],
+              ),
             ),
           ),
         ),

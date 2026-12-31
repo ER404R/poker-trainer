@@ -45,6 +45,54 @@ not graded. An unverified import can be inspected but cannot start training.
 Drift schema v3 adds immutable session prompts, atomic attempts, saved
 filters and complete drawings, keyed to one installed revision.
 
+## Study plan and recovery
+
+- **Home** offers a skippable baseline of up to 20 distinct prompts. A
+  completed baseline freezes the prompt buckets and spots for optional
+  checkpoints after seven more active days. Only comparable buckets are
+  compared. **Contrast drill** requires predictions before revealing either
+  answer. Cross-depth comparisons require a common `source.family` as well
+  as matching rake, action sizes, roles and tree. The included examples are
+  artificial; a positive delta in frequency is not a gain in EV.
+- For a locally verified revision, **Daily** draws up to ten due hands,
+  ten weak or boundary hands and five exploration hands, then fills shortages
+  without replacement. Full drawings due for review are separate. **Review**
+  distinguishes same-day correction from later recall. A late start does
+  not erase cards. Error → tomorrow; successful scheduled checks advance
+  by 3, 7, 14 and then 30 days. Due dates use the recorded local day, not
+  elapsed hours. Retention needs two later scheduled successes with the
+  last at least seven days after the mistake.
+- Scheduler v1 replays completed, revision-pinned attempts and drawings.
+  The raw attempt, local day, timestamp, seed, prompt mode, selection reason,
+  assistance and confidence are the event log. Switching profiles pauses
+  the old queue; it never merges depth or rake histories. Demo sessions
+  remain inspectable but never populate the personal queue. An optional
+  repair is a separate set, not a way to clear a pending check.
+- **More → Backup & restore** uses a private, unencrypted JSON file (32 MiB
+  maximum). It includes history, drawings, notes, settings and permitted
+  packs. Packs are omitted unless `source.redistributable` or
+  `source.personalBackup` is explicitly true. Only set these if licensed.
+  Install omitted revisions with identical content on the destination
+  before restoring. New real packs require fresh local verification, not
+  a flag in the file. Finish pending tests before moving devices.
+  Review the counts, save a safety copy, and confirm replacement. The
+  operation is transactional, **not a merge**; there is no automatic sync.
+
+## Without solver data
+
+Open **Lessons** for six worked examples and retrieval questions, or
+**Maths & equity** from Home, Train or More. Maths tracks each concept
+independently of poker profiles. The glossary is under **More**.
+
+The calculator accepts `As Kh` or `A♠ K♥`, an optional flop, turn or river,
+and one opposing hand or a range such as `QQ JJ AKs:50`. The 50 is a
+percentage for each legal AKs holding. Blocked holdings are removed before
+normalization. A tie counts half. Up to 20,000 holding/runout pairs are
+enumerated exactly; larger spaces use 20,000 seeded samples in a cancellable
+isolate. The displayed uncertainty is a normal approximation, not an exact
+confidence bound. The model assumes a showdown without rake or future
+betting, not how much equity a player can realize.
+
 ## Import a profile
 
 1. Use [the partial sample](fixtures/partial.json) or run `dart run tool/fixture.dart`
@@ -84,8 +132,7 @@ flutter run -d "$DEVICE_ID"
 dart format --output=none --set-exit-if-changed lib test integration_test tool
 flutter analyze
 flutter test
-flutter test integration_test/demo_test.dart -d "$DEVICE_ID"
-flutter test integration_test/catalog_test.dart -d "$DEVICE_ID"
+flutter test integration_test/suite_test.dart -d "$DEVICE_ID"
 flutter build apk --debug
 flutter build linux
 ```
@@ -94,6 +141,12 @@ For the same checks in one pass, `bash tool/check.sh` runs host checks and
 generates the sample files; `bash tool/check.sh linux emulator-5576` adds
 integration tests and regular builds. Replace the emulator ID with your
 own **disposable** test device.
+
+For a cross-device test, `bash tool/transfer.sh emulator-5576` captures a
+test-only Android backup via ADB and restores it in a temporary Linux
+database. Run this before the ordinary APK build: the integration harness
+uses a different entry point. For actual study history use the system
+picker under **More → Backup & restore** instead.
 
 For Linux, if desktop support is disabled, enable it first with
 `flutter config --enable-linux-desktop`. The executable is
@@ -145,6 +198,9 @@ development tooling network permission. No broad storage permissions are used.
   **Continue demo** restored the answered hand and feedback. After ten
   answers and a second process restart, **Review** showed the completed
   session in the app's default database.
+
+### Milestone 1 checks
+
 - `flutter analyze` reported no issues. `flutter test` passed 56 tests,
   including hand and combination counts, deterministic deals, EV and
   frequency scoring, the 6-extra/4-missing example, duplicate submission,
@@ -154,7 +210,7 @@ development tooling network permission. No broad storage permissions are used.
   on both `-d emulator-5576` and `-d linux`, including keyboard actions on
   Linux. Both `flutter build apk --debug` and `flutter build linux` succeeded.
   The Android build emitted a non-blocking Gradle/JDK native-access warning.
-- The final APK reported version 0.1.0+1, minimum API 24 and target API 36.
+- The initial APK reported version 0.1.0+1, minimum API 24 and target API 36.
   In a manual 360 × 800 emulator run, the same 9♦ 5♦ feedback returned
   after a force-stop, the matrix highlighted 95s, and the saved session
   showed 10/10 answered after another restart. Dragging over AA–AJs
@@ -171,6 +227,51 @@ upgrade from v1 to v2 preserved Q♦7♦ and feedback. Picking the 100 BB fixtur
 from Downloads opened the preview and installed it as demo only. Screenshots:
 `build/qa/` (local only).
 
+### Milestones 3–5 checks
+
+- The isolated milestone 3 and 4 snapshots passed analysis and all
+  330 and 386 tests respectively.
+- V1 `bash tool/check.sh`: 84 Dart files formatted without changes,
+  no analyzer issues, 413 tests passed. Fixture generation produced
+  17 spots at 100 BB and 17 at 200 BB (synthetic revision 2).
+- `flutter test integration_test/suite_test.dart -d emulator-5576`:
+  **8/8 passed** on Android 16 in airplane mode at 412 × 915. The earlier
+  seven-case suite also passed at 360 × 800. All eight passed on Linux with
+  `flutter test integration_test/suite_test.dart -d linux` and
+  `--dart-define=ANDROID_BACKUP="$PWD/build/qa/v1-android-export.json"`.
+  The desktop test restored the actual 153,286-byte Android export,
+  including the exact cards, response, bookmark and note.
+- The suite covers ten decisions and saved review, profile rollback,
+  withholding contrast feedback until both actions and a prediction
+  are submitted, baseline → reconstruction → targeted practice, exercise modes,
+  restart during a blind test, pack-free maths, weighted equity,
+  glossary and backup. Diagnostic and training tests use synthetic
+  records; their results do not validate strategic content.
+- After integration testing, `flutter build apk --debug` and `flutter build linux`
+  rebuilt the ordinary app. The APK at `build/app/outputs/flutter-apk/app-debug.apk`
+  installed and cold-launched successfully as **1.0.0+5** (minimum API 24,
+  target API 36). In the offline APK, `As Kh` against `QQ JJ AKs:50` on
+  `Qh Js 2c` showed 18.76% equity, eight legal opponent combinations and
+  7,920 exact outcomes. The Linux release is in `build/linux/x64/release/bundle/`.
+  Local verification logs are in `build/qa/v1/` (not source-controlled).
+
+### Manual V1 smoke test
+
+1. In airplane mode, try **Maths & equity** before installing any packs.
+   Enter `As Kh` against `QQ JJ AKs:50` on `Qh Js 2c 4d 3h`. Confirm the
+   result is labelled exact. Remove the board and check cancellation.
+2. Use **Try all exercises · demo**. Switch from 100 BB to 200 BB and
+   back, checking the depth label. In **Contrast drill**, choose CO RFI
+   and AA. The app must withhold both references until you submit two
+   actions and a prediction.
+3. Resume a timed drill after backgrounding, then finish it. Check the
+   saved responses and a note in **Review**. Reopen a drawing from
+   **Ranges**. Confirm that these demo activities do not generate
+   personal due counts.
+4. On a disposable installation, export a backup. Check that the restore
+   preview shows the expected counts and omitted dependencies before
+   confirming. Check the same responses and note after reopening.
+
 ## Scope and data gaps
 
 - There are **zero verified profiles**. Missing: every table size 4–9 at both
@@ -178,9 +279,8 @@ from Downloads opened the preview and installed it as demo only. Screenshots:
   The first study release requires an authorized, validated 6-max / 100 BB /
   3 BB pack covering UTG, HJ, CO, BTN and SB openings. Casino rake is unknown.
   The synthetic CO grid does not count towards that requirement.
-- No personal statistics or scheduling are computed from demo sessions.
-  Range drawings are practice-only and not yet archived. Further exercises,
-  lessons, maths, backups and other V1 functionality are later milestones.
+- The original quick demo is deliberately isolated and its scratch drawings
+  are temporary. Activate an exercise profile for saved reconstructions.
 - Only the internal format is supported. A vendor adapter needs a real
   authorized export. Keep private exports out of version control (`private/`
   is ignored). No purchases, scraping or solver access are required.

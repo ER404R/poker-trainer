@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../maths/page.dart';
 import '../packs/catalog.dart';
 import '../packs/inspector.dart';
 import '../packs/labels.dart';
@@ -133,6 +134,7 @@ class _WorkspaceState extends ConsumerState<Workspace> {
             onPressed: manage,
             child: const Text('Solution manager'),
           ),
+          const MathsLink(),
           const LessonLink(),
         ],
       );
@@ -317,6 +319,7 @@ class _WorkspaceState extends ConsumerState<Workspace> {
               ),
             ),
           ),
+        const MathsLink(),
         const LessonLink(),
         ListTile(
           leading: const Icon(Icons.swap_horiz),

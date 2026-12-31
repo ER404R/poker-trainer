@@ -6,7 +6,7 @@ flutter analyze
 dart run tool/fixture.dart
 flutter test --reporter expanded
 for target in "$@"; do
-  flutter test integration_test -d "$target" --reporter expanded
+  flutter test integration_test/suite_test.dart -d "$target" --reporter expanded
   if [[ $target == linux ]]; then
     flutter build linux
   else
