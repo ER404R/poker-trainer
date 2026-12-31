@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'demo/controller.dart';
@@ -73,6 +74,26 @@ class _ShellState extends ConsumerState<_Shell> {
   bool busy = false;
   Ranges? rangeEditor;
   (Pack, Run)? playing;
+
+  @override
+  void initState() {
+    super.initState();
+    _installBundledCharts();
+  }
+
+  /// First launch installs the bundled rake-free 6-max/100 BB charts so the
+  /// phone needs no file transfer. Hash dedup makes repeat launches no-ops;
+  /// a conflicting installed revision or any failure stays silent in the log.
+  Future<void> _installBundledCharts() async {
+    try {
+      final raw = await rootBundle.loadString(
+        'assets/bundled/gtopen-6-100-nfnd-0-0-r2.json',
+      );
+      await ref.read(catalogProvider).install(validatePack(raw));
+    } catch (error) {
+      debugPrint('Bundled charts not installed: $error');
+    }
+  }
 
   void select(int index) => setState(() {
     tab = _Tab.values[index];

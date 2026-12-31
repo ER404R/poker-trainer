@@ -13,6 +13,16 @@ chart gives BTN's fold/call/4-bet split; the second gives BB's fold/call/3-bet
 split. One cannot be inferred from the other. The 4-bet here is to 27 BB.
 Do not substitute a chart with different stakes, sizes, stack depth or rake.
 
+## Bundled first-launch charts
+
+`assets/bundled/gtopen-6-100-nfnd-0-0-r2.json` ships inside the app: a
+500-iteration local GTOpen run (6-max, 100 BB, no rake), installed
+automatically on first launch and kept `unverified`. The source block
+carries the GTOpen attribution (Apache-2.0) and marks the data
+redistributable and personal-backup eligible, unlike the private runs in
+`private/`. Replacing it means swapping the asset and bumping the pack
+revision; the startup install deduplicates by digest.
+
 ## Enter your own or licensed charts
 
 For a **6-max, 100 BB, no-rake** chart with the exact assumptions above,
@@ -176,3 +186,23 @@ Strategies** for [strategy and EV JSON](https://www.holdemresources.net/blog/202
 not a settings-only save. HRC output is not the trainer's JSON format.
 An authorized sample is needed before implementing that adapter or
 assuming any meaning for its units, rounding or action order.
+
+## Verification record
+
+Local checks for the first preflop version (logs in `build/qa/preflop/`,
+not source-controlled):
+
+- `bash tool/check.sh`: formatting, analysis and 472 host tests passed,
+  including the bundled-asset test.
+- `integration_test/suite_test.dart`: 9/9 on the Android 16 emulator
+  (airplane mode, 360 × 800) and 9/9 on Linux with the rake-free pack via
+  `--dart-define=PREFLOP_FILE`; the partial-chart case passed 1/1.
+- Signed release `1.0.0-build.12` (arm64, pinned certificate) installed
+  and cold-launched on the emulator.
+- 500-iteration run `…-r2.json`: model gaps 0.0019–0.0053 BB per seat,
+  import round-trip max difference 4.6e-8, zero reachability changes vs
+  r1 across 5,915 shared rows; individual hands moved up to ~34 pp.
+  Stability is not verification; both packs stay `unverified`.
+- Independent cross-check against a free pure-strategy chart set
+  (`private/online/CROSSCHECK-SUMMARY.md`): no completely-off scenarios;
+  aggregate shares agree within ~1–3 pp; r2 matches better than r1.
