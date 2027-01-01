@@ -7,7 +7,7 @@
 /// already simplified pack and cycle in memory — the batch never grows, and
 /// the last hand's key is excluded from the next batch so hands do not repeat
 /// back-to-back. Correctness is `p[choice] > 0`: the loaded chart already
-/// removes sub-10% actions, so no EV tolerance applies.
+/// removes sub-threshold actions, so no EV tolerance applies.
 library;
 
 import 'dart:async';
@@ -20,8 +20,9 @@ import '../packs/pack.dart' show Pack, Spot;
 import 'engine.dart' show selectPrompts, wholePercentages;
 import 'feedback.dart' show spotOf;
 import 'question.dart' show HeroCards;
+import 'range_explorer.dart' show RangeExplorer;
 import 'streak.dart' show Streak, recordDecision, streakProvider;
-import 'table_view.dart' show EndlessTableView;
+import 'table_view.dart' show EndlessTableView, kOpponentAccent;
 import 'types.dart' show Mode, Prompt;
 
 const Color _actionBg = Color(0xFF22303C);
@@ -301,18 +302,11 @@ class _EndlessDrillState extends ConsumerState<EndlessDrill>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                Text(
-                  preflopSpotLabel(spot),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 12),
                 EndlessTableView(pack: widget.pack, spot: spot),
                 const SizedBox(height: 12),
                 HeroCards(prompt: prompt),
+                const SizedBox(height: 12),
+                _spotCaption(spot),
                 if (_answered) ...<Widget>[
                   const SizedBox(height: 12),
                   _feedback(spot, prompt),
@@ -336,8 +330,32 @@ class _EndlessDrillState extends ConsumerState<EndlessDrill>
             ),
           ),
         ),
-        _actionBar(spot),
+        _actionBar(spot, prompt),
       ],
+    );
+  }
+
+  Widget _spotCaption(Spot spot) {
+    final label = preflopSpotLabel(spot);
+    final facing =
+        spot.state.scenario == 'Facing open' ||
+        spot.state.scenario == 'Facing 3-bet';
+    return Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(
+            text: spot.actor,
+            style: const TextStyle(color: _mint),
+          ),
+          TextSpan(
+            text: label.substring(spot.actor.length),
+            style: facing ? const TextStyle(color: kOpponentAccent) : null,
+          ),
+        ],
+      ),
+      key: const ValueKey('spot-caption'),
+      textAlign: TextAlign.center,
+      style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
     );
   }
 
@@ -417,7 +435,10 @@ class _EndlessDrillState extends ConsumerState<EndlessDrill>
     final top = shares.reduce((a, b) => a > b ? a : b);
     final leaders = live.where((i) => shares[i] == top).toList();
     final mixed = live.length > 1;
-    final dom = leaders.length == 1 ? leaders.single : null;
+    // At 51/49 there is little practical difference. Keep the actual split
+    // visible without suggesting one action is substantially better.
+    final nearEven = live.length == 2 && top > 50 && top <= 55;
+    final dom = leaders.length == 1 && !nearEven ? leaders.single : null;
     final correct = _chosen >= 0 && p[_chosen] > 0;
     final (IconData icon, Color color, Color bg, Color border) = _timedOut
         ? (Icons.hourglass_disabled, _muted, Colors.white10, Colors.white12)
@@ -436,23 +457,29 @@ class _EndlessDrillState extends ConsumerState<EndlessDrill>
           );
     final String word = _timedOut ? 'Time' : (correct ? 'Correct' : 'Wrong');
     String describePlay() {
-      if (!mixed) return choiceLabel(spot, live.single, widget.pack.stackMbb);
-      if (_timedOut) return 'Possible plays';
-      if (!correct) return 'Choose one of these actions';
+      if (!mixed) {
+        final action = choiceLabel(spot, live.single, widget.pack.stackMbb);
+        return correct ? action : 'Chart: $action';
+      }
+      if (nearEven) return 'Nearly even mix';
+      if (leaders.length == live.length) return 'Equal mix';
+      if (!correct) return 'Valid actions';
       if (!leaders.contains(_chosen)) return 'Less frequent';
       if (dom != null) return 'Most played';
-      if (leaders.length == live.length) return 'Equal mix';
       return 'Tied for most played';
     }
 
     final note = describePlay();
+    final choice = _timedOut
+        ? 'Streak unchanged'
+        : 'You chose ${choiceLabel(spot, _chosen, widget.pack.stackMbb)}';
     return Column(
       key: _verdictKey,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         Semantics(
           liveRegion: true,
-          label: '$word. $note',
+          label: '$word. $choice. $note',
           excludeSemantics: true,
           child: Container(
             key: const ValueKey<String>('verdict-banner'),
@@ -473,13 +500,21 @@ class _EndlessDrillState extends ConsumerState<EndlessDrill>
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Text(
-                        word,
-                        style: TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w800,
-                          color: color,
-                        ),
+                      Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 10,
+                        children: [
+                          Text(
+                            word,
+                            style: TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w800,
+                              color: color,
+                            ),
+                          ),
+                          if (!correct || mixed)
+                            Text(choice, style: const TextStyle(fontSize: 13)),
+                        ],
                       ),
                       Text(note, style: const TextStyle(fontSize: 15)),
                     ],
@@ -588,9 +623,9 @@ class _EndlessDrillState extends ConsumerState<EndlessDrill>
   }
 
   /// The pinned bottom bar: big neutral action buttons before the answer,
-  /// the outcome chip and Next after it. Neutral styling keeps the answer
+  /// Ranges and Next after it. Neutral styling keeps the answer
   /// unrevealed; pack order is kept.
-  Widget _actionBar(Spot spot) {
+  Widget _actionBar(Spot spot, Prompt prompt) {
     return ConstrainedBox(
       constraints: BoxConstraints(
         maxHeight: MediaQuery.sizeOf(context).height * .42,
@@ -608,32 +643,39 @@ class _EndlessDrillState extends ConsumerState<EndlessDrill>
                 Row(
                   children: <Widget>[
                     Expanded(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 12,
+                      child: OutlinedButton.icon(
+                        key: const ValueKey('show-ranges'),
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => RangeExplorer(
+                              pack: widget.pack,
+                              spot: spot,
+                              hand: prompt.hand,
+                            ),
+                          ),
                         ),
-                        decoration: BoxDecoration(
-                          color: Colors.white10,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: Colors.white12),
-                        ),
-                        child: Text(
-                          _timedOut
-                              ? 'Streak unchanged'
-                              : 'You chose ${choiceLabel(spot, _chosen, widget.pack.stackMbb)}',
-                          style: const TextStyle(fontSize: 13),
+                        icon: const Icon(Icons.grid_on_rounded, size: 20),
+                        label: const FittedBox(child: Text('Ranges')),
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size.fromHeight(56),
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
                         ),
                       ),
                     ),
                     const SizedBox(width: 12),
-                    SizedBox(
-                      width: 128,
+                    Expanded(
                       child: FilledButton(
                         key: const ValueKey<String>('advance'),
                         onPressed: _advance,
                         style: FilledButton.styleFrom(
-                          minimumSize: const Size.fromHeight(52),
+                          minimumSize: const Size.fromHeight(56),
+                          textStyle: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                          ),
                           backgroundColor: _mint,
                           foregroundColor: _inkOnMint,
                         ),

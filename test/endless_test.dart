@@ -21,7 +21,7 @@ const Timeout kTimeout = Timeout(Duration(seconds: 60));
 Pack fixturePack() => validatePack(syntheticPack());
 
 /// Minimal pack for the mix shapes: AA is a true 50/50 tie (no dominant),
-/// KK is a removed raise (p = 0), QQ keeps a 10% raise share that must
+/// KK is a removed raise (p = 0), QQ keeps a 20% raise share that must
 /// still read correct.
 Pack tinyPack() => validatePack('''
 {
@@ -56,7 +56,7 @@ Pack tinyPack() => validatePack('''
       "hands": {
         "AA": {"p": [0.5, 0.5], "evBb": [0, 0], "reach": 1},
         "KK": {"p": [1, 0], "evBb": [0, -0.1], "reach": 1},
-        "QQ": {"p": [0.9, 0.1], "reach": 1}
+        "QQ": {"p": [0.8, 0.2], "reach": 1}
       }
     }
   ]
@@ -96,7 +96,7 @@ Pack oneHandPack() => validatePack('''
       "history": [["UTG", "fold", 0], ["HJ", "fold", 0]],
       "actions": [{"id": "fold"}, {"id": "raise", "toMbb": 3000}],
       "hands": {
-        "AA": {"p": [0.6, 0.4], "evBb": [0, 0], "reach": 1}
+        "AA": {"p": [0.51, 0.49], "evBb": [0, 0], "reach": 1}
       }
     }
   ]
@@ -187,7 +187,7 @@ void main() {
 
     final correct = await answer(tester, 1);
     expect(find.text(correct ? 'Correct' : 'Wrong'), findsOneWidget);
-    expect(find.textContaining('You chose'), findsOneWidget);
+    expect(find.byKey(const ValueKey('show-ranges')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey<String>('advance')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey<String>('verdict-banner')), findsNothing);
@@ -256,6 +256,14 @@ void main() {
     expect(readStreak(tester), (current: 0, best: 0));
     expect(find.byKey(const ValueKey<String>('timer')), findsNothing);
 
+    await tester.tap(find.byKey(const ValueKey('show-ranges')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('hero-hand')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('range-close')));
+    await tester.pumpAndSettle();
+    expect(find.text('Time'), findsOneWidget);
+    expect(readStreak(tester), (current: 0, best: 0));
+
     // Next re-arms the countdown for the new hand.
     await tester.tap(find.byKey(const ValueKey<String>('advance')));
     await tester.pumpAndSettle();
@@ -316,12 +324,12 @@ void main() {
           expect(find.text('Wrong'), findsOneWidget);
           expect(find.byIcon(Icons.cancel), findsOneWidget);
           expect(find.text('You chose Raise to 3 BB'), findsOneWidget);
-          expect(find.text('Fold'), findsOneWidget);
+          expect(find.text('Chart: Fold'), findsOneWidget);
           expect(find.text('0%'), findsNothing);
         case 'QQ':
           expect(find.text('Correct'), findsOneWidget);
           expect(find.text('Less frequent'), findsOneWidget);
-          expect(find.text('10%'), findsOneWidget);
+          expect(find.text('20%'), findsOneWidget);
           expect(find.text('Most played'), findsOneWidget);
       }
       await tester.tap(find.byKey(const ValueKey<String>('advance')));
@@ -337,10 +345,35 @@ void main() {
     // The spot label names the 3-bet and the hero seat keeps its own
     // opening raise visible beside 'You'.
     expect(find.textContaining('vs BTN 3-bet to 9 BB'), findsOneWidget);
+    final caption = find.byKey(const ValueKey('spot-caption'));
+    expect(
+      tester.getTopLeft(caption).dy,
+      greaterThan(tester.getBottomLeft(find.byType(HeroCards)).dy),
+    );
+    expect(tester.widget<Text>(caption).style!.fontWeight, FontWeight.w800);
+    expect(
+      tester.widget<Text>(find.text('3-bet 9 BB')).style!.color,
+      isNot(tester.widget<Text>(find.text('You · Opened 3 BB')).style!.color),
+    );
     expect(find.text('You · Opened 3 BB'), findsOneWidget);
     expect(find.text('3-bet 9 BB'), findsOneWidget);
     expect(find.text('Call 6 BB'), findsOneWidget);
     expect(find.textContaining('To call 6 BB'), findsOneWidget);
+  });
+
+  testWidgets('a 51/49 hand shows both shares without a dominant play', (
+    tester,
+  ) async {
+    await pumpDrill(tester, pack: oneHandPack());
+    for (final action in [0, 1]) {
+      expect(await answer(tester, action), isTrue);
+      expect(find.text('Nearly even mix'), findsOneWidget);
+      expect(find.text('51%'), findsOneWidget);
+      expect(find.text('49%'), findsOneWidget);
+      expect(find.text('Most played'), findsNothing);
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+    }
   });
 
   testWidgets('a one-hand pool keeps advancing after the repeat exclusion', (

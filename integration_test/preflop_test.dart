@@ -9,6 +9,7 @@ import 'package:poker_trainer/packs/labels.dart';
 import 'package:poker_trainer/packs/providers.dart';
 import 'package:poker_trainer/study/matrix.dart';
 import 'package:poker_trainer/study/endless.dart';
+import 'package:poker_trainer/study/question.dart';
 import 'package:poker_trainer/study/store.dart';
 
 void main() {
@@ -85,8 +86,7 @@ void main() {
       );
     }
     await tap(find.text('Close'));
-    await tester.pageBack();
-    await tester.pumpAndSettle();
+    await tap(find.byKey(const ValueKey('range-close')));
 
     // Both screens use the same simplified strategy and reachability.
     await tap(find.text('Preflop').last);
@@ -100,11 +100,32 @@ void main() {
     expect(drill.scenario, 'Facing 3-bet');
     expect(drill.node, target.id);
     expect(drill.pack, same(pack));
+    final hand = tester.widget<HeroCards>(find.byType(HeroCards)).prompt.hand;
+    final ranges = find.byKey(const ValueKey('show-ranges'));
+    expect(ranges, findsNothing);
     await tap(find.byKey(const ValueKey('action-0')));
     // The loop grades in-app: the shared verdict banner appears.
     expect(find.byKey(const ValueKey('verdict-banner')), findsOneWidget);
     expect(find.textContaining('Unverified'), findsNothing);
 
+    await tap(ranges);
+    StudyMatrix currentMatrix() =>
+        tester.widget<StudyMatrix>(find.byType(StudyMatrix));
+    expect(currentMatrix().spot, same(target));
+    expect(currentMatrix().hand, hand);
+    await tap(find.byKey(const ValueKey('next-position')));
+    expect(currentMatrix().spot.actor, 'BTN');
+    expect(currentMatrix().spot.history.lastWhere((a) => a.$2 == 'raise'), (
+      opponent,
+      'raise',
+      9000,
+    ));
+    expect(currentMatrix().hand, hand);
+    await tap(find.byKey(const ValueKey('range-close')));
+    expect(find.byKey(const ValueKey('verdict-banner')), findsOneWidget);
+    expect(tester.widget<HeroCards>(find.byType(HeroCards)).prompt.hand, hand);
+    await tap(find.byKey(const ValueKey('advance')));
+    expect(ranges, findsNothing);
     expect(await StudyStore(db.database).history(pack.key), isEmpty);
   });
 }

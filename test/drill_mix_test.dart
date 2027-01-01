@@ -30,7 +30,7 @@ void main() {
     data['nodes'] = [spot];
     spot['hands'] = {
       '87s': {
-        'p': [.1214, .4407, .4379],
+        'p': [.22, .39, .39],
         'reach': 1,
       },
     };
@@ -46,8 +46,8 @@ void main() {
       await tester.tap(find.byKey(ValueKey('action-$choice')));
       await tester.pumpAndSettle();
       expect(find.text('Correct'), findsOneWidget);
-      expect(find.text('12%'), findsOneWidget);
-      expect(find.text('44%'), findsNWidgets(2));
+      expect(find.text('22%'), findsOneWidget);
+      expect(find.text('39%'), findsNWidgets(2));
       expect(find.text('Equal mix'), findsNothing);
       expect(
         find.text(choice == 0 ? 'Less frequent' : 'Tied for most played'),

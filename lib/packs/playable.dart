@@ -6,9 +6,9 @@
 /// tools and the asset keep the untouched [validatePack] output.
 ///
 /// Derivation rules:
-/// - Action frequencies strictly below [kPlayableFrequencyCut] (10%) are
+/// - Action frequencies strictly below [kPlayableFrequencyCut] (20%) are
 ///   cut; the survivors are proportionally renormalised to one, a frequency
-///   of exactly 10% included. Cut actions become exact zeros, never a tiny
+///   of exactly 20% included. Cut actions become exact zeros, never a tiny
 ///   drift value, and untouched rows keep their original doubles bit for bit.
 /// - Missing rows stay missing and already-unreachable rows stay unreachable;
 ///   nothing is promoted, and no fold or EV is invented.
@@ -25,7 +25,7 @@ import 'pack.dart';
 
 /// Frequencies strictly below this cut are removed from every reachable row;
 /// a frequency of exactly the cut survives.
-const double kPlayableFrequencyCut = 0.10;
+const double kPlayableFrequencyCut = 0.20;
 
 /// Derives the playable strategy from validated pack [source].
 Pack derivePlayable(Pack source) {

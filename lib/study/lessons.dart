@@ -41,7 +41,7 @@ const lessons = [
     'Reading a mixed hand',
     'One action at 100% means always take it. When two or more actions have a share, any of them counts as correct.',
     'At 70% fold and 30% raise, folding is the main play. Raising is the less common play, not a mistake.',
-    'The trainer drops actions below 10% and redistributes their share. For example, 95% fold and 5% raise becomes 100% fold.',
+    'The trainer drops actions below 20% and redistributes their share. For example, 95% fold and 5% raise becomes 100% fold.',
     'At 70% fold and 30% raise, which actions keep your streak?',
     ['Fold', 'Raise', 'Both'],
     2,

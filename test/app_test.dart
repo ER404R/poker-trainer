@@ -150,7 +150,7 @@ void main() {
       await tester.scrollUntilVisible(feedback, 150, scrollable: pageScroll);
       expect(feedback, findsOneWidget);
       expect(
-        find.textContaining('Ranges and drills drop actions below 10%.'),
+        find.textContaining('Ranges and drills drop actions below 20%.'),
         findsOneWidget,
       );
       expect(

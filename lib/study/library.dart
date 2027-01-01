@@ -8,6 +8,7 @@ import '../packs/betting.dart' show scenarios;
 import '../packs/labels.dart';
 import '../packs/pack.dart';
 import 'matrix.dart';
+import 'range_explorer.dart';
 
 class StudyLibrary extends StatefulWidget {
   const StudyLibrary({super.key, required this.pack});
@@ -59,11 +60,9 @@ class _StudyLibraryState extends State<StudyLibrary> {
     Navigator.push<void>(
       context,
       MaterialPageRoute(
-        builder: (_) => StudyMatrix(
-          pack: widget.pack,
-          spot: spot,
-          reconstruct: reconstruct,
-        ),
+        builder: (_) => reconstruct
+            ? StudyMatrix(pack: widget.pack, spot: spot, reconstruct: true)
+            : RangeExplorer(pack: widget.pack, spot: spot),
       ),
     );
   }

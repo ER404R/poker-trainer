@@ -13,6 +13,9 @@ import '../packs/labels.dart' show bb;
 import '../packs/pack.dart' show Pack, Spot;
 
 const Color _mint = Color(0xFF63E6BE);
+
+/// Same warm accent in the spot caption and on the seat that raised.
+const Color kOpponentAccent = Color(0xFFFFCE80);
 const Color _inkOnMint = Color(0xFF101820);
 const double _chip = 44;
 
@@ -134,6 +137,17 @@ class EndlessTableView extends StatelessWidget {
     final cx = width / 2 + rx * cos(angle);
     final cy = height / 2 + ry * sin(angle);
     final isHero = seat == spot.actor;
+    final isRaiser =
+        !isHero &&
+        !spot.state.folded.contains(seat) &&
+        spot.history.any(
+          (a) => a.$1 == seat && (a.$2 == 'raise' || a.$2 == 'allIn'),
+        );
+    final accent = isHero
+        ? _mint
+        : isRaiser
+        ? kOpponentAccent
+        : null;
     final isDealer = seat == 'BTN';
     final folded = spot.state.folded.contains(seat);
     final action = _seatAction(seat);
@@ -164,10 +178,10 @@ class EndlessTableView extends StatelessWidget {
                 height: _chip,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: isHero ? _mint : const Color(0xFF14332C),
+                  color: accent ?? const Color(0xFF14332C),
                   border: Border.all(
-                    color: isHero ? _mint : Colors.white24,
-                    width: isHero ? 2 : 1,
+                    color: accent ?? Colors.white24,
+                    width: accent != null ? 2 : 1,
                   ),
                 ),
                 child: Center(
@@ -176,9 +190,11 @@ class EndlessTableView extends StatelessWidget {
                     child: Text(
                       seat,
                       style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: isHero ? _inkOnMint : Colors.white,
+                        fontSize: accent == null ? 13 : 16,
+                        fontWeight: accent == null
+                            ? FontWeight.w600
+                            : FontWeight.w900,
+                        color: accent == null ? Colors.white : _inkOnMint,
                       ),
                     ),
                   ),
@@ -230,13 +246,9 @@ class EndlessTableView extends StatelessWidget {
                     textAlign: TextAlign.center,
                     maxLines: 1,
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: accent == null ? 12 : 14,
                       fontWeight: folded ? FontWeight.w400 : FontWeight.w800,
-                      color: isHero
-                          ? _mint
-                          : folded
-                          ? Colors.white70
-                          : Colors.white,
+                      color: accent ?? (folded ? Colors.white70 : Colors.white),
                     ),
                   ),
                 ),

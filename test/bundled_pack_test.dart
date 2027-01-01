@@ -105,10 +105,10 @@ void main() {
   });
 
   test(
-    'counts: the cut leaves 3815 single, 1030 two and 1070 three rows',
+    'counts: the cut leaves 4215 single, 771 two and 929 three rows',
     () async {
       // Computed independently from the validated source: after cutting the
-      // frequencies strictly below 10%, every row keeps at least one action.
+      // frequencies strictly below 20%, every row keeps at least one action.
       final source = validatePack(await File(kAssetPath).readAsString());
       var single = 0, two = 0, three = 0;
       for (final node in source.nodes) {
@@ -126,14 +126,14 @@ void main() {
       }
       expect(source.nodes.length, 35);
       expect(single + two + three, 5915);
-      expect(single, 3815);
-      expect(two, 1030);
-      expect(three, 1070);
+      expect(single, 4215);
+      expect(two, 771);
+      expect(three, 929);
     },
   );
 
   test(
-    'counts: 1580 impossible opener follow-ups drop, 4335 stay live',
+    'counts: 1610 impossible opener follow-ups drop, 4305 stay live',
     () async {
       // In the derived pack the only unreachable rows are opener follow-ups
       // whose simplified opening raise no longer opens the hand.
@@ -158,31 +158,32 @@ void main() {
           }
         }
       }
-      expect(unreachable, 1580);
-      expect(live, 4335);
-      expect(single, 3382);
-      expect(two, 848);
-      expect(three, 105);
+      expect(unreachable, 1610);
+      expect(live, 4305);
+      expect(single, 3708);
+      expect(two, 574);
+      expect(three, 23);
     },
   );
 
-  test('the 10% cut: 9.99% is cut, 10.005% survives on real rows', () async {
+  test('the 20% cut: 19.89% is cut, 20.39% survives on real rows', () async {
     final pack = await bundledProvider();
-    // AJo facing SB's 3-bet: call 0.0999342… is strictly below 10%, cut.
-    final ajo = pack.nodes
-        .firstWhere((s) => s.id == 'UTG-vs-UTG-3000-vs-SB-9000')
-        .hands['AJo']!;
-    expect(ajo.p, <double>[1.0, 0.0, 0.0]);
-    // 96s facing BTN's open: raise 0.1000479… is above 10%, survives and the
+    // 87s opening from HJ: fold 0.1989220… is strictly below 20%, cut, the
+    // 80/20 opening becomes a pure open.
+    final eighty7 = pack.nodes
+        .firstWhere((s) => s.id == 'HJ-rfi')
+        .hands['87s']!;
+    expect(eighty7.p, <double>[0.0, 1.0]);
+    // 95s facing SB's open: call 0.2038755… is above 20%, survives and the
     // row renormalises to one; the cut fold stays an exact zero. (Expected
     // values are on the validated, sum-normalised doubles.)
-    final ninety6 = pack.nodes
-        .firstWhere((s) => s.id == 'BB-vs-BTN-3000')
-        .hands['96s']!;
-    expect(ninety6.p[0], 0.0);
-    expect(ninety6.p[1], closeTo(0.8998798509359783, 1e-12));
-    expect(ninety6.p[2], closeTo(0.10012014906402168, 1e-12));
-    expect(ninety6.p.reduce((a, b) => a + b), 1.0);
+    final ninety5 = pack.nodes
+        .firstWhere((s) => s.id == 'BB-vs-SB-3000')
+        .hands['95s']!;
+    expect(ninety5.p[0], 0.0);
+    expect(ninety5.p[1], closeTo(0.20387997774650385, 1e-12));
+    expect(ninety5.p[2], closeTo(0.7961200222534961, 1e-12));
+    expect(ninety5.p.reduce((a, b) => a + b), 1.0);
   });
 
   test(
@@ -220,7 +221,7 @@ void main() {
       );
       expect(unknown.supported, isNull);
       expect(unknown.label, 'unknown');
-      // CO opens 68 classes after the cut; that is the whole dealable pool at
+      // CO opens 66 classes after the cut; that is the whole dealable pool at
       // this node and 93o is not among them.
       final prompts = selectPrompts(
         pack,
@@ -229,7 +230,7 @@ void main() {
         count: 300,
         node: 'CO-vs-CO-3000-vs-BB-9000',
       );
-      expect(prompts, hasLength(68));
+      expect(prompts, hasLength(66));
       expect(prompts.where((p) => p.hand == '93o'), isEmpty);
       // A live follow-up keeps a meaningful reach: UTG opens AJo, faces SB's
       // 3-bet with reach recomputed from the simplified opening raise.
@@ -241,12 +242,12 @@ void main() {
     },
   );
 
-  test('a 90/10 mixed opening split survives untouched', () async {
+  test('an even mixed opening split survives untouched', () async {
     final pack = await bundledProvider();
-    // UTG QJo opens and folds 86.3/13.7: both frequencies are at or above
-    // 10%, so the derivation keeps the validated doubles untouched.
-    final qjo = pack.nodes.firstWhere((s) => s.id == 'UTG-rfi').hands['QJo']!;
-    expect(qjo.p, <double>[0.863159716129303, 0.13684028387069702]);
-    expect(qjo.reach, 1.0);
+    // UTG T8s opens and folds 49.0/51.0: both frequencies are above 20%, so
+    // the derivation keeps the validated doubles untouched.
+    final t8s = pack.nodes.firstWhere((s) => s.id == 'UTG-rfi').hands['T8s']!;
+    expect(t8s.p, <double>[0.49035561084747314, 0.5096443891525269]);
+    expect(t8s.reach, 1.0);
   });
 }

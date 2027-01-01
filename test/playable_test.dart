@@ -1,5 +1,5 @@
 // Unit tests for the effective-strategy derivation (lib/packs/playable.dart):
-// the 10% cut, exact-boundary survival, proportional renormalisation without
+// the 20% cut, exact-boundary survival, proportional renormalisation without
 // drift into zeros, missing/unreachable rows that are never promoted, no
 // artificial folds or EVs, and the opener-facing-3-bet reach recomputation
 // against the matching first-in chart (same seat and open size).
@@ -75,7 +75,7 @@ const _fourBetActions = <(String, int?)>[
 ];
 
 void main() {
-  test('cuts strictly below ten percent and renormalises survivors', () {
+  test('cuts strictly below twenty percent and renormalises survivors', () {
     final source = _pack(<Spot>[
       _node(
         id: 'bb-vs-sb-3000',
@@ -90,7 +90,7 @@ void main() {
         hands: <String, Strategy>{
           'AA': _row(<double>[0.95, 0.04, 0.01]),
           'KK': _row(<double>[0.6, 0.35, 0.05]),
-          'QQ': _row(<double>[0.45, 0.45, 0.10]),
+          'QQ': _row(<double>[0.405, 0.405, 0.19]),
           'JJ': _row(<double>[0.82, 0.09, 0.09]),
         },
       ),
@@ -99,7 +99,7 @@ void main() {
 
     // Everything below the cut goes: one survivor takes the whole weight.
     expect(hands['AA']!.p, <double>[1.0, 0.0, 0.0]);
-    // 9% is strictly below 10%: cut, the 91/9 split becomes pure.
+    // Both 9% actions are cut, so the 82/9/9 split becomes pure.
     expect(hands['JJ']!.p, <double>[1.0, 0.0, 0.0]);
     // Survivors renormalise proportionally; the sum is exactly one and the
     // cut position is an exact zero.
@@ -108,38 +108,47 @@ void main() {
     expect(kk[1], closeTo(0.3684210526315789, 1e-12));
     expect(kk[2], 0.0);
     expect(kk.reduce((a, b) => a + b), 1.0);
+    // Removing the 19% raise leaves fold and call equally likely.
+    final qq = hands['QQ']!.p;
+    expect(qq[0], 0.5);
+    expect(qq[1], 0.5);
+    expect(qq[2], 0.0);
+    expect(qq.reduce((a, b) => a + b), 1.0);
   });
 
-  test('exact ten percent survives and untouched rows keep their doubles', () {
-    final source = _pack(<Spot>[
-      _node(
-        id: 'bb-vs-sb-3000',
-        actor: 'BB',
-        scenario: 'Facing open',
-        history: const [
-          ('CO', 'fold', 0),
-          ('BTN', 'fold', 0),
-          ('SB', 'raise', 3000),
-        ],
-        actions: _openActions,
-        hands: <String, Strategy>{
-          'QQ': _row(<double>[0.45, 0.45, 0.10]),
-          'TT': _row(<double>[0.9, 0.0999, 0.0001]),
-        },
-      ),
-    ]);
-    final hands = derivePlayable(source).nodes.single.hands;
+  test(
+    'exact twenty percent survives and untouched rows keep their doubles',
+    () {
+      final source = _pack(<Spot>[
+        _node(
+          id: 'bb-vs-sb-3000',
+          actor: 'BB',
+          scenario: 'Facing open',
+          history: const [
+            ('CO', 'fold', 0),
+            ('BTN', 'fold', 0),
+            ('SB', 'raise', 3000),
+          ],
+          actions: _openActions,
+          hands: <String, Strategy>{
+            'TT': _row(<double>[0.5, 0.3, 0.2]),
+            'JJ': _row(<double>[0.82, 0.09, 0.09]),
+          },
+        ),
+      ]);
+      final hands = derivePlayable(source).nodes.single.hands;
 
-    // A frequency of exactly 10% survives: all three kept, sum already one,
-    // so the original doubles carry over untouched.
-    expect(hands['QQ']!.p, <double>[0.45, 0.45, 0.10]);
-    expect(hands['QQ']!.p, same(source.nodes.single.hands['QQ']!.p));
-    // 90/10 stays untouched; the cut positions below stay exact zeros — no
-    // floating drift is added to them.
-    expect(hands['TT']!.p[0], 1.0);
-    expect(hands['TT']!.p[1], 0.0);
-    expect(hands['TT']!.p[2], 0.0);
-  });
+      // A frequency of exactly 20% survives: all three kept, sum already one,
+      // so the original doubles carry over untouched.
+      expect(hands['TT']!.p, <double>[0.5, 0.3, 0.2]);
+      expect(hands['TT']!.p, same(source.nodes.single.hands['TT']!.p));
+      // Both 9% actions are strictly below 20%: cut positions stay exact
+      // zeros — no floating drift is added to them.
+      expect(hands['JJ']!.p[0], 1.0);
+      expect(hands['JJ']!.p[1], 0.0);
+      expect(hands['JJ']!.p[2], 0.0);
+    },
+  );
 
   test('missing and unreachable rows are never promoted, no folds or EVs', () {
     final source = _pack(<Spot>[
@@ -187,7 +196,7 @@ void main() {
         hands: <String, Strategy>{
           'AA': _row(<double>[0.5, 0.5], reach: 1.0),
           'KK': _row(<double>[0.95, 0.05], reach: 1.0),
-          'QQ': _row(<double>[0.9, 0.1], reach: 1.0),
+          'QQ': _row(<double>[0.8, 0.2], reach: 1.0),
           'TT': _row(const <double>[], reach: 0.0, reachable: false),
           // '99' is missing on purpose.
         },
@@ -222,9 +231,9 @@ void main() {
     expect(hands['KK']!.reachable, isFalse);
     expect(hands['KK']!.p, isEmpty);
     expect(hands['KK']!.reach, 0.0);
-    // Exactly 10% opening frequency survives the cut: the follow-up stays.
+    // Exactly 20% opening frequency survives the cut: the follow-up stays.
     expect(hands['QQ']!.reachable, isTrue);
-    expect(hands['QQ']!.reach, 0.1);
+    expect(hands['QQ']!.reach, 0.2);
     // Already-unreachable and missing rows are never promoted.
     expect(hands['TT']!.reachable, isFalse);
     expect(hands.containsKey('99'), isFalse);

@@ -340,7 +340,7 @@ class MorePage extends StatelessWidget {
                 Text('How feedback works', style: type.titleMedium),
                 const SizedBox(height: 8),
                 for (final line in [
-                  'Ranges and drills drop actions below 10%. A 95/5 split '
+                  'Ranges and drills drop actions below 20%. A 95/5 split '
                       'becomes 100/0.',
                   'Every action left in the mix counts as correct. The bars '
                       'show how often to play each one.',

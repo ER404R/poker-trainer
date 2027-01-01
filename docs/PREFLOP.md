@@ -117,17 +117,29 @@ Only current and best streaks persist. A wrong action resets the current
 streak. Running out of time reveals the answer without changing the streak.
 Older session records are left untouched, not resumed or displayed.
 
+After a correct answer, mistake or timeout, tap **Ranges** to see the dealt
+hand highlighted in that exact chart. Use the arrows to compare positions
+without changing the opponent or bet sizes. Back returns to the same result;
+**Next** deals a new hand. For example, compare J9o first in: the CO folds
+and the BTN opens. If no other position faces that same action, there are
+no arrows. A greyed-out hand that could not reach a spot is not a fold.
+
+**Nearly even mix** means the two displayed shares are within 45–55% and
+not tied. Both actions still count. Suited and offsuit hands keep their
+own strategies: no pair of matching ranks in the bundled chart has a
+two-way 45–55% mix for both variants at the same spot.
+
 **Ranges** and **Preflop** use the same simplified strategy. Before play,
-drop actions below 10% and rescale the remaining weights proportionally.
-91/9 becomes 100/0; 90/10 stays 90/10; 55/40/5 becomes about 58/42/0.
+drop actions below 20% and rescale the remaining weights proportionally.
+91/9 becomes 100/0; 80/20 stays 80/20; 55/40/5 becomes about 58/42/0.
 Every retained action counts as correct, including either side of a tie.
 If a hand no longer opens, it cannot face a subsequent 3-bet as the opener.
 Unavailable data stays unavailable. This is a training simplification, not a
 new solve: the original asset and numerical checks below remain unchanged.
 
-For the bundled r2 chart, 1,580 of 5,915 hand/spot combinations become
-unreachable. Of the 4,335 that remain, 3,382 have one action, 848 have
-two and 105 have three. These are counts of hand classes at each spot,
+For the bundled r2 chart, 1,610 of 5,915 hand/spot combinations become
+unreachable. Of the 4,305 that remain, 3,708 have one action, 574 have
+two and 23 have three. These are counts of hand classes at each spot,
 not the distribution of hands dealt in play.
 
 ## What gets bigger?

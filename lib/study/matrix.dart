@@ -64,6 +64,8 @@ class StudyMatrix extends StatefulWidget {
     this.onSave,
     this.previous,
     this.onPractise,
+    this.compact = false,
+    this.showAppBar = true,
   });
 
   final Pack pack;
@@ -87,6 +89,13 @@ class StudyMatrix extends StatefulWidget {
 
   /// Launches a practice set from the three largest weighted differences.
   final void Function(List<String>)? onPractise;
+
+  /// Drill range view: keep the grid, tap detail and a compact action color
+  /// key, but drop the browse-only view switch and gesture help.
+  final bool compact;
+
+  /// Set false when [RangeExplorer] supplies the route chrome and title.
+  final bool showAppBar;
 
   @override
   State<StudyMatrix> createState() => _StudyMatrixState();
@@ -489,6 +498,15 @@ class _StudyMatrixState extends State<StudyMatrix> {
     // cell (pinch zooms, single-finger drag paints).
     if (_editing) cell = math.max(cell, kMinInteractiveDimension);
     final labelStyle = Theme.of(context).textTheme.labelSmall;
+    // Follow the actual cell, not both ranks on each axis. AKo and AKs
+    // occupy opposite sides of the diagonal.
+    final hero = handNames.indexOf(widget.hand ?? '');
+    final heroStyle = labelStyle?.copyWith(
+      color: Colors.white,
+      fontWeight: FontWeight.w800,
+      decoration: TextDecoration.underline,
+      decorationColor: kMatrixHighlight,
+    );
     final Widget grid = Column(
       key: _gridKey,
       mainAxisSize: MainAxisSize.min,
@@ -505,7 +523,7 @@ class _StudyMatrixState extends State<StudyMatrix> {
                   child: Text(
                     ranks[c],
                     textAlign: TextAlign.center,
-                    style: labelStyle,
+                    style: hero >= 0 && c == hero % 13 ? heroStyle : labelStyle,
                   ),
                 ),
             ],
@@ -519,7 +537,14 @@ class _StudyMatrixState extends State<StudyMatrix> {
               children: [
                 SizedBox(
                   width: _gutter,
-                  child: Center(child: Text(ranks[r], style: labelStyle)),
+                  child: Center(
+                    child: Text(
+                      ranks[r],
+                      style: hero >= 0 && r == hero ~/ 13
+                          ? heroStyle
+                          : labelStyle,
+                    ),
+                  ),
                 ),
                 for (int c = 0; c < 13; c++) _cell(handNames[r * 13 + c], cell),
               ],
@@ -581,6 +606,7 @@ class _StudyMatrixState extends State<StudyMatrix> {
   Widget _cell(String name, double cell) {
     final bool highlighted =
         !_editing && widget.hand != null && widget.hand == name;
+    final frame = highlighted ? math.min(3.5, cell * .14) : 0.0;
     Widget child;
     if (_view == _View.diff && widget.otherSpot != null) {
       child = _diffCell(name, cell);
@@ -597,24 +623,51 @@ class _StudyMatrixState extends State<StudyMatrix> {
             children: [
               Positioned.fill(child: _bands(name)),
               Center(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: _nameChip(
-                    name,
-                    cell,
-                    hand?.reachable == true ? hand!.p : null,
+                child: Padding(
+                  padding: EdgeInsets.all(frame),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: _nameChip(
+                      name,
+                      cell,
+                      hand?.reachable == true ? hand!.p : null,
+                    ),
                   ),
                 ),
               ),
               if (highlighted)
                 Positioned.fill(
+                  key: ValueKey('hero_highlight_$name'),
                   child: IgnorePointer(
-                    child: Container(
-                      margin: const EdgeInsets.all(1),
-                      decoration: BoxDecoration(
-                        border: Border.all(color: kMatrixHighlight, width: 2),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
+                    child: Stack(
+                      children: [
+                        // Dark outer edge keeps the marker readable on light
+                        // action bands; the white core is the high-contrast
+                        // hand frame (QA: gold-on-gold call cells were weak).
+                        Positioned.fill(
+                          child: Container(
+                            decoration: BoxDecoration(
+                              border: Border.all(
+                                color: kMatrixSurface,
+                                width: frame,
+                              ),
+                              borderRadius: BorderRadius.circular(5),
+                            ),
+                          ),
+                        ),
+                        Positioned.fill(
+                          child: Container(
+                            margin: EdgeInsets.all(frame * .3),
+                            decoration: BoxDecoration(
+                              border: Border.all(
+                                color: Colors.white,
+                                width: frame * .7,
+                              ),
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -857,11 +910,16 @@ class _StudyMatrixState extends State<StudyMatrix> {
       ],
     );
     return Wrap(
+      key: widget.compact ? const ValueKey('compact-legend') : null,
       spacing: 12,
       runSpacing: 4,
       children: [
-        for (final (String, int?) action in widget.spot.actions)
-          swatch(actionColor(action.$1), actionLabel(action)),
+        for (final (int index, (String, int?) action)
+            in widget.spot.actions.indexed)
+          swatch(
+            actionColor(action.$1),
+            choiceLabel(widget.spot, index, widget.pack.stackMbb),
+          ),
         if (_view == _View.diff) ...[
           swatch(kMatrixRaise, 'B higher'),
           swatch(kMatrixAllIn, 'B lower'),
@@ -1003,9 +1061,14 @@ class _StudyMatrixState extends State<StudyMatrix> {
     // no node key. The chart identity lives on the Ranges tab header.
     final String title = preflopSpotLabel(widget.spot);
     return Scaffold(
-      appBar: AppBar(
-        title: Text(title, style: Theme.of(context).textTheme.titleMedium),
-      ),
+      appBar: widget.showAppBar
+          ? AppBar(
+              title: Text(
+                title,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            )
+          : null,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -1027,7 +1090,8 @@ class _StudyMatrixState extends State<StudyMatrix> {
                           key: const ValueKey('diffLabels'),
                           style: Theme.of(context).textTheme.labelMedium,
                         ),
-                      if (!_locked) ...[
+                      if (widget.compact) Center(child: _legend()),
+                      if (!_locked && !widget.compact) ...[
                         // Wrap keeps the view switch from overflowing on
                         // narrow windows with scaled text.
                         Wrap(
