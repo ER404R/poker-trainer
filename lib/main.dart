@@ -30,8 +30,7 @@ enum _Tab {
   home('Home', Icons.home_outlined),
   train('Preflop', Icons.style_outlined),
   postflop('Postflop', Icons.filter_3_outlined),
-  ranges('Ranges', Icons.grid_on_rounded),
-  more('More', Icons.more_horiz);
+  ranges('Ranges', Icons.grid_on_rounded);
 
   const _Tab(this.label, this.icon);
   final String label;
@@ -69,9 +68,6 @@ class _ShellState extends ConsumerState<_Shell> {
 
   Widget page() {
     if (tab == _Tab.postflop) return const PostflopPage();
-    if (tab == _Tab.more) {
-      return const MorePage();
-    }
     if (tab == _Tab.home) {
       return Home(
         key: ValueKey(tab),

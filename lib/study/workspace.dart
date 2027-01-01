@@ -82,38 +82,6 @@ class _WorkspaceState extends ConsumerState<Workspace> {
     );
   }
 
-  /// Succinct natural info for the current filter: how many spots it selects
-  /// and the actions actually offered there. Raise wording follows the
-  /// scenario (3-bet vs 4-bet).
-  String _focusCopy(String? scenario, List<Spot> spots) {
-    if (spots.isEmpty) return 'No spots match these filters.';
-    final raiseTerm = switch (scenario) {
-      'Facing open' => '3-bet',
-      'Facing 3-bet' => '4-bet',
-      _ => 'raise',
-    };
-    final terms = <String>[];
-    for (final s in spots) {
-      for (final (id, _) in s.actions) {
-        final term = switch (id) {
-          'fold' => 'fold',
-          'call' || 'complete' => 'call',
-          'raise' => raiseTerm,
-          'allIn' => 'all-in',
-          _ => id,
-        };
-        if (!terms.contains(term)) terms.add(term);
-      }
-    }
-    final choices = switch (terms.length) {
-      1 => terms[0],
-      2 => '${terms[0]} or ${terms[1]}',
-      _ => '${terms.sublist(0, terms.length - 1).join(', ')} or ${terms.last}',
-    };
-    return '${spots.length} ${spots.length == 1 ? 'spot' : 'spots'} · '
-        '${choices[0].toUpperCase()}${choices.substring(1)}.';
-  }
-
   Widget select<T>(
     String label,
     T value,
@@ -416,14 +384,6 @@ class _WorkspaceState extends ConsumerState<Workspace> {
               style: theme.textTheme.bodySmall,
             ),
           ),
-        Padding(
-          padding: const EdgeInsets.only(top: 4, bottom: 10),
-          child: Text(
-            _focusCopy(_selectedSpot?.state.scenario ?? scenario, matching),
-            key: const ValueKey('focusDescription'),
-            style: theme.textTheme.bodySmall,
-          ),
-        ),
         // The one launch: an endless drill under the current filters.
         FilledButton(
           key: const ValueKey('launch'),

@@ -197,22 +197,6 @@ void main() {
     expect(drill.seconds, 0);
   }, timeout: kTimeout);
 
-  testWidgets('focus descriptions follow the offered actions', (tester) async {
-    narrow(tester);
-    final db = DemoRepository.memory();
-    addTearDown(db.close);
-    await pumpWorkspace(tester, db: db, pack: validatePack(syntheticPack()));
-    await tester.tap(find.byKey(const ValueKey('focus_Opening ranges')));
-    await tester.pumpAndSettle();
-    expect(find.text('5 spots · Fold, raise or call.'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('focus_3-bet vs open')));
-    await tester.pumpAndSettle();
-    expect(find.text('3 spots · Fold, call or 3-bet.'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('focus_Facing a 3-bet')));
-    await tester.pumpAndSettle();
-    expect(find.text('1 spot · Fold, call, 4-bet or all-in.'), findsOneWidget);
-  }, timeout: kTimeout);
-
   testWidgets('Train all resets position, scenario and spot', (tester) async {
     narrow(tester);
     final db = DemoRepository.memory();

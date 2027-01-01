@@ -135,28 +135,18 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(StudyLibrary), findsOneWidget);
 
-      // More carries the tools and the inline feedback explanation only:
-      // no Review, Settings, Backup or help-sheet tiles.
-      await tester.tap(find.text('More'));
+      // The tools live on the Home landing under 'Study tools'; there is no
+      // More tab, and no Review, Settings or Backup anywhere.
+      await tester.tap(find.text('Home'));
       await tester.pumpAndSettle();
       expect(find.text('Maths & equity'), findsOneWidget);
       expect(find.text('Lessons'), findsOneWidget);
       expect(find.text('Glossary'), findsOneWidget);
+      expect(find.text('More'), findsNothing);
       expect(find.text('Settings'), findsNothing);
       expect(find.text('Backup & restore'), findsNothing);
-      expect(find.text('How to read feedback'), findsNothing);
-      expect(find.byKey(const ValueKey('more-help')), findsNothing);
-      final feedback = find.text('How feedback works');
-      await tester.scrollUntilVisible(feedback, 150, scrollable: pageScroll);
-      expect(feedback, findsOneWidget);
-      expect(
-        find.textContaining('Ranges and drills drop actions below 20%.'),
-        findsOneWidget,
-      );
-      expect(
-        find.text('Only your current and best streaks are saved.'),
-        findsOneWidget,
-      );
+      expect(find.text('How feedback works'), findsNothing);
+      expect(find.textContaining('drop actions below 20%'), findsNothing);
       if (size.width > 700) {
         expect(find.byType(NavigationRail), findsOneWidget);
       }

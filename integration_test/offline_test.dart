@@ -38,7 +38,6 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    await tap('More');
     await tap('Maths & equity');
     await tap('Pot odds');
     await tester.enterText(find.byType(TextField), '0');

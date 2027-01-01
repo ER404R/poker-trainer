@@ -69,11 +69,11 @@ void main() {
     );
     final row = target.hands['T9s']!;
 
-    // Ranges: filter to the exact spot and open its chart.
+    // Ranges: the guided flow — position, situation, opponent.
     await tap(find.text('Ranges'));
-    await select('filterActor', hero);
-    await select('filterScenario', 'Facing 3-bet');
-    await tap(find.byKey(ValueKey('node_${target.id}')));
+    await tap(find.byKey(ValueKey('pos_$hero')));
+    await tap(find.byKey(ValueKey('scen_Facing 3-bet')));
+    await tap(find.byKey(ValueKey('opp_$opponent')));
     final matrix = tester.widget<StudyMatrix>(find.byType(StudyMatrix));
     expect(matrix.spot.id, target.id);
     await tap(find.byKey(const ValueKey('cell_T9s')));

@@ -72,11 +72,6 @@ class Home extends ConsumerWidget {
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
-                            const SizedBox(height: 6),
-                            Text(
-                              'Train opening ranges, 3-bets and responses.',
-                              style: theme.textTheme.bodyMedium,
-                            ),
                           ],
                         ),
                       ),
@@ -149,19 +144,16 @@ class Home extends ConsumerWidget {
         const SizedBox(height: 24),
         Text('Study tools', style: theme.textTheme.titleMedium),
         const SizedBox(height: 10),
-        const _MenuGroup(children: [MathsLink(), LessonLink()]),
-        const SizedBox(height: 24),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+        _MenuGroup(
           children: [
-            Icon(Icons.lock_outline, color: colors.onSurfaceVariant, size: 16),
-            const SizedBox(width: 6),
-            Flexible(
-              child: Text(
-                'Offline · Saved on this device',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
+            MathsLink(),
+            LessonLink(),
+            ListTile(
+              leading: const Icon(Icons.menu_book_outlined),
+              title: const Text('Glossary'),
+              onTap: () => Navigator.push<void>(
+                context,
+                MaterialPageRoute<void>(builder: (_) => const Glossary()),
               ),
             ),
           ],
@@ -301,75 +293,4 @@ void _showChartSheet(BuildContext context, Pack pack) {
       ),
     ),
   );
-}
-
-/// The tools and one short inline explanation of how feedback works: no
-/// help sheet, no Review, no Settings, no Backup.
-class MorePage extends StatelessWidget {
-  const MorePage({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final type = Theme.of(context).textTheme;
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        Text('More', style: type.headlineMedium),
-        const SizedBox(height: 16),
-        _MenuGroup(
-          children: [
-            const MathsLink(),
-            const LessonLink(),
-            ListTile(
-              leading: const Icon(Icons.menu_book_outlined),
-              title: const Text('Glossary'),
-              onTap: () => Navigator.push<void>(
-                context,
-                MaterialPageRoute<void>(builder: (_) => const Glossary()),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('How feedback works', style: type.titleMedium),
-                const SizedBox(height: 8),
-                for (final line in [
-                  'Ranges and drills drop actions below 20%. A 95/5 split '
-                      'becomes 100/0.',
-                  'Every action left in the mix counts as correct. The bars '
-                      'show how often to play each one.',
-                  'At 50/50, either action is equally good.',
-                  'Only your current and best streaks are saved.',
-                ])
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Padding(
-                          padding: EdgeInsets.only(top: 4, right: 8),
-                          child: Icon(Icons.circle, size: 6),
-                        ),
-                        Expanded(child: Text(line, style: type.bodySmall)),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 16),
-        const Text(
-          'Streaks are saved on this device only. '
-          'No account or internet required.',
-        ),
-      ],
-    );
-  }
 }
