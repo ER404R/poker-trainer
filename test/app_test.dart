@@ -53,7 +53,7 @@ void main() {
     (Size(412, 915), 1.0),
     (Size(740, 620), 1.0),
   ]) {
-    testWidgets('Home, four tabs and More at $size × $scale', (tester) async {
+    testWidgets('Home, five tabs and More at $size × $scale', (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = size;
       addTearDown(tester.view.reset);
@@ -127,7 +127,7 @@ void main() {
       expect(find.text('Contrast drill'), findsNothing);
       expect(find.text('Session options'), findsNothing);
       expect(find.byKey(const ValueKey('streaks')), findsNothing);
-      // Exactly four tabs: Home, Preflop, Ranges, More.
+      expect(find.text('Postflop'), findsOneWidget);
       expect(find.text('Review'), findsNothing);
       expect(find.text('Preflop'), findsWidgets);
       // The Ranges tab mounts the study library directly.

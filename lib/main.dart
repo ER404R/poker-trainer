@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'design.dart';
 import 'home.dart';
 import 'packs/providers.dart';
+import 'postflop/page.dart';
 import 'study/library.dart';
 import 'study/workspace.dart';
 
@@ -28,6 +29,7 @@ class PokerTrainer extends StatelessWidget {
 enum _Tab {
   home('Home', Icons.home_outlined),
   train('Preflop', Icons.style_outlined),
+  postflop('Postflop', Icons.filter_3_outlined),
   ranges('Ranges', Icons.grid_on_rounded),
   more('More', Icons.more_horiz);
 
@@ -48,7 +50,7 @@ class _ShellState extends ConsumerState<_Shell> {
 
   void select(int index) => setState(() => tab = _Tab.values[index]);
 
-  /// Both training tabs work on the single bundled chart; the chart loads
+  /// Preflop and Ranges share the single bundled chart; the chart loads
   /// once through chartProvider (rootBundle + validatePack).
   Widget chartPage() => ref
       .watch(chartProvider)
@@ -66,6 +68,7 @@ class _ShellState extends ConsumerState<_Shell> {
       );
 
   Widget page() {
+    if (tab == _Tab.postflop) return const PostflopPage();
     if (tab == _Tab.more) {
       return const MorePage();
     }

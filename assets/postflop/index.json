@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "solver": "eb3496c8b2cbf376e142d60da10cbaea31c05b74",
+  "spots": [
+    {
+      "file": "BTN-BB-Ks7d2c.json.gz",
+      "sha256": "dcc4802a4f406a7b03a6381c8c19926303c517163199e854d219b924774cd5e4",
+      "opener": "BTN",
+      "caller": "BB",
+      "oop": "BB",
+      "ip": "BTN",
+      "board": "Ks7d2c"
+    },
+    {
+      "file": "CO-SB-JsTs8d.json.gz",
+      "sha256": "58712c43fa8ed1cd87e981bedde96e443377268942209eb5dc0948d6f99810aa",
+      "opener": "CO",
+      "caller": "SB",
+      "oop": "SB",
+      "ip": "CO",
+      "board": "JsTs8d"
+    },
+    {
+      "file": "UTG-BTN-7s6d5s.json.gz",
+      "sha256": "cee235899ff1d3db20bd1ef918734204e0bf4f4d55f6c05478955e2bd998355a",
+      "opener": "UTG",
+      "caller": "BTN",
+      "oop": "UTG",
+      "ip": "BTN",
+      "board": "7s6d5s"
+    }
+  ]
+}
