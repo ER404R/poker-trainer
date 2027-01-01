@@ -1,33 +1,6756 @@
 {
-  "version": 1,
   "solver": "eb3496c8b2cbf376e142d60da10cbaea31c05b74",
   "spots": [
     {
-      "file": "BTN-BB-Ks7d2c.json.gz",
-      "sha256": "dcc4802a4f406a7b03a6381c8c19926303c517163199e854d219b924774cd5e4",
-      "opener": "BTN",
+      "board": "Ks7d2c",
       "caller": "BB",
+      "file": "BTN-BB-Ks7d2c.json.gz",
+      "ip": "BTN",
       "oop": "BB",
-      "ip": "BTN",
-      "board": "Ks7d2c"
+      "opener": "BTN",
+      "sha256": "1c59268d108280ebddd4c94e7d2338dc15a6fe67f03397e62ee085ba0e72bd3a"
     },
     {
-      "file": "CO-SB-JsTs8d.json.gz",
-      "sha256": "58712c43fa8ed1cd87e981bedde96e443377268942209eb5dc0948d6f99810aa",
-      "opener": "CO",
+      "board": "JsTs8d",
       "caller": "SB",
-      "oop": "SB",
+      "file": "CO-SB-JsTs8d.json.gz",
       "ip": "CO",
-      "board": "JsTs8d"
+      "oop": "SB",
+      "opener": "CO",
+      "sha256": "60871dbd10c9451d7f17ab396bb503a6a08f25ba1496fc0a98b1ff93abb51470"
     },
     {
-      "file": "UTG-BTN-7s6d5s.json.gz",
-      "sha256": "cee235899ff1d3db20bd1ef918734204e0bf4f4d55f6c05478955e2bd998355a",
-      "opener": "UTG",
+      "board": "7s6d5s",
       "caller": "BTN",
-      "oop": "UTG",
+      "file": "UTG-BTN-7s6d5s.json.gz",
       "ip": "BTN",
-      "board": "7s6d5s"
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "2468347ec41d68733ae651796b2b9f969502a3df3c93b219e69990610206654a"
+    },
+    {
+      "board": "Ks7d2c",
+      "caller": "HJ",
+      "file": "UTG-HJ-Ks7d2c.json.gz",
+      "ip": "HJ",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "80991069a2985d2c8eb79b96e214c7c310943acce42012ec4662b08bb61894d3"
+    },
+    {
+      "board": "Ks7d2c",
+      "caller": "CO",
+      "file": "UTG-CO-Ks7d2c.json.gz",
+      "ip": "CO",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "6d1e3c815bd9d1add141a61f6eb4221c198de2750aa0e0497791e81cf2feb6da"
+    },
+    {
+      "board": "Ks7d2c",
+      "caller": "BTN",
+      "file": "UTG-BTN-Ks7d2c.json.gz",
+      "ip": "BTN",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "249cde871775cab1dc407b9d7bc0bd721d1df7d1226130ff6e761b4b1bdf0d41"
+    },
+    {
+      "board": "Ks7d2c",
+      "caller": "SB",
+      "file": "UTG-SB-Ks7d2c.json.gz",
+      "ip": "UTG",
+      "oop": "SB",
+      "opener": "UTG",
+      "sha256": "f88f9b8bcb550589d53fa93304670cb5680b2b3e44025402a3463437e031daa6"
+    },
+    {
+      "board": "Ks7d2c",
+      "caller": "BB",
+      "file": "UTG-BB-Ks7d2c.json.gz",
+      "ip": "UTG",
+      "oop": "BB",
+      "opener": "UTG",
+      "sha256": "686af9e615ad0ec0595a12018abf888dc413498e5d9bd9e2f7908a03395e5b57"
+    },
+    {
+      "board": "Ks7d2c",
+      "caller": "CO",
+      "file": "HJ-CO-Ks7d2c.json.gz",
+      "ip": "CO",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "a84b664e3988caae0325c722a7dcaaecf354a93a7070567f602730d32e321543"
+    },
+    {
+      "board": "Ks7d2c",
+      "caller": "BTN",
+      "file": "HJ-BTN-Ks7d2c.json.gz",
+      "ip": "BTN",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "d7862561300c5d6b3560417a0428df2cb2d602880cb08963ef1853e9fbe72962"
+    },
+    {
+      "board": "Ks7d2c",
+      "caller": "SB",
+      "file": "HJ-SB-Ks7d2c.json.gz",
+      "ip": "HJ",
+      "oop": "SB",
+      "opener": "HJ",
+      "sha256": "401bf9b4d1eb559e7ad3cb10b7eba27f097c40644617624a2c57acf3b454ca4f"
+    },
+    {
+      "board": "Ks7d2c",
+      "caller": "BB",
+      "file": "HJ-BB-Ks7d2c.json.gz",
+      "ip": "HJ",
+      "oop": "BB",
+      "opener": "HJ",
+      "sha256": "54030a1d9529b86e6dcd9437123b058c2d7a70582e92fcf8d7a3c7eaee6abb52"
+    },
+    {
+      "board": "Ks7d2c",
+      "caller": "BTN",
+      "file": "CO-BTN-Ks7d2c.json.gz",
+      "ip": "BTN",
+      "oop": "CO",
+      "opener": "CO",
+      "sha256": "33bc46e7f2d0f14500e2629ee57408a90f332befcb1d0651148aa3ca2f09f7aa"
+    },
+    {
+      "board": "Ks7d2c",
+      "caller": "SB",
+      "file": "CO-SB-Ks7d2c.json.gz",
+      "ip": "CO",
+      "oop": "SB",
+      "opener": "CO",
+      "sha256": "64ab677c3b4a239abe321a34346dd042a75a6150866b8043a79825e13a6a4109"
+    },
+    {
+      "board": "Ks7d2c",
+      "caller": "BB",
+      "file": "CO-BB-Ks7d2c.json.gz",
+      "ip": "CO",
+      "oop": "BB",
+      "opener": "CO",
+      "sha256": "44199b7a99518d95131fef3dbbc5fa190cc5bb9f06a621defef2f30a69b9ad3b"
+    },
+    {
+      "board": "Ks7d2c",
+      "caller": "SB",
+      "file": "BTN-SB-Ks7d2c.json.gz",
+      "ip": "BTN",
+      "oop": "SB",
+      "opener": "BTN",
+      "sha256": "b9a174c5cb27f17520fc6dee7b591a7c99b5ffc506e0c86be0c6784992f5301f"
+    },
+    {
+      "board": "Ks7d2c",
+      "caller": "BB",
+      "file": "SB-BB-Ks7d2c.json.gz",
+      "ip": "BB",
+      "oop": "SB",
+      "opener": "SB",
+      "sha256": "9892f423037ba26abf5a28b5832f5e20479214f226bbce0670b77c6655a44983"
+    },
+    {
+      "board": "JsTs8d",
+      "caller": "HJ",
+      "file": "UTG-HJ-JsTs8d.json.gz",
+      "ip": "HJ",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "fdc5f94686050be01d36cd05bd44504e92ab31e402fca1f2247c4c747920f5bb"
+    },
+    {
+      "board": "JsTs8d",
+      "caller": "CO",
+      "file": "UTG-CO-JsTs8d.json.gz",
+      "ip": "CO",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "5a925d615f5d86b47ed45aa8cfa6d19550e9abe1f28f98fe2d0d491f5b97b21d"
+    },
+    {
+      "board": "JsTs8d",
+      "caller": "BTN",
+      "file": "UTG-BTN-JsTs8d.json.gz",
+      "ip": "BTN",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "0fa1efe1134f9a76cbdbfd9184c1fb73dfc38eae7d13e7dd6eea7ebf89476a3d"
+    },
+    {
+      "board": "JsTs8d",
+      "caller": "SB",
+      "file": "UTG-SB-JsTs8d.json.gz",
+      "ip": "UTG",
+      "oop": "SB",
+      "opener": "UTG",
+      "sha256": "e21cfdbac3e01c0cd358d3fbdf4f414655bb5d00f871a5a4f5dc90dd0157022b"
+    },
+    {
+      "board": "JsTs8d",
+      "caller": "BB",
+      "file": "UTG-BB-JsTs8d.json.gz",
+      "ip": "UTG",
+      "oop": "BB",
+      "opener": "UTG",
+      "sha256": "c88bd4fc55a128228e1e6a3abf08d06662b09327cd84296d3c942dce8d24dfdf"
+    },
+    {
+      "board": "JsTs8d",
+      "caller": "CO",
+      "file": "HJ-CO-JsTs8d.json.gz",
+      "ip": "CO",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "c38f04598cc630500a93754a5f5aef698d9faae788b74b541aee5b414fd4c7cf"
+    },
+    {
+      "board": "JsTs8d",
+      "caller": "BTN",
+      "file": "HJ-BTN-JsTs8d.json.gz",
+      "ip": "BTN",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "99f23606e2fa9c8d3be1711e84b4608508a1fa23b6389ca48cc52f12250000a9"
+    },
+    {
+      "board": "JsTs8d",
+      "caller": "SB",
+      "file": "HJ-SB-JsTs8d.json.gz",
+      "ip": "HJ",
+      "oop": "SB",
+      "opener": "HJ",
+      "sha256": "31b20e38e52116b1b0baa44511ca42c11ed9eee4eb6ab8441b220c382e644fed"
+    },
+    {
+      "board": "JsTs8d",
+      "caller": "BB",
+      "file": "HJ-BB-JsTs8d.json.gz",
+      "ip": "HJ",
+      "oop": "BB",
+      "opener": "HJ",
+      "sha256": "568e01c4dd2f22e6334b8cee09b3cbefcb64f8cba4e63439c38eaf691754d250"
+    },
+    {
+      "board": "JsTs8d",
+      "caller": "BTN",
+      "file": "CO-BTN-JsTs8d.json.gz",
+      "ip": "BTN",
+      "oop": "CO",
+      "opener": "CO",
+      "sha256": "a9b4be7d20d3390d30b14a33a93e299017b12874eafe6c9a24acb49cc03ddfcd"
+    },
+    {
+      "board": "JsTs8d",
+      "caller": "BB",
+      "file": "CO-BB-JsTs8d.json.gz",
+      "ip": "CO",
+      "oop": "BB",
+      "opener": "CO",
+      "sha256": "4cc705bd7f5e917a75ec840112ac0e04c21f69ce991c7afced53922a901f50ec"
+    },
+    {
+      "board": "JsTs8d",
+      "caller": "SB",
+      "file": "BTN-SB-JsTs8d.json.gz",
+      "ip": "BTN",
+      "oop": "SB",
+      "opener": "BTN",
+      "sha256": "8fb07f87b089a6de8edd80fad621879e78ae2f7b66ec65a1ff8f9d5705b57fbc"
+    },
+    {
+      "board": "JsTs8d",
+      "caller": "BB",
+      "file": "BTN-BB-JsTs8d.json.gz",
+      "ip": "BTN",
+      "oop": "BB",
+      "opener": "BTN",
+      "sha256": "f6018e4936f40bd6f58eac643e92a16afbcb6f4d3e0aa3b99c28df32394a8323"
+    },
+    {
+      "board": "JsTs8d",
+      "caller": "BB",
+      "file": "SB-BB-JsTs8d.json.gz",
+      "ip": "BB",
+      "oop": "SB",
+      "opener": "SB",
+      "sha256": "c4d046f2046cf4c657799f92bd461faaa27f0b7362c9dc6a579ffd1d64b7621d"
+    },
+    {
+      "board": "7s6d5s",
+      "caller": "HJ",
+      "file": "UTG-HJ-7s6d5s.json.gz",
+      "ip": "HJ",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "f1b392e9113c689e884ce8de288883a9c3c9402011430c49b77c7f5f4836f92c"
+    },
+    {
+      "board": "7s6d5s",
+      "caller": "CO",
+      "file": "UTG-CO-7s6d5s.json.gz",
+      "ip": "CO",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "069975d24fa9c42ed4b0420d048ebe2b415e97cd788fb700533b348493f36020"
+    },
+    {
+      "board": "7s6d5s",
+      "caller": "SB",
+      "file": "UTG-SB-7s6d5s.json.gz",
+      "ip": "UTG",
+      "oop": "SB",
+      "opener": "UTG",
+      "sha256": "2809ae13cf013f9ca824c29e52e4fe47f9acc9765a53a6de32283bd7f06e1f66"
+    },
+    {
+      "board": "7s6d5s",
+      "caller": "BB",
+      "file": "UTG-BB-7s6d5s.json.gz",
+      "ip": "UTG",
+      "oop": "BB",
+      "opener": "UTG",
+      "sha256": "8545d72a2b55bd5131a70a65b46073cd8e3f4d52ff42fbec4624739cb42ad74e"
+    },
+    {
+      "board": "7s6d5s",
+      "caller": "CO",
+      "file": "HJ-CO-7s6d5s.json.gz",
+      "ip": "CO",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "b0ca9dd41315b533d7a742c70645b9fb18a8c396493268dc488053aa8c070dc9"
+    },
+    {
+      "board": "7s6d5s",
+      "caller": "BTN",
+      "file": "HJ-BTN-7s6d5s.json.gz",
+      "ip": "BTN",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "7adfb1585e92112c469d38d9c2249566267c49b0ef819ea3e83ec615f24a6518"
+    },
+    {
+      "board": "7s6d5s",
+      "caller": "SB",
+      "file": "HJ-SB-7s6d5s.json.gz",
+      "ip": "HJ",
+      "oop": "SB",
+      "opener": "HJ",
+      "sha256": "573c3967e5d1c5970d25f5391cb11f2452014019017625d0b9d6853c50ce097d"
+    },
+    {
+      "board": "7s6d5s",
+      "caller": "BB",
+      "file": "HJ-BB-7s6d5s.json.gz",
+      "ip": "HJ",
+      "oop": "BB",
+      "opener": "HJ",
+      "sha256": "a78b5d78a3175a6091c2038210b36cc8b04b8a7e2bc8c4fed8818cebed3a295d"
+    },
+    {
+      "board": "7s6d5s",
+      "caller": "BTN",
+      "file": "CO-BTN-7s6d5s.json.gz",
+      "ip": "BTN",
+      "oop": "CO",
+      "opener": "CO",
+      "sha256": "a3b53c2803add452c9296ef16bc36c8062d2a6bacf3d0bedc66eb6f3845e0bec"
+    },
+    {
+      "board": "7s6d5s",
+      "caller": "SB",
+      "file": "CO-SB-7s6d5s.json.gz",
+      "ip": "CO",
+      "oop": "SB",
+      "opener": "CO",
+      "sha256": "2771874320ff6b6381b5365a9e827852f0dae8ab361e32361b2937bb8bad31eb"
+    },
+    {
+      "board": "7s6d5s",
+      "caller": "BB",
+      "file": "CO-BB-7s6d5s.json.gz",
+      "ip": "CO",
+      "oop": "BB",
+      "opener": "CO",
+      "sha256": "7e09a25ced0a1a7b694ad72e64efba1c936d9c68310377c94c5275b242448eac"
+    },
+    {
+      "board": "7s6d5s",
+      "caller": "SB",
+      "file": "BTN-SB-7s6d5s.json.gz",
+      "ip": "BTN",
+      "oop": "SB",
+      "opener": "BTN",
+      "sha256": "a961a742779525be445f6a32c5ab3ffe7323dad8b585a5c37d56a1160dc502a5"
+    },
+    {
+      "board": "7s6d5s",
+      "caller": "BB",
+      "file": "BTN-BB-7s6d5s.json.gz",
+      "ip": "BTN",
+      "oop": "BB",
+      "opener": "BTN",
+      "sha256": "3dbaee29d2cefaa7854259a7b9e69e6cc111f767585d42419362cc830d168760"
+    },
+    {
+      "board": "7s6d5s",
+      "caller": "BB",
+      "file": "SB-BB-7s6d5s.json.gz",
+      "ip": "BB",
+      "oop": "SB",
+      "opener": "SB",
+      "sha256": "020c5a4ad526e34a68eb4c0319a2dea05549464ce9a103e542c1181aec704d21"
+    },
+    {
+      "board": "AsQd4c",
+      "caller": "HJ",
+      "file": "UTG-HJ-AsQd4c.json.gz",
+      "ip": "HJ",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "35da51d8420ba9965d33646f610e6082179ef5fbabab766badb87b0818d47cd6"
+    },
+    {
+      "board": "AsQd4c",
+      "caller": "CO",
+      "file": "UTG-CO-AsQd4c.json.gz",
+      "ip": "CO",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "a9824a2c1389331100a21c6322e65404ce353ff0a4cdc9bad45360442a5b6daf"
+    },
+    {
+      "board": "AsQd4c",
+      "caller": "BTN",
+      "file": "UTG-BTN-AsQd4c.json.gz",
+      "ip": "BTN",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "aadec8a54e4a41ca2ddd4a5e15b88189ab6f502ac7913bb9430664593a13be1a"
+    },
+    {
+      "board": "AsQd4c",
+      "caller": "SB",
+      "file": "UTG-SB-AsQd4c.json.gz",
+      "ip": "UTG",
+      "oop": "SB",
+      "opener": "UTG",
+      "sha256": "03817b41d3972df79512ec78e63b1fb2293de7bc11d3d53932f9d73ad06ba007"
+    },
+    {
+      "board": "AsQd4c",
+      "caller": "BB",
+      "file": "UTG-BB-AsQd4c.json.gz",
+      "ip": "UTG",
+      "oop": "BB",
+      "opener": "UTG",
+      "sha256": "155f006858937a9c0755d28dca1c559204b4b337b3813876f27cfc4383b19099"
+    },
+    {
+      "board": "AsQd4c",
+      "caller": "CO",
+      "file": "HJ-CO-AsQd4c.json.gz",
+      "ip": "CO",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "41e4c6716be4ae37954b19eefdae1779a59e8174c47fadee556dfb3dcea7ed3b"
+    },
+    {
+      "board": "AsQd4c",
+      "caller": "BTN",
+      "file": "HJ-BTN-AsQd4c.json.gz",
+      "ip": "BTN",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "e3122a3ff3afeaae4ddf421517b8e332d2aea3962e0cd31b40cef9e54987cc77"
+    },
+    {
+      "board": "AsQd4c",
+      "caller": "SB",
+      "file": "HJ-SB-AsQd4c.json.gz",
+      "ip": "HJ",
+      "oop": "SB",
+      "opener": "HJ",
+      "sha256": "4fa440695ee54c5f89ffbf4e8a7d0a3ba9fdc164dec0b55e1c7f611fa02083ab"
+    },
+    {
+      "board": "AsQd4c",
+      "caller": "BB",
+      "file": "HJ-BB-AsQd4c.json.gz",
+      "ip": "HJ",
+      "oop": "BB",
+      "opener": "HJ",
+      "sha256": "8d62b612750faf9818fa3a8cb133596862c91ebc7f16e0b73b74b7804eca678f"
+    },
+    {
+      "board": "AsQd4c",
+      "caller": "BTN",
+      "file": "CO-BTN-AsQd4c.json.gz",
+      "ip": "BTN",
+      "oop": "CO",
+      "opener": "CO",
+      "sha256": "e1c7852d54b20f24aeb666a380e1699209ef2321a38746fc3620671d9531cf02"
+    },
+    {
+      "board": "AsQd4c",
+      "caller": "SB",
+      "file": "CO-SB-AsQd4c.json.gz",
+      "ip": "CO",
+      "oop": "SB",
+      "opener": "CO",
+      "sha256": "e98d721ebd04eb627867139976a598739c351b32a249573e6483743c1edd0ed2"
+    },
+    {
+      "board": "AsQd4c",
+      "caller": "BB",
+      "file": "CO-BB-AsQd4c.json.gz",
+      "ip": "CO",
+      "oop": "BB",
+      "opener": "CO",
+      "sha256": "9f78c3c0992e9c10ea1ea55220d5ce859d6d8dfe4dc5263e169854cddc6fd8f3"
+    },
+    {
+      "board": "AsQd4c",
+      "caller": "SB",
+      "file": "BTN-SB-AsQd4c.json.gz",
+      "ip": "BTN",
+      "oop": "SB",
+      "opener": "BTN",
+      "sha256": "4a4518e0f05ef8a151595713815505a672c4dc739cec5edd2d698d70abb130b7"
+    },
+    {
+      "board": "AsQd4c",
+      "caller": "BB",
+      "file": "BTN-BB-AsQd4c.json.gz",
+      "ip": "BTN",
+      "oop": "BB",
+      "opener": "BTN",
+      "sha256": "3629ad031f548df228aabeeb0617c0ea02722fa752fc139585d92574839eebdc"
+    },
+    {
+      "board": "AsQd4c",
+      "caller": "BB",
+      "file": "SB-BB-AsQd4c.json.gz",
+      "ip": "BB",
+      "oop": "SB",
+      "opener": "SB",
+      "sha256": "5fc6303c40998a5da73413cf937fe2a5a016d9b210cbf23800c02527c6c55da8"
+    },
+    {
+      "board": "9h9c2s",
+      "caller": "HJ",
+      "file": "UTG-HJ-9h9c2s.json.gz",
+      "ip": "HJ",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "af2d57e3bda9884ccf63944c0847e858785b259f445d27ca46276736eecbc7dd"
+    },
+    {
+      "board": "9h9c2s",
+      "caller": "CO",
+      "file": "UTG-CO-9h9c2s.json.gz",
+      "ip": "CO",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "94f332c1b16634f317b35701f024aa982c4449a630c0aece16586ec76149a994"
+    },
+    {
+      "board": "9h9c2s",
+      "caller": "BTN",
+      "file": "UTG-BTN-9h9c2s.json.gz",
+      "ip": "BTN",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "8e4b9baebddab7e13f963f3e3ac2025afc707b714522a4eda28e4fbf71754a46"
+    },
+    {
+      "board": "9h9c2s",
+      "caller": "SB",
+      "file": "UTG-SB-9h9c2s.json.gz",
+      "ip": "UTG",
+      "oop": "SB",
+      "opener": "UTG",
+      "sha256": "3ac121ff6aff4b7c7a10bf920335a09f9e34d2a294d61bc108805cd72803af40"
+    },
+    {
+      "board": "9h9c2s",
+      "caller": "BB",
+      "file": "UTG-BB-9h9c2s.json.gz",
+      "ip": "UTG",
+      "oop": "BB",
+      "opener": "UTG",
+      "sha256": "71e36d9b8dcbae5f2f5875dbc2223488f9550b4bdbd37ba25eb55e2a4a6f943c"
+    },
+    {
+      "board": "9h9c2s",
+      "caller": "CO",
+      "file": "HJ-CO-9h9c2s.json.gz",
+      "ip": "CO",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "5e13b75de852f4bb91657933c44dd157e1b1b98a2f942f920706b768635f9cde"
+    },
+    {
+      "board": "9h9c2s",
+      "caller": "BTN",
+      "file": "HJ-BTN-9h9c2s.json.gz",
+      "ip": "BTN",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "304803350a0e3f4393061c9ea71cd28231c2879fe365563cb518a76c7c3dd961"
+    },
+    {
+      "board": "9h9c2s",
+      "caller": "SB",
+      "file": "HJ-SB-9h9c2s.json.gz",
+      "ip": "HJ",
+      "oop": "SB",
+      "opener": "HJ",
+      "sha256": "bf9cb268a50bb4d769e20a8bd769a33b24b6a40e9302528402a70ef2a3ae7d22"
+    },
+    {
+      "board": "9h9c2s",
+      "caller": "BB",
+      "file": "HJ-BB-9h9c2s.json.gz",
+      "ip": "HJ",
+      "oop": "BB",
+      "opener": "HJ",
+      "sha256": "29ed352f8049ef98f068352078921b7fb4e34884c6e4add3e03672cc44aa4c73"
+    },
+    {
+      "board": "9h9c2s",
+      "caller": "BTN",
+      "file": "CO-BTN-9h9c2s.json.gz",
+      "ip": "BTN",
+      "oop": "CO",
+      "opener": "CO",
+      "sha256": "14ebe9c42bb068e9104f0fef1c7c8e6a7249394e27fa8402a993e143e895bfba"
+    },
+    {
+      "board": "9h9c2s",
+      "caller": "SB",
+      "file": "CO-SB-9h9c2s.json.gz",
+      "ip": "CO",
+      "oop": "SB",
+      "opener": "CO",
+      "sha256": "bdea317c5d0011376242ce7501999506ecf3e9a8d3fa7f3641803860550a73dc"
+    },
+    {
+      "board": "9h9c2s",
+      "caller": "BB",
+      "file": "CO-BB-9h9c2s.json.gz",
+      "ip": "CO",
+      "oop": "BB",
+      "opener": "CO",
+      "sha256": "9d3ec1ad4acfe219fa7c501aff0694edebfef9e58425323c649ca2b1b48e6067"
+    },
+    {
+      "board": "9h9c2s",
+      "caller": "SB",
+      "file": "BTN-SB-9h9c2s.json.gz",
+      "ip": "BTN",
+      "oop": "SB",
+      "opener": "BTN",
+      "sha256": "df951605cecbd0782afd1b581ed69bd0be7fb82264de76ef526bc696177c05ca"
+    },
+    {
+      "board": "9h9c2s",
+      "caller": "BB",
+      "file": "BTN-BB-9h9c2s.json.gz",
+      "ip": "BTN",
+      "oop": "BB",
+      "opener": "BTN",
+      "sha256": "0c1c0c9cc9e5de619432a2fd80af9aca2ee48b8e41e59339e1f3a1840704fff5"
+    },
+    {
+      "board": "9h9c2s",
+      "caller": "BB",
+      "file": "SB-BB-9h9c2s.json.gz",
+      "ip": "BB",
+      "oop": "SB",
+      "opener": "SB",
+      "sha256": "8a87967983ea31d986c9d26aff33bcffc314dffb54f287e91b725a9238063745"
+    },
+    {
+      "board": "Ac7d2s",
+      "caller": "HJ",
+      "file": "UTG-HJ-Ac7d2s.json.gz",
+      "ip": "HJ",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "c18df064d771c5952ff1f6717dd1019530675ef10e366f2cd12ee0cd6377d084"
+    },
+    {
+      "board": "Ac7d2s",
+      "caller": "CO",
+      "file": "UTG-CO-Ac7d2s.json.gz",
+      "ip": "CO",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "d913c9f54bac0a8de1290125dea2e2d9b3641c3675d6440fb77c8723e457662f"
+    },
+    {
+      "board": "Ac7d2s",
+      "caller": "BTN",
+      "file": "UTG-BTN-Ac7d2s.json.gz",
+      "ip": "BTN",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "4157b2d65a58366409c14fd76416230e03c710dd2cb1f8a9bec55252ff76ebe4"
+    },
+    {
+      "board": "Ac7d2s",
+      "caller": "SB",
+      "file": "UTG-SB-Ac7d2s.json.gz",
+      "ip": "UTG",
+      "oop": "SB",
+      "opener": "UTG",
+      "sha256": "9094d81bfe61cbd619821eff52811c474b566cfc28a0c728ae6092cf28441fbe"
+    },
+    {
+      "board": "Ac7d2s",
+      "caller": "BB",
+      "file": "UTG-BB-Ac7d2s.json.gz",
+      "ip": "UTG",
+      "oop": "BB",
+      "opener": "UTG",
+      "sha256": "c67c46f86f7663bbcb9ed3388368542cccbf50e2e16310f80c993b1936e9aabf"
+    },
+    {
+      "board": "Ac7d2s",
+      "caller": "CO",
+      "file": "HJ-CO-Ac7d2s.json.gz",
+      "ip": "CO",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "8e25924e75f5f2ee25d0a7cc7aa18facc588c708e1618439bf1d35fb37f11f1d"
+    },
+    {
+      "board": "Ac7d2s",
+      "caller": "BTN",
+      "file": "HJ-BTN-Ac7d2s.json.gz",
+      "ip": "BTN",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "cf41a209968bb63c93fdda140ca0ef1616e549faec6bce5e980bf06e728fcebe"
+    },
+    {
+      "board": "Ac7d2s",
+      "caller": "SB",
+      "file": "HJ-SB-Ac7d2s.json.gz",
+      "ip": "HJ",
+      "oop": "SB",
+      "opener": "HJ",
+      "sha256": "e5683f725a6ec3370dc8ea222d6898086961bab700ccb84e74de87af81c8b41c"
+    },
+    {
+      "board": "Ac7d2s",
+      "caller": "BB",
+      "file": "HJ-BB-Ac7d2s.json.gz",
+      "ip": "HJ",
+      "oop": "BB",
+      "opener": "HJ",
+      "sha256": "b899bdb4bace98a31fac64d30d5612322162e4f1a1c03eee3279e94ae5815e21"
+    },
+    {
+      "board": "Ac7d2s",
+      "caller": "BTN",
+      "file": "CO-BTN-Ac7d2s.json.gz",
+      "ip": "BTN",
+      "oop": "CO",
+      "opener": "CO",
+      "sha256": "6b90c089949d89107799f2c0962d0b57d213cd9b7d0e7a3db4f658b8f02fd2d4"
+    },
+    {
+      "board": "Ac7d2s",
+      "caller": "SB",
+      "file": "CO-SB-Ac7d2s.json.gz",
+      "ip": "CO",
+      "oop": "SB",
+      "opener": "CO",
+      "sha256": "f5affd39d026d178e6c391b6d633758a56e9264c3ce1442e4a7003128f7c5d4f"
+    },
+    {
+      "board": "Ac7d2s",
+      "caller": "BB",
+      "file": "CO-BB-Ac7d2s.json.gz",
+      "ip": "CO",
+      "oop": "BB",
+      "opener": "CO",
+      "sha256": "acc7aa0310e28f55740a681f45c4c6a858d9f6cff57c4a06d361678adf85cc92"
+    },
+    {
+      "board": "Ac7d2s",
+      "caller": "SB",
+      "file": "BTN-SB-Ac7d2s.json.gz",
+      "ip": "BTN",
+      "oop": "SB",
+      "opener": "BTN",
+      "sha256": "1a04ed196b5e687a2e64df751183caf5e3ff9bf6c730f2a2928e80e1c9cbf4c1"
+    },
+    {
+      "board": "Ac7d2s",
+      "caller": "BB",
+      "file": "BTN-BB-Ac7d2s.json.gz",
+      "ip": "BTN",
+      "oop": "BB",
+      "opener": "BTN",
+      "sha256": "efd0fc0cbdd69ec3e9e288aed55d7db9e03202bfd2016f92d6e919804f4f58e8"
+    },
+    {
+      "board": "Ac7d2s",
+      "caller": "BB",
+      "file": "SB-BB-Ac7d2s.json.gz",
+      "ip": "BB",
+      "oop": "SB",
+      "opener": "SB",
+      "sha256": "7c70b15a7d2dca77dbfe8edd52ba7313c60eca0556adec2ce9b6f0386b7b0422"
+    },
+    {
+      "board": "Ah5h3d",
+      "caller": "HJ",
+      "file": "UTG-HJ-Ah5h3d.json.gz",
+      "ip": "HJ",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "b0b2643afa1f33f0e79bbf73aaae2d2fd1f009e1190b53a874b644b671829431"
+    },
+    {
+      "board": "Ah5h3d",
+      "caller": "CO",
+      "file": "UTG-CO-Ah5h3d.json.gz",
+      "ip": "CO",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "813d752cdef658c8942d0e6107926d409e2f2a6a73a509bf12297338fcda7bc4"
+    },
+    {
+      "board": "Ah5h3d",
+      "caller": "BTN",
+      "file": "UTG-BTN-Ah5h3d.json.gz",
+      "ip": "BTN",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "93ca4c53720995ada4c84fbf36112d780795a1880fd170d8ab868ddc60774bf5"
+    },
+    {
+      "board": "Ah5h3d",
+      "caller": "SB",
+      "file": "UTG-SB-Ah5h3d.json.gz",
+      "ip": "UTG",
+      "oop": "SB",
+      "opener": "UTG",
+      "sha256": "1e08adfb7aeb466ad936a294e8476d4618751275821a6851b68b708346f3e910"
+    },
+    {
+      "board": "Ah5h3d",
+      "caller": "BB",
+      "file": "UTG-BB-Ah5h3d.json.gz",
+      "ip": "UTG",
+      "oop": "BB",
+      "opener": "UTG",
+      "sha256": "8cba8c5e0fe37babbc6a0a80fd90030e95da86c225225c761cbab0655787b09d"
+    },
+    {
+      "board": "Ah5h3d",
+      "caller": "CO",
+      "file": "HJ-CO-Ah5h3d.json.gz",
+      "ip": "CO",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "80796a8dba2e4b5792b25af339b42683b36b3a9aeb655d8dee1c8fb1c2320337"
+    },
+    {
+      "board": "Ah5h3d",
+      "caller": "BTN",
+      "file": "HJ-BTN-Ah5h3d.json.gz",
+      "ip": "BTN",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "a28ea73c040e7a99561957b7ac4eef8c966aa58d2448649030c5868b85fec9ce"
+    },
+    {
+      "board": "Ah5h3d",
+      "caller": "SB",
+      "file": "HJ-SB-Ah5h3d.json.gz",
+      "ip": "HJ",
+      "oop": "SB",
+      "opener": "HJ",
+      "sha256": "9c95684e1f7478bfdf28056c02438cfd69b636aaaafcd5d7e8fa291511e0e8f9"
+    },
+    {
+      "board": "Ah5h3d",
+      "caller": "BB",
+      "file": "HJ-BB-Ah5h3d.json.gz",
+      "ip": "HJ",
+      "oop": "BB",
+      "opener": "HJ",
+      "sha256": "b5b885af56b5abce7c1d0772c90ee080d85abd7eef7ce43b9eae0f3d37e850a1"
+    },
+    {
+      "board": "Ah5h3d",
+      "caller": "BTN",
+      "file": "CO-BTN-Ah5h3d.json.gz",
+      "ip": "BTN",
+      "oop": "CO",
+      "opener": "CO",
+      "sha256": "1f6c1e7eaf9706b750bfdc8eaaa8832e541ea546cfc500a11f03e287f1c5d6ec"
+    },
+    {
+      "board": "Ah5h3d",
+      "caller": "SB",
+      "file": "CO-SB-Ah5h3d.json.gz",
+      "ip": "CO",
+      "oop": "SB",
+      "opener": "CO",
+      "sha256": "bd481b09f64a807149a3b3ff7c1175e0a3783d60db37bd2cc5b0520361345bdb"
+    },
+    {
+      "board": "Ah5h3d",
+      "caller": "BB",
+      "file": "CO-BB-Ah5h3d.json.gz",
+      "ip": "CO",
+      "oop": "BB",
+      "opener": "CO",
+      "sha256": "a901f0974e67e83a2a254aa30099ce1ff370cdc7ff1985af29a2cdb4124c5b4f"
+    },
+    {
+      "board": "Ah5h3d",
+      "caller": "SB",
+      "file": "BTN-SB-Ah5h3d.json.gz",
+      "ip": "BTN",
+      "oop": "SB",
+      "opener": "BTN",
+      "sha256": "cb8462b76f5ede93e0fec096e8e530abe0580148e6f6d9fd3538a35bba7f292f"
+    },
+    {
+      "board": "Ah5h3d",
+      "caller": "BB",
+      "file": "BTN-BB-Ah5h3d.json.gz",
+      "ip": "BTN",
+      "oop": "BB",
+      "opener": "BTN",
+      "sha256": "f6ef5893788d4e442b04e9484c6770359d27ea999fd196218205e380b9023649"
+    },
+    {
+      "board": "Ah5h3d",
+      "caller": "BB",
+      "file": "SB-BB-Ah5h3d.json.gz",
+      "ip": "BB",
+      "oop": "SB",
+      "opener": "SB",
+      "sha256": "a45c39483e000a0dd87d014851ccc43b8de34edf3004b5117d27b67fb496a16c"
+    },
+    {
+      "board": "AdKd8s",
+      "caller": "HJ",
+      "file": "UTG-HJ-AdKd8s.json.gz",
+      "ip": "HJ",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "31a40b207503a2213cb6f52fd5057f4cfcd94e9709868a417d2abe7014d3bcc4"
+    },
+    {
+      "board": "AdKd8s",
+      "caller": "CO",
+      "file": "UTG-CO-AdKd8s.json.gz",
+      "ip": "CO",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "fc641c14dad12c27bb1bd038f8a690b3bebcbdc1505cd2dfb81a76ad157be469"
+    },
+    {
+      "board": "AdKd8s",
+      "caller": "BTN",
+      "file": "UTG-BTN-AdKd8s.json.gz",
+      "ip": "BTN",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "ce04a8cba310d7243e883c3aba8782e2739d3702b17953b05cdece4fd94e90a2"
+    },
+    {
+      "board": "AdKd8s",
+      "caller": "SB",
+      "file": "UTG-SB-AdKd8s.json.gz",
+      "ip": "UTG",
+      "oop": "SB",
+      "opener": "UTG",
+      "sha256": "2edec9b2bb88ebf64d04348e93992a8eaba2d835e46dcf91b7be3218eb216c05"
+    },
+    {
+      "board": "AdKd8s",
+      "caller": "BB",
+      "file": "UTG-BB-AdKd8s.json.gz",
+      "ip": "UTG",
+      "oop": "BB",
+      "opener": "UTG",
+      "sha256": "2b06230d0c37afe3b4ae1c035e009d9c9a40273fe06c3f7386041f98e7240bec"
+    },
+    {
+      "board": "AdKd8s",
+      "caller": "CO",
+      "file": "HJ-CO-AdKd8s.json.gz",
+      "ip": "CO",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "af08c4a6b0422edae8765256525b53c347fa7ca7e1ffff18d41c21e1400841b8"
+    },
+    {
+      "board": "AdKd8s",
+      "caller": "BTN",
+      "file": "HJ-BTN-AdKd8s.json.gz",
+      "ip": "BTN",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "abb12bbf31d09cef93c33a0d791d60632291c17979fc457af0db4aa0c72fb26f"
+    },
+    {
+      "board": "AdKd8s",
+      "caller": "SB",
+      "file": "HJ-SB-AdKd8s.json.gz",
+      "ip": "HJ",
+      "oop": "SB",
+      "opener": "HJ",
+      "sha256": "461837e87930f8119533cad9f468ff0b2ffa29fb7ebd9e82681bdf675c0525ba"
+    },
+    {
+      "board": "AdKd8s",
+      "caller": "BB",
+      "file": "HJ-BB-AdKd8s.json.gz",
+      "ip": "HJ",
+      "oop": "BB",
+      "opener": "HJ",
+      "sha256": "4f5d295313ec6b51784eae42a788ef86e1498a98d71ee80d80421dca3bad12d5"
+    },
+    {
+      "board": "AdKd8s",
+      "caller": "BTN",
+      "file": "CO-BTN-AdKd8s.json.gz",
+      "ip": "BTN",
+      "oop": "CO",
+      "opener": "CO",
+      "sha256": "91897681a7357880e5728ad9323bec2ddf246a6e9bf5e6ea513ffd0750f5b2ef"
+    },
+    {
+      "board": "AdKd8s",
+      "caller": "SB",
+      "file": "CO-SB-AdKd8s.json.gz",
+      "ip": "CO",
+      "oop": "SB",
+      "opener": "CO",
+      "sha256": "afb28fae093b1c07783ec53bb7ff62bbc121267f758046781181eea074b734fd"
+    },
+    {
+      "board": "AdKd8s",
+      "caller": "BB",
+      "file": "CO-BB-AdKd8s.json.gz",
+      "ip": "CO",
+      "oop": "BB",
+      "opener": "CO",
+      "sha256": "18893e5513a7ab8fdc3d6d36ae29b77dec47c364e227dac2aa9b7794f9c50adb"
+    },
+    {
+      "board": "AdKd8s",
+      "caller": "SB",
+      "file": "BTN-SB-AdKd8s.json.gz",
+      "ip": "BTN",
+      "oop": "SB",
+      "opener": "BTN",
+      "sha256": "c4ad9ca75c14857fc329b3568ca5f5846a8c35b8e25a070ad5c34d09be1f06d4"
+    },
+    {
+      "board": "AdKd8s",
+      "caller": "BB",
+      "file": "BTN-BB-AdKd8s.json.gz",
+      "ip": "BTN",
+      "oop": "BB",
+      "opener": "BTN",
+      "sha256": "c6f6c52a333478175c16757c3e19eedeecaae85fd826efac2f8e306f434b028e"
+    },
+    {
+      "board": "AdKd8s",
+      "caller": "BB",
+      "file": "SB-BB-AdKd8s.json.gz",
+      "ip": "BB",
+      "oop": "SB",
+      "opener": "SB",
+      "sha256": "ee4b1553148cf567acab1e44ac2b683f5ed85d6511434a909b61fbe8f906db7e"
+    },
+    {
+      "board": "AsJhTs",
+      "caller": "HJ",
+      "file": "UTG-HJ-AsJhTs.json.gz",
+      "ip": "HJ",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "aaac4aa412eccca9d981446f42b53a390285dff3886a5a2ce0ba094e1597a70f"
+    },
+    {
+      "board": "AsJhTs",
+      "caller": "CO",
+      "file": "UTG-CO-AsJhTs.json.gz",
+      "ip": "CO",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "ac666c0a6f40a5775751b59039d1f635513432888460cac4257afd3d3801b954"
+    },
+    {
+      "board": "AsJhTs",
+      "caller": "BTN",
+      "file": "UTG-BTN-AsJhTs.json.gz",
+      "ip": "BTN",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "f2e827241e21592c8307356a580b9f23db466a6355436cc9e6631e528d705c1a"
+    },
+    {
+      "board": "AsJhTs",
+      "caller": "SB",
+      "file": "UTG-SB-AsJhTs.json.gz",
+      "ip": "UTG",
+      "oop": "SB",
+      "opener": "UTG",
+      "sha256": "6e539e51766433af77b15f3d6b451df2ee1c64bb8a543c052ef56af92aacc2cf"
+    },
+    {
+      "board": "AsJhTs",
+      "caller": "BB",
+      "file": "UTG-BB-AsJhTs.json.gz",
+      "ip": "UTG",
+      "oop": "BB",
+      "opener": "UTG",
+      "sha256": "0cfb41b45bb1066b0fa4a785837e7794bda224bca789d2076aa13f5aa0fc0c3c"
+    },
+    {
+      "board": "AsJhTs",
+      "caller": "CO",
+      "file": "HJ-CO-AsJhTs.json.gz",
+      "ip": "CO",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "558ab85519b8b2aa131822eff19948469338737eaa09360eb45a72093553ff90"
+    },
+    {
+      "board": "AsJhTs",
+      "caller": "BTN",
+      "file": "HJ-BTN-AsJhTs.json.gz",
+      "ip": "BTN",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "3bcb77819b3c3f47c85faaa645417b82c6f65fcaadf4a7a5ca27caa4168bcb97"
+    },
+    {
+      "board": "AsJhTs",
+      "caller": "SB",
+      "file": "HJ-SB-AsJhTs.json.gz",
+      "ip": "HJ",
+      "oop": "SB",
+      "opener": "HJ",
+      "sha256": "b17154ab290139203c98abd38cbd1686ccdd3997afd65fdd1e960ea104fc2519"
+    },
+    {
+      "board": "AsJhTs",
+      "caller": "BB",
+      "file": "HJ-BB-AsJhTs.json.gz",
+      "ip": "HJ",
+      "oop": "BB",
+      "opener": "HJ",
+      "sha256": "0cb2c0d0f3069de3030d4715fcc6259a0be90b43ef529c6f3539b5a475187b2e"
+    },
+    {
+      "board": "AsJhTs",
+      "caller": "BTN",
+      "file": "CO-BTN-AsJhTs.json.gz",
+      "ip": "BTN",
+      "oop": "CO",
+      "opener": "CO",
+      "sha256": "170eeaecb1897def8f331f4e12a9ee333f6c36e05aa556535fbaeefc6c3f42c8"
+    },
+    {
+      "board": "AsJhTs",
+      "caller": "SB",
+      "file": "CO-SB-AsJhTs.json.gz",
+      "ip": "CO",
+      "oop": "SB",
+      "opener": "CO",
+      "sha256": "186835b47d2da8b51e9ef545acb4684a8c2466ed1919a1a78fc07cf84aa50e8a"
+    },
+    {
+      "board": "AsJhTs",
+      "caller": "BB",
+      "file": "CO-BB-AsJhTs.json.gz",
+      "ip": "CO",
+      "oop": "BB",
+      "opener": "CO",
+      "sha256": "517cf828213c3fa7c1e2087323285bb920c3ba72adeb58cdfdb965eec3e2473c"
+    },
+    {
+      "board": "AsJhTs",
+      "caller": "SB",
+      "file": "BTN-SB-AsJhTs.json.gz",
+      "ip": "BTN",
+      "oop": "SB",
+      "opener": "BTN",
+      "sha256": "3ce023b63b193761145a823ca4143e636ce317b86b5dd993bda585d4444ca745"
+    },
+    {
+      "board": "AsJhTs",
+      "caller": "BB",
+      "file": "BTN-BB-AsJhTs.json.gz",
+      "ip": "BTN",
+      "oop": "BB",
+      "opener": "BTN",
+      "sha256": "d0babc6fd54a5595e52834310b50f1df626ea4b1bc0dabdbaf6c8882367d6e61"
+    },
+    {
+      "board": "AsJhTs",
+      "caller": "BB",
+      "file": "SB-BB-AsJhTs.json.gz",
+      "ip": "BB",
+      "oop": "SB",
+      "opener": "SB",
+      "sha256": "43015350b8685ce99360fd5b2a7329823180ee052b8426d248a329f26ccc6097"
+    },
+    {
+      "board": "Ac6c6d",
+      "caller": "HJ",
+      "file": "UTG-HJ-Ac6c6d.json.gz",
+      "ip": "HJ",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "413607ec9ce97d23520d417027b754d7354f7cd5876df01f6fca9db8e8d7fa21"
+    },
+    {
+      "board": "Ac6c6d",
+      "caller": "CO",
+      "file": "UTG-CO-Ac6c6d.json.gz",
+      "ip": "CO",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "ae1348992db84e644401c27f4994eaa9a90b6a4124241b7732a80c61b4d526a2"
+    },
+    {
+      "board": "Ac6c6d",
+      "caller": "BTN",
+      "file": "UTG-BTN-Ac6c6d.json.gz",
+      "ip": "BTN",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "dc196effe1e06ffc92d17f44296725fa010ad44e4f355d6c9e1b18c7dfa01c23"
+    },
+    {
+      "board": "Ac6c6d",
+      "caller": "SB",
+      "file": "UTG-SB-Ac6c6d.json.gz",
+      "ip": "UTG",
+      "oop": "SB",
+      "opener": "UTG",
+      "sha256": "a4a9449e1ca08c6ac1d256dfa545559f1ed77d48c28e8fae740fbb6bbe43cbc3"
+    },
+    {
+      "board": "Ac6c6d",
+      "caller": "BB",
+      "file": "UTG-BB-Ac6c6d.json.gz",
+      "ip": "UTG",
+      "oop": "BB",
+      "opener": "UTG",
+      "sha256": "44382e6e56e72315a3867293be86ce96f72d50403af12380d64b7034b830dfdf"
+    },
+    {
+      "board": "Ac6c6d",
+      "caller": "CO",
+      "file": "HJ-CO-Ac6c6d.json.gz",
+      "ip": "CO",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "93842fe915e7eb54ab97e93b3b6e0e1b97e9d1a8a7c4c1cc91f574541244571c"
+    },
+    {
+      "board": "Ac6c6d",
+      "caller": "BTN",
+      "file": "HJ-BTN-Ac6c6d.json.gz",
+      "ip": "BTN",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "12394944948e35ce691bab0cb695a778aa7de16d824c0420edc56aadb83dc0b8"
+    },
+    {
+      "board": "Ac6c6d",
+      "caller": "SB",
+      "file": "HJ-SB-Ac6c6d.json.gz",
+      "ip": "HJ",
+      "oop": "SB",
+      "opener": "HJ",
+      "sha256": "400afda4c0cfd81390c07849d876734a7cfd5edd8f57821f83f0cd21e1c60839"
+    },
+    {
+      "board": "Ac6c6d",
+      "caller": "BB",
+      "file": "HJ-BB-Ac6c6d.json.gz",
+      "ip": "HJ",
+      "oop": "BB",
+      "opener": "HJ",
+      "sha256": "9c8dedd62de91e2a06aba11ca718869d01520eac4cb753a7c59a046a588250fd"
+    },
+    {
+      "board": "Ac6c6d",
+      "caller": "BTN",
+      "file": "CO-BTN-Ac6c6d.json.gz",
+      "ip": "BTN",
+      "oop": "CO",
+      "opener": "CO",
+      "sha256": "b8be875718b356d2bd11bce21e9a3086c0d34ab4f0eafe4aeb90b7ad1398ccdd"
+    },
+    {
+      "board": "Ac6c6d",
+      "caller": "SB",
+      "file": "CO-SB-Ac6c6d.json.gz",
+      "ip": "CO",
+      "oop": "SB",
+      "opener": "CO",
+      "sha256": "ac166f7c7c12ca84584afd8c17881e7549f1abe93e54551b085095e06f596c96"
+    },
+    {
+      "board": "Ac6c6d",
+      "caller": "BB",
+      "file": "CO-BB-Ac6c6d.json.gz",
+      "ip": "CO",
+      "oop": "BB",
+      "opener": "CO",
+      "sha256": "a6a8dc6f81d673e2ce117f1a667dafe9b7c9c7f6c2f4f51c8bf36881ffedfbac"
+    },
+    {
+      "board": "Ac6c6d",
+      "caller": "SB",
+      "file": "BTN-SB-Ac6c6d.json.gz",
+      "ip": "BTN",
+      "oop": "SB",
+      "opener": "BTN",
+      "sha256": "f865d35e3b99e5507e8f10cb3f35a3dd94a675e05ced68564c96387a2cac5b1c"
+    },
+    {
+      "board": "Ac6c6d",
+      "caller": "BB",
+      "file": "BTN-BB-Ac6c6d.json.gz",
+      "ip": "BTN",
+      "oop": "BB",
+      "opener": "BTN",
+      "sha256": "2faf3c3527840c1a666ad8713f94a99b08bbe525dd9977e387b1602639e499f1"
+    },
+    {
+      "board": "Ac6c6d",
+      "caller": "BB",
+      "file": "SB-BB-Ac6c6d.json.gz",
+      "ip": "BB",
+      "oop": "SB",
+      "opener": "SB",
+      "sha256": "fcb1379a9e02dfe7a0ca71e870d603862585d5d6afd52405d680c287e18314b4"
+    },
+    {
+      "board": "KhJh8c",
+      "caller": "HJ",
+      "file": "UTG-HJ-KhJh8c.json.gz",
+      "ip": "HJ",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "a76395bbc4c9ec9792c25753126cb8aab56c78a322b7f66c39ff3b68a3835eff"
+    },
+    {
+      "board": "KhJh8c",
+      "caller": "CO",
+      "file": "UTG-CO-KhJh8c.json.gz",
+      "ip": "CO",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "e7eff7d334b3c7667b0b873a43b68f90b5135021a0d479d7d10d2c0f84d9b94d"
+    },
+    {
+      "board": "KhJh8c",
+      "caller": "BTN",
+      "file": "UTG-BTN-KhJh8c.json.gz",
+      "ip": "BTN",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "8c18003f229d612c5259b05a171a2359d02dbb342a1bab05601f9925f17e9bbb"
+    },
+    {
+      "board": "KhJh8c",
+      "caller": "SB",
+      "file": "UTG-SB-KhJh8c.json.gz",
+      "ip": "UTG",
+      "oop": "SB",
+      "opener": "UTG",
+      "sha256": "1c3490c1d0142f7c0bd94be904f90cff6b801fcda1d6e3dfc1ab86101815b4a4"
+    },
+    {
+      "board": "KhJh8c",
+      "caller": "BB",
+      "file": "UTG-BB-KhJh8c.json.gz",
+      "ip": "UTG",
+      "oop": "BB",
+      "opener": "UTG",
+      "sha256": "92d558113e078a16265c5f3f0eb418a52a8e8a0be52d586a45f3c0cfbe6dbe98"
+    },
+    {
+      "board": "KhJh8c",
+      "caller": "CO",
+      "file": "HJ-CO-KhJh8c.json.gz",
+      "ip": "CO",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "f2cd359692af2d37e38c904b0513ce6d89024ddf65233e9f0f4b8e0f95854431"
+    },
+    {
+      "board": "KhJh8c",
+      "caller": "BTN",
+      "file": "HJ-BTN-KhJh8c.json.gz",
+      "ip": "BTN",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "c2b2e10f592266ebee32652cb663632d7465d9976611af69bff141ed2d00b7c7"
+    },
+    {
+      "board": "KhJh8c",
+      "caller": "SB",
+      "file": "HJ-SB-KhJh8c.json.gz",
+      "ip": "HJ",
+      "oop": "SB",
+      "opener": "HJ",
+      "sha256": "d0f0ed445943f590cc19fd98c5a5ecc531a8efb44f4b46db1bf16b53340655e7"
+    },
+    {
+      "board": "KhJh8c",
+      "caller": "BB",
+      "file": "HJ-BB-KhJh8c.json.gz",
+      "ip": "HJ",
+      "oop": "BB",
+      "opener": "HJ",
+      "sha256": "3ac53d75f5e5cf7bc388d65dbdc56bb53f441a9f703acfe3037481b0d14fcbe0"
+    },
+    {
+      "board": "KhJh8c",
+      "caller": "BTN",
+      "file": "CO-BTN-KhJh8c.json.gz",
+      "ip": "BTN",
+      "oop": "CO",
+      "opener": "CO",
+      "sha256": "baca03986e0f2ec809baf4fcf43600b841e86d970d15abb54cf74eebe40c2255"
+    },
+    {
+      "board": "KhJh8c",
+      "caller": "SB",
+      "file": "CO-SB-KhJh8c.json.gz",
+      "ip": "CO",
+      "oop": "SB",
+      "opener": "CO",
+      "sha256": "dc97617ab41be94ae74f1b2fd120097a3bb7eb56cc5fdb13b9dae0b32220154f"
+    },
+    {
+      "board": "KhJh8c",
+      "caller": "BB",
+      "file": "CO-BB-KhJh8c.json.gz",
+      "ip": "CO",
+      "oop": "BB",
+      "opener": "CO",
+      "sha256": "67c1f5127226a498711d3b17527cf4f8d58b75307f69e1c30d816eb2baaf45cc"
+    },
+    {
+      "board": "KhJh8c",
+      "caller": "SB",
+      "file": "BTN-SB-KhJh8c.json.gz",
+      "ip": "BTN",
+      "oop": "SB",
+      "opener": "BTN",
+      "sha256": "1f345e2e171033b41738f5e37c54daa8df24c011d8ab2a4b771c89b82908ab4d"
+    },
+    {
+      "board": "KhJh8c",
+      "caller": "BB",
+      "file": "BTN-BB-KhJh8c.json.gz",
+      "ip": "BTN",
+      "oop": "BB",
+      "opener": "BTN",
+      "sha256": "ddae8bf446c3e52d819e04584856c17628ad69ffd5813c10ad692d2149d04173"
+    },
+    {
+      "board": "KhJh8c",
+      "caller": "BB",
+      "file": "SB-BB-KhJh8c.json.gz",
+      "ip": "BB",
+      "oop": "SB",
+      "opener": "SB",
+      "sha256": "4aa7cab51186dcb30cf556950f3828fa90431a998e47faa414e75d005d7509eb"
+    },
+    {
+      "board": "KcQsTd",
+      "caller": "HJ",
+      "file": "UTG-HJ-KcQsTd.json.gz",
+      "ip": "HJ",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "fcfcce3c63d2592672aa99379e24b48ff1f07f02b8af7309b51b877aae1f6b19"
+    },
+    {
+      "board": "KcQsTd",
+      "caller": "CO",
+      "file": "UTG-CO-KcQsTd.json.gz",
+      "ip": "CO",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "96c0f4ace76c1e407fc1a8f25f49d9e82b638309cc2a9a776b855c4ef78d8d32"
+    },
+    {
+      "board": "KcQsTd",
+      "caller": "BTN",
+      "file": "UTG-BTN-KcQsTd.json.gz",
+      "ip": "BTN",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "8632d8840731535231f8f580f46ddfb9600042bd3cd21b14db6c4ed5db0d0bd4"
+    },
+    {
+      "board": "KcQsTd",
+      "caller": "SB",
+      "file": "UTG-SB-KcQsTd.json.gz",
+      "ip": "UTG",
+      "oop": "SB",
+      "opener": "UTG",
+      "sha256": "22b753582571cc116ba7026fb29c02fac4d385e7e98fc61aaafe1642a7f49564"
+    },
+    {
+      "board": "KcQsTd",
+      "caller": "BB",
+      "file": "UTG-BB-KcQsTd.json.gz",
+      "ip": "UTG",
+      "oop": "BB",
+      "opener": "UTG",
+      "sha256": "392679c9a039fa717af2ed0285f093389cb58b709bc00a1510ff6dd2a4bc2903"
+    },
+    {
+      "board": "KcQsTd",
+      "caller": "CO",
+      "file": "HJ-CO-KcQsTd.json.gz",
+      "ip": "CO",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "3b077678d8e84b9e67d1d25fa8efd6535a278d536914704c15d2beefc7aa7df1"
+    },
+    {
+      "board": "KcQsTd",
+      "caller": "BTN",
+      "file": "HJ-BTN-KcQsTd.json.gz",
+      "ip": "BTN",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "74fe163cd59c4595720e4533cd22a17c4f66c1db0571c5265c1f4c185f119ac7"
+    },
+    {
+      "board": "KcQsTd",
+      "caller": "SB",
+      "file": "HJ-SB-KcQsTd.json.gz",
+      "ip": "HJ",
+      "oop": "SB",
+      "opener": "HJ",
+      "sha256": "b3f123f37d9729b21a0742291a966786d8f1978333b108ac92e82e32a89e5b4b"
+    },
+    {
+      "board": "KcQsTd",
+      "caller": "BB",
+      "file": "HJ-BB-KcQsTd.json.gz",
+      "ip": "HJ",
+      "oop": "BB",
+      "opener": "HJ",
+      "sha256": "91d6d2a1dd749e0099beefb81036064e0faad536aeb918ffa0bffa650b427470"
+    },
+    {
+      "board": "KcQsTd",
+      "caller": "BTN",
+      "file": "CO-BTN-KcQsTd.json.gz",
+      "ip": "BTN",
+      "oop": "CO",
+      "opener": "CO",
+      "sha256": "fc3be6d37b8bc62e7f2adba8ceb186f0e96fedc161f269b05628354bef65f274"
+    },
+    {
+      "board": "KcQsTd",
+      "caller": "SB",
+      "file": "CO-SB-KcQsTd.json.gz",
+      "ip": "CO",
+      "oop": "SB",
+      "opener": "CO",
+      "sha256": "3ec0a1e281e8f4bf9fd1ed8d5045e5c5c37436883720a8f9bdb9be5912790ce0"
+    },
+    {
+      "board": "KcQsTd",
+      "caller": "BB",
+      "file": "CO-BB-KcQsTd.json.gz",
+      "ip": "CO",
+      "oop": "BB",
+      "opener": "CO",
+      "sha256": "844d207f41b60a6f9f03985e8f23f8389daeaa3571c65325ee280dea4cbf2a53"
+    },
+    {
+      "board": "KcQsTd",
+      "caller": "SB",
+      "file": "BTN-SB-KcQsTd.json.gz",
+      "ip": "BTN",
+      "oop": "SB",
+      "opener": "BTN",
+      "sha256": "b3f75048801862ceb70ca58886c48f0d86a9405b3c3efeb2f7aecee5da9e5f69"
+    },
+    {
+      "board": "KcQsTd",
+      "caller": "BB",
+      "file": "BTN-BB-KcQsTd.json.gz",
+      "ip": "BTN",
+      "oop": "BB",
+      "opener": "BTN",
+      "sha256": "90c91bff4105660b5447376cf19f83c221c0b7aba236841e801fee43e3c9041d"
+    },
+    {
+      "board": "KcQsTd",
+      "caller": "BB",
+      "file": "SB-BB-KcQsTd.json.gz",
+      "ip": "BB",
+      "oop": "SB",
+      "opener": "SB",
+      "sha256": "0314bbfbac0a7316b1f997a31710ad2d43b9fb6307e2aa3b684250d0d434b498"
+    },
+    {
+      "board": "Ks9s4s",
+      "caller": "HJ",
+      "file": "UTG-HJ-Ks9s4s.json.gz",
+      "ip": "HJ",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "59825826081ff9740ae7372fe6282bca1a72e5a8a0f3cedb44315e2b71c6e6ff"
+    },
+    {
+      "board": "Ks9s4s",
+      "caller": "CO",
+      "file": "UTG-CO-Ks9s4s.json.gz",
+      "ip": "CO",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "2cca1549470979e882934b6896929713f7478b87f42324928d85db7dba15dbaa"
+    },
+    {
+      "board": "Ks9s4s",
+      "caller": "BTN",
+      "file": "UTG-BTN-Ks9s4s.json.gz",
+      "ip": "BTN",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "95737b1f95ad18223a2b2f79cb98850a9464c5f99549a3e9ee41e8f8e4d6a966"
+    },
+    {
+      "board": "Ks9s4s",
+      "caller": "SB",
+      "file": "UTG-SB-Ks9s4s.json.gz",
+      "ip": "UTG",
+      "oop": "SB",
+      "opener": "UTG",
+      "sha256": "3bb888c6e15b4b39313fa132398894da3f8adfec0a37a89c0dffef2f541cd450"
+    },
+    {
+      "board": "Ks9s4s",
+      "caller": "BB",
+      "file": "UTG-BB-Ks9s4s.json.gz",
+      "ip": "UTG",
+      "oop": "BB",
+      "opener": "UTG",
+      "sha256": "2848886a7631d2f4651a1ed6f189dbba9ba7ffaf8ca0ef9be845c1074409a1c9"
+    },
+    {
+      "board": "Ks9s4s",
+      "caller": "CO",
+      "file": "HJ-CO-Ks9s4s.json.gz",
+      "ip": "CO",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "9b5e51d9fe8092116f8ac5eb63186d07a1256b46faf593bd8e8434feff2b040a"
+    },
+    {
+      "board": "Ks9s4s",
+      "caller": "BTN",
+      "file": "HJ-BTN-Ks9s4s.json.gz",
+      "ip": "BTN",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "8113664299090cce68b6edc30ab678d5e682908a29951bb345fc1cb0a0763683"
+    },
+    {
+      "board": "Ks9s4s",
+      "caller": "SB",
+      "file": "HJ-SB-Ks9s4s.json.gz",
+      "ip": "HJ",
+      "oop": "SB",
+      "opener": "HJ",
+      "sha256": "21c3c9721f0253c18827bd5aa3408cdbf96cb36106527588f19e8d53c7080db8"
+    },
+    {
+      "board": "Ks9s4s",
+      "caller": "BB",
+      "file": "HJ-BB-Ks9s4s.json.gz",
+      "ip": "HJ",
+      "oop": "BB",
+      "opener": "HJ",
+      "sha256": "d8ba96301127b3163da0a0c11a74fec3fba8d30a5ed6beb378ae25fba95c1995"
+    },
+    {
+      "board": "Ks9s4s",
+      "caller": "BTN",
+      "file": "CO-BTN-Ks9s4s.json.gz",
+      "ip": "BTN",
+      "oop": "CO",
+      "opener": "CO",
+      "sha256": "b15750d2a366be00588b6d0598f4b696572186c54a44cb41c9f2944788ca03b1"
+    },
+    {
+      "board": "Ks9s4s",
+      "caller": "SB",
+      "file": "CO-SB-Ks9s4s.json.gz",
+      "ip": "CO",
+      "oop": "SB",
+      "opener": "CO",
+      "sha256": "c14afe3a4656eb60da24167a955029f7f0b26c7ebfae6e60c31bb9b334ac0c56"
+    },
+    {
+      "board": "Ks9s4s",
+      "caller": "BB",
+      "file": "CO-BB-Ks9s4s.json.gz",
+      "ip": "CO",
+      "oop": "BB",
+      "opener": "CO",
+      "sha256": "f63aab69d701637e61f870bbdc00bf2651e1c9d30941a123148afcf9cefe252f"
+    },
+    {
+      "board": "Ks9s4s",
+      "caller": "SB",
+      "file": "BTN-SB-Ks9s4s.json.gz",
+      "ip": "BTN",
+      "oop": "SB",
+      "opener": "BTN",
+      "sha256": "067501cacbf693257f82bc4cdd4951d514d76299550997953aa9d05c500774fa"
+    },
+    {
+      "board": "Ks9s4s",
+      "caller": "BB",
+      "file": "BTN-BB-Ks9s4s.json.gz",
+      "ip": "BTN",
+      "oop": "BB",
+      "opener": "BTN",
+      "sha256": "2b0dea79ec90072000200bd73894e3abb4efc5ca0b6e18dbcf1228e43e06a48e"
+    },
+    {
+      "board": "Ks9s4s",
+      "caller": "BB",
+      "file": "SB-BB-Ks9s4s.json.gz",
+      "ip": "BB",
+      "oop": "SB",
+      "opener": "SB",
+      "sha256": "973feff09f5001e9c3b714e40fc97c64e261d9becb6af0e84db32e399b9214be"
+    },
+    {
+      "board": "Kd5h4d",
+      "caller": "HJ",
+      "file": "UTG-HJ-Kd5h4d.json.gz",
+      "ip": "HJ",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "b383e0a747062fce74f58b520f4000f0b2b149eecfc7f944290eb45df122222a"
+    },
+    {
+      "board": "Kd5h4d",
+      "caller": "CO",
+      "file": "UTG-CO-Kd5h4d.json.gz",
+      "ip": "CO",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "69a9dfae9239c327ec013867d67357d10a0989775cd83ca9cf4ce5db54b8f396"
+    },
+    {
+      "board": "Kd5h4d",
+      "caller": "BTN",
+      "file": "UTG-BTN-Kd5h4d.json.gz",
+      "ip": "BTN",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "0b4110655d76091883ff115da860dce5cb006499a54cb11a7d7e0d6ae64f1186"
+    },
+    {
+      "board": "Kd5h4d",
+      "caller": "SB",
+      "file": "UTG-SB-Kd5h4d.json.gz",
+      "ip": "UTG",
+      "oop": "SB",
+      "opener": "UTG",
+      "sha256": "a808d2d5ba6944f6f40df6c18053adecf12fe43c8046970c34effef99e38f162"
+    },
+    {
+      "board": "Kd5h4d",
+      "caller": "BB",
+      "file": "UTG-BB-Kd5h4d.json.gz",
+      "ip": "UTG",
+      "oop": "BB",
+      "opener": "UTG",
+      "sha256": "da7b96b0f5774f15e1964633fdb578f041e28d745072fbace728349212cf00c4"
+    },
+    {
+      "board": "Kd5h4d",
+      "caller": "CO",
+      "file": "HJ-CO-Kd5h4d.json.gz",
+      "ip": "CO",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "55a9153b919e3fefda8d9ca7bc58fa25a76fbaf083cb4f41dcef127e52c435bd"
+    },
+    {
+      "board": "Kd5h4d",
+      "caller": "BTN",
+      "file": "HJ-BTN-Kd5h4d.json.gz",
+      "ip": "BTN",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "828ea033965229aaff5f84e65658f6f09a4464a69aff4e86a57abfe4b2a1a723"
+    },
+    {
+      "board": "Kd5h4d",
+      "caller": "SB",
+      "file": "HJ-SB-Kd5h4d.json.gz",
+      "ip": "HJ",
+      "oop": "SB",
+      "opener": "HJ",
+      "sha256": "01230fd26585369f27febf048c4e8329eb8552f3e18ae9522932b9d06b6c3f39"
+    },
+    {
+      "board": "Kd5h4d",
+      "caller": "BB",
+      "file": "HJ-BB-Kd5h4d.json.gz",
+      "ip": "HJ",
+      "oop": "BB",
+      "opener": "HJ",
+      "sha256": "ea5dd38b3b596c67c29535b6d96016fc0d11a2c7fdf2db4715d48f09d03a4fdf"
+    },
+    {
+      "board": "Kd5h4d",
+      "caller": "BTN",
+      "file": "CO-BTN-Kd5h4d.json.gz",
+      "ip": "BTN",
+      "oop": "CO",
+      "opener": "CO",
+      "sha256": "f8ca8f18015a404cc5c839a0a54ce2d8a75adecb37a921feb91d610a2e284b7e"
+    },
+    {
+      "board": "Kd5h4d",
+      "caller": "SB",
+      "file": "CO-SB-Kd5h4d.json.gz",
+      "ip": "CO",
+      "oop": "SB",
+      "opener": "CO",
+      "sha256": "91c1a43fe3a3ff687114a89d16b9ed6ea0d1794095df7a54edf31052d400a84b"
+    },
+    {
+      "board": "Kd5h4d",
+      "caller": "BB",
+      "file": "CO-BB-Kd5h4d.json.gz",
+      "ip": "CO",
+      "oop": "BB",
+      "opener": "CO",
+      "sha256": "0d6a6d1f70bd79f76656711f8fa9ecbcb8831589cef15cb3c20cba6166541519"
+    },
+    {
+      "board": "Kd5h4d",
+      "caller": "SB",
+      "file": "BTN-SB-Kd5h4d.json.gz",
+      "ip": "BTN",
+      "oop": "SB",
+      "opener": "BTN",
+      "sha256": "dddf7403d087148534134cd371bed99a27a894516b23fe654a9c82feb80b48f3"
+    },
+    {
+      "board": "Kd5h4d",
+      "caller": "BB",
+      "file": "BTN-BB-Kd5h4d.json.gz",
+      "ip": "BTN",
+      "oop": "BB",
+      "opener": "BTN",
+      "sha256": "f85f56b57486df2c9654f0f16d3bf44d98ae18e61490ee75cbad128d5a0a3d8c"
+    },
+    {
+      "board": "Kd5h4d",
+      "caller": "BB",
+      "file": "SB-BB-Kd5h4d.json.gz",
+      "ip": "BB",
+      "oop": "SB",
+      "opener": "SB",
+      "sha256": "039c77e9426f938c20de14f898ec65a952583939abf04b0ac4d7a5f0977ea94b"
+    },
+    {
+      "board": "KcKh6s",
+      "caller": "HJ",
+      "file": "UTG-HJ-KcKh6s.json.gz",
+      "ip": "HJ",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "00dec9a08515897a77bf42cf7bca66696890796949955d6bc3d0d5f485192c04"
+    },
+    {
+      "board": "KcKh6s",
+      "caller": "CO",
+      "file": "UTG-CO-KcKh6s.json.gz",
+      "ip": "CO",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "96b2765c5c6f8441b30e910d2f9db3f3ad92f1aae9216f0da483b2e0dd99a7f9"
+    },
+    {
+      "board": "KcKh6s",
+      "caller": "BTN",
+      "file": "UTG-BTN-KcKh6s.json.gz",
+      "ip": "BTN",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "75295b259224f1f6f1c8cd0f8912056680dfadf402c5c93dcccccbb5e3e7d392"
+    },
+    {
+      "board": "KcKh6s",
+      "caller": "SB",
+      "file": "UTG-SB-KcKh6s.json.gz",
+      "ip": "UTG",
+      "oop": "SB",
+      "opener": "UTG",
+      "sha256": "0c6912a484e3ff58d7f8659e2bf1d1bdc72169cc716cbed34015670985fea20c"
+    },
+    {
+      "board": "KcKh6s",
+      "caller": "BB",
+      "file": "UTG-BB-KcKh6s.json.gz",
+      "ip": "UTG",
+      "oop": "BB",
+      "opener": "UTG",
+      "sha256": "2f6cfc8f280b305cbb88f692aec243c7a90880a86833d09f3b63d6d574f53b3f"
+    },
+    {
+      "board": "KcKh6s",
+      "caller": "CO",
+      "file": "HJ-CO-KcKh6s.json.gz",
+      "ip": "CO",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "1fd0f5506c4a2d7145eb7eed12d0fd000b4f599a9dde6489fb16fde8d1acd5e9"
+    },
+    {
+      "board": "KcKh6s",
+      "caller": "BTN",
+      "file": "HJ-BTN-KcKh6s.json.gz",
+      "ip": "BTN",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "fff1bb0986f1fedb1146adb0643779a22214573489dc64a57e5adbe07eaef22e"
+    },
+    {
+      "board": "KcKh6s",
+      "caller": "SB",
+      "file": "HJ-SB-KcKh6s.json.gz",
+      "ip": "HJ",
+      "oop": "SB",
+      "opener": "HJ",
+      "sha256": "3182b01f895bfffa3eda1a555cf1b75f2233bff0eb106c6cc6f2aefbc1c20749"
+    },
+    {
+      "board": "KcKh6s",
+      "caller": "BB",
+      "file": "HJ-BB-KcKh6s.json.gz",
+      "ip": "HJ",
+      "oop": "BB",
+      "opener": "HJ",
+      "sha256": "90b7667d140e371da75a647c88a5d0b7873a789b05fc7463ac215f35324a4ca3"
+    },
+    {
+      "board": "KcKh6s",
+      "caller": "BTN",
+      "file": "CO-BTN-KcKh6s.json.gz",
+      "ip": "BTN",
+      "oop": "CO",
+      "opener": "CO",
+      "sha256": "e9e27444fa5500d92df3bbfb83e00bbb0f8b0472478f263a4ae4d26840769fe8"
+    },
+    {
+      "board": "KcKh6s",
+      "caller": "SB",
+      "file": "CO-SB-KcKh6s.json.gz",
+      "ip": "CO",
+      "oop": "SB",
+      "opener": "CO",
+      "sha256": "8af9fcbb85b98437b776fc39401d2afd253b3981eb9b40bfd48da5f0adc35b44"
+    },
+    {
+      "board": "KcKh6s",
+      "caller": "BB",
+      "file": "CO-BB-KcKh6s.json.gz",
+      "ip": "CO",
+      "oop": "BB",
+      "opener": "CO",
+      "sha256": "b7973a004f8244ea3c51435d0aa0111794ecf3df9a2020bf3b8ab0be02e73476"
+    },
+    {
+      "board": "KcKh6s",
+      "caller": "SB",
+      "file": "BTN-SB-KcKh6s.json.gz",
+      "ip": "BTN",
+      "oop": "SB",
+      "opener": "BTN",
+      "sha256": "909c2baca1b0eaeb6b98332853e693bb953b861234a9904b99a9ce2481db482c"
+    },
+    {
+      "board": "KcKh6s",
+      "caller": "BB",
+      "file": "BTN-BB-KcKh6s.json.gz",
+      "ip": "BTN",
+      "oop": "BB",
+      "opener": "BTN",
+      "sha256": "26a8da59b596af814daf16bbe431d0731ef4bc7c78db34589f9447322b36e9cb"
+    },
+    {
+      "board": "KcKh6s",
+      "caller": "BB",
+      "file": "SB-BB-KcKh6s.json.gz",
+      "ip": "BB",
+      "oop": "SB",
+      "opener": "SB",
+      "sha256": "e93e3186fe0e6e8bfd17788d821ba25959507b6a497b7fad88276a54f8d1aee1"
+    },
+    {
+      "board": "QhJc4s",
+      "caller": "HJ",
+      "file": "UTG-HJ-QhJc4s.json.gz",
+      "ip": "HJ",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "dbbabf54af00eff06fca69deedca2b43432cf2a2c763a9134019b2fe8211e962"
+    },
+    {
+      "board": "QhJc4s",
+      "caller": "CO",
+      "file": "UTG-CO-QhJc4s.json.gz",
+      "ip": "CO",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "838912d4a683accf8eb7d2f58776a32458eafbb25d6989c781869ee1d9ae25d5"
+    },
+    {
+      "board": "QhJc4s",
+      "caller": "BTN",
+      "file": "UTG-BTN-QhJc4s.json.gz",
+      "ip": "BTN",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "1d80927dcf619520ef82adc1a06e7cbe7fe2d9c3b98ecef77f79525840944721"
+    },
+    {
+      "board": "QhJc4s",
+      "caller": "SB",
+      "file": "UTG-SB-QhJc4s.json.gz",
+      "ip": "UTG",
+      "oop": "SB",
+      "opener": "UTG",
+      "sha256": "a9aeb1af35cb3e7a28a76a4db1f6923962e44df508b901e95663b86bea4aabf8"
+    },
+    {
+      "board": "QhJc4s",
+      "caller": "BB",
+      "file": "UTG-BB-QhJc4s.json.gz",
+      "ip": "UTG",
+      "oop": "BB",
+      "opener": "UTG",
+      "sha256": "e6f38257d00ab40e592006d816f35cae2b65685915c1b8a275f3f455735d1430"
+    },
+    {
+      "board": "QhJc4s",
+      "caller": "CO",
+      "file": "HJ-CO-QhJc4s.json.gz",
+      "ip": "CO",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "dd2bfe33e030b37f30fff1851aeae2f25acbf5eb7a66d9c44421335c495df998"
+    },
+    {
+      "board": "QhJc4s",
+      "caller": "BTN",
+      "file": "HJ-BTN-QhJc4s.json.gz",
+      "ip": "BTN",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "06d11d503f4d61e31a3b3e6d340605811e64d6d327a92614dbb618e288f17229"
+    },
+    {
+      "board": "QhJc4s",
+      "caller": "SB",
+      "file": "HJ-SB-QhJc4s.json.gz",
+      "ip": "HJ",
+      "oop": "SB",
+      "opener": "HJ",
+      "sha256": "95b1cdfc97c1285cd3d96e5b9b1a0ecb0509162d772289a2f22a33426dbf3e43"
+    },
+    {
+      "board": "QhJc4s",
+      "caller": "BB",
+      "file": "HJ-BB-QhJc4s.json.gz",
+      "ip": "HJ",
+      "oop": "BB",
+      "opener": "HJ",
+      "sha256": "1e943f034fa5acb9074f20b84cac6f2838f19d6370a347a563231e8273aa797d"
+    },
+    {
+      "board": "QhJc4s",
+      "caller": "BTN",
+      "file": "CO-BTN-QhJc4s.json.gz",
+      "ip": "BTN",
+      "oop": "CO",
+      "opener": "CO",
+      "sha256": "416667f183a6f752edd0c61073db24e86f9ab01c14e9dc5d54c06be742bead66"
+    },
+    {
+      "board": "QhJc4s",
+      "caller": "SB",
+      "file": "CO-SB-QhJc4s.json.gz",
+      "ip": "CO",
+      "oop": "SB",
+      "opener": "CO",
+      "sha256": "57f6f5680e138e74eeeb55468d157d00e1c8e6b36bdaf7ce9a17234ca62bf252"
+    },
+    {
+      "board": "QhJc4s",
+      "caller": "BB",
+      "file": "CO-BB-QhJc4s.json.gz",
+      "ip": "CO",
+      "oop": "BB",
+      "opener": "CO",
+      "sha256": "3af3e3c44fc7497f5d4be2d6d8361bf31524498904d7c6ebe5d4ba9eeaea6dee"
+    },
+    {
+      "board": "QhJc4s",
+      "caller": "SB",
+      "file": "BTN-SB-QhJc4s.json.gz",
+      "ip": "BTN",
+      "oop": "SB",
+      "opener": "BTN",
+      "sha256": "f2464f73003410de32aba01165deed660a3d5c5466bea66bd350df511e7840c6"
+    },
+    {
+      "board": "QhJc4s",
+      "caller": "BB",
+      "file": "BTN-BB-QhJc4s.json.gz",
+      "ip": "BTN",
+      "oop": "BB",
+      "opener": "BTN",
+      "sha256": "e158ff00e3d470dc3535a1763bae55c8015597ca50637d840fcfdf4744ce9edb"
+    },
+    {
+      "board": "QhJc4s",
+      "caller": "BB",
+      "file": "SB-BB-QhJc4s.json.gz",
+      "ip": "BB",
+      "oop": "SB",
+      "opener": "SB",
+      "sha256": "887ef6bad2151597ac2c1dcf6612bfc3d954b7c973c53dabe20c7bc36653da16"
+    },
+    {
+      "board": "Qd9d3c",
+      "caller": "HJ",
+      "file": "UTG-HJ-Qd9d3c.json.gz",
+      "ip": "HJ",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "a5fada5e07a8b68e78b704879c77b409893dc8be218ba2413fc7e8130c01a4a0"
+    },
+    {
+      "board": "Qd9d3c",
+      "caller": "CO",
+      "file": "UTG-CO-Qd9d3c.json.gz",
+      "ip": "CO",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "2b1a781b51e333b090a967476f827de65a80f472bd999f37d664fca97e7979d0"
+    },
+    {
+      "board": "Qd9d3c",
+      "caller": "BTN",
+      "file": "UTG-BTN-Qd9d3c.json.gz",
+      "ip": "BTN",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "16c25f8267596a8f65f63574b195752ceb235de99f156d8ae1e10a52b2db4530"
+    },
+    {
+      "board": "Qd9d3c",
+      "caller": "SB",
+      "file": "UTG-SB-Qd9d3c.json.gz",
+      "ip": "UTG",
+      "oop": "SB",
+      "opener": "UTG",
+      "sha256": "d561a3fce3c081a18b0f641fa2f3b9b118322097cbb1b6d431be90a92d7b627c"
+    },
+    {
+      "board": "Qd9d3c",
+      "caller": "BB",
+      "file": "UTG-BB-Qd9d3c.json.gz",
+      "ip": "UTG",
+      "oop": "BB",
+      "opener": "UTG",
+      "sha256": "8904f35035094b2bce96774de366ed0e6d09efee4ef500e3034e270f3a2f471d"
+    },
+    {
+      "board": "Qd9d3c",
+      "caller": "CO",
+      "file": "HJ-CO-Qd9d3c.json.gz",
+      "ip": "CO",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "93ac8a5ef36f3e43e3c01674b883887931d4a5fb10be342f13f69de95834312c"
+    },
+    {
+      "board": "Qd9d3c",
+      "caller": "BTN",
+      "file": "HJ-BTN-Qd9d3c.json.gz",
+      "ip": "BTN",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "a4ca72b9429d379467899e077a35436269ab722d82d39301f829dd090b92003d"
+    },
+    {
+      "board": "Qd9d3c",
+      "caller": "SB",
+      "file": "HJ-SB-Qd9d3c.json.gz",
+      "ip": "HJ",
+      "oop": "SB",
+      "opener": "HJ",
+      "sha256": "ff6939197d70aa78891518728bf747655555d944561ba8763c30f8b30a777ff3"
+    },
+    {
+      "board": "Qd9d3c",
+      "caller": "BB",
+      "file": "HJ-BB-Qd9d3c.json.gz",
+      "ip": "HJ",
+      "oop": "BB",
+      "opener": "HJ",
+      "sha256": "9f4b2c9feb37d4f75b3a78a0aa6e4895ac39ceb0358b8e422d6d62761fa54187"
+    },
+    {
+      "board": "Qd9d3c",
+      "caller": "BTN",
+      "file": "CO-BTN-Qd9d3c.json.gz",
+      "ip": "BTN",
+      "oop": "CO",
+      "opener": "CO",
+      "sha256": "477215cb9bdec8b0ca2fe0ca0c146c3f53d515521f446b2c264cfe34c6311bb9"
+    },
+    {
+      "board": "Qd9d3c",
+      "caller": "SB",
+      "file": "CO-SB-Qd9d3c.json.gz",
+      "ip": "CO",
+      "oop": "SB",
+      "opener": "CO",
+      "sha256": "13ea18003a3fc2b64c1325eebdc88b528a53c0465d6f1eca9cedf17d3664a2ae"
+    },
+    {
+      "board": "Qd9d3c",
+      "caller": "BB",
+      "file": "CO-BB-Qd9d3c.json.gz",
+      "ip": "CO",
+      "oop": "BB",
+      "opener": "CO",
+      "sha256": "b2344eca4618a44eb1a05a92d29869c7715d4401af38312d2e69babdfab3453d"
+    },
+    {
+      "board": "Qd9d3c",
+      "caller": "SB",
+      "file": "BTN-SB-Qd9d3c.json.gz",
+      "ip": "BTN",
+      "oop": "SB",
+      "opener": "BTN",
+      "sha256": "09baac1014485534c7bea886cf0bed79d1a3a20e0d55b473df6a659af9fb97ed"
+    },
+    {
+      "board": "Qd9d3c",
+      "caller": "BB",
+      "file": "BTN-BB-Qd9d3c.json.gz",
+      "ip": "BTN",
+      "oop": "BB",
+      "opener": "BTN",
+      "sha256": "6ec5a00d346023d292e2505edaf9bdc58e58fb070224d303bfd8567adb3eae2d"
+    },
+    {
+      "board": "Qd9d3c",
+      "caller": "BB",
+      "file": "SB-BB-Qd9d3c.json.gz",
+      "ip": "BB",
+      "oop": "SB",
+      "opener": "SB",
+      "sha256": "d53fc4a4315147ae4a7de3cc2f0bda9c2b503bb693f2427bd110033e436a2a64"
+    },
+    {
+      "board": "Qc8h5s",
+      "caller": "HJ",
+      "file": "UTG-HJ-Qc8h5s.json.gz",
+      "ip": "HJ",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "bbe453bdd2e3fa2d8eb784dad20fcc6049c8dd04576baba0a55c8b749e00f677"
+    },
+    {
+      "board": "Qc8h5s",
+      "caller": "CO",
+      "file": "UTG-CO-Qc8h5s.json.gz",
+      "ip": "CO",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "4a0fcd5656dbf8f5dc2dac1d382d53655df2c6e246f40a9031c3cf9058ef34ca"
+    },
+    {
+      "board": "Qc8h5s",
+      "caller": "BTN",
+      "file": "UTG-BTN-Qc8h5s.json.gz",
+      "ip": "BTN",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "ab2851f2998252d4054aecf0bea0b0c9f6af1bfc790a40455ebf5912ed522142"
+    },
+    {
+      "board": "Qc8h5s",
+      "caller": "SB",
+      "file": "UTG-SB-Qc8h5s.json.gz",
+      "ip": "UTG",
+      "oop": "SB",
+      "opener": "UTG",
+      "sha256": "d99de7b9b1d0b0804a4a3b250dcc5bae19ba510dd98f03eeacb2bab411a249c1"
+    },
+    {
+      "board": "Qc8h5s",
+      "caller": "BB",
+      "file": "UTG-BB-Qc8h5s.json.gz",
+      "ip": "UTG",
+      "oop": "BB",
+      "opener": "UTG",
+      "sha256": "cb5ef6e7f32f065ac5ee51a64f42c96d33b575559433f8c340abeaa65e38c70c"
+    },
+    {
+      "board": "Qc8h5s",
+      "caller": "CO",
+      "file": "HJ-CO-Qc8h5s.json.gz",
+      "ip": "CO",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "d2c3bd8ba0e595fd72a1ab924e1dd97cd0386dacfa509a3823dc326a3b9b5bc7"
+    },
+    {
+      "board": "Qc8h5s",
+      "caller": "BTN",
+      "file": "HJ-BTN-Qc8h5s.json.gz",
+      "ip": "BTN",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "654ed6be4ae3e00345508739ce24ff0575c31b58e8c3954fbdf21d6cef1fea81"
+    },
+    {
+      "board": "Qc8h5s",
+      "caller": "SB",
+      "file": "HJ-SB-Qc8h5s.json.gz",
+      "ip": "HJ",
+      "oop": "SB",
+      "opener": "HJ",
+      "sha256": "03dad054c956078ffaa72b5982799fb6703f4d07cce6c9a41896ec9b7769fbd7"
+    },
+    {
+      "board": "Qc8h5s",
+      "caller": "BB",
+      "file": "HJ-BB-Qc8h5s.json.gz",
+      "ip": "HJ",
+      "oop": "BB",
+      "opener": "HJ",
+      "sha256": "ece1b952944e168c6ee06e564e655c58a99c376f31b4412844ee768c26eae995"
+    },
+    {
+      "board": "Qc8h5s",
+      "caller": "BTN",
+      "file": "CO-BTN-Qc8h5s.json.gz",
+      "ip": "BTN",
+      "oop": "CO",
+      "opener": "CO",
+      "sha256": "05652c4aea4c1686ec367710db299bb83011353da8d92ae5673b2230a357b4c7"
+    },
+    {
+      "board": "Qc8h5s",
+      "caller": "SB",
+      "file": "CO-SB-Qc8h5s.json.gz",
+      "ip": "CO",
+      "oop": "SB",
+      "opener": "CO",
+      "sha256": "958b6b656350a73879e6f3d04758b80a268af2cccffecf0e728a6bd965f80396"
+    },
+    {
+      "board": "Qc8h5s",
+      "caller": "BB",
+      "file": "CO-BB-Qc8h5s.json.gz",
+      "ip": "CO",
+      "oop": "BB",
+      "opener": "CO",
+      "sha256": "c13aa005580880aea4df098f48ed8ffa5eeed86f706830b35c0b916f7fcb84ef"
+    },
+    {
+      "board": "Qc8h5s",
+      "caller": "SB",
+      "file": "BTN-SB-Qc8h5s.json.gz",
+      "ip": "BTN",
+      "oop": "SB",
+      "opener": "BTN",
+      "sha256": "d9f46b686280590dd185796e30a89ef39758f2d92754115c646a20e0926484eb"
+    },
+    {
+      "board": "Qc8h5s",
+      "caller": "BB",
+      "file": "BTN-BB-Qc8h5s.json.gz",
+      "ip": "BTN",
+      "oop": "BB",
+      "opener": "BTN",
+      "sha256": "08db8ddbb96edc24216f1d2748384a388bf7916f170f69b70af7e9c55b8cc3ec"
+    },
+    {
+      "board": "Qc8h5s",
+      "caller": "BB",
+      "file": "SB-BB-Qc8h5s.json.gz",
+      "ip": "BB",
+      "oop": "SB",
+      "opener": "SB",
+      "sha256": "29c7fd8977f29069710521d0c375cda941128cff0e3d8010dc0fb739ee27a68e"
+    },
+    {
+      "board": "Qh7h2h",
+      "caller": "HJ",
+      "file": "UTG-HJ-Qh7h2h.json.gz",
+      "ip": "HJ",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "61db5c245caa6c7a2f9b159e84438e0830ba1347f1f03adfa7c1cf9e68890a9e"
+    },
+    {
+      "board": "Qh7h2h",
+      "caller": "CO",
+      "file": "UTG-CO-Qh7h2h.json.gz",
+      "ip": "CO",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "d026f7446763d24431e93d8af65d18e2fa71bf874127e1fdd71211e957ba40ba"
+    },
+    {
+      "board": "Qh7h2h",
+      "caller": "BTN",
+      "file": "UTG-BTN-Qh7h2h.json.gz",
+      "ip": "BTN",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "c2b96099213c2c85c3b6de05b37bdbda9b774eff7c38bcfd136cd128919fb7b7"
+    },
+    {
+      "board": "Qh7h2h",
+      "caller": "SB",
+      "file": "UTG-SB-Qh7h2h.json.gz",
+      "ip": "UTG",
+      "oop": "SB",
+      "opener": "UTG",
+      "sha256": "b457352af3a8f4046daf36528506a220db3a92b223fc693a2e0063ee4879da2c"
+    },
+    {
+      "board": "Qh7h2h",
+      "caller": "BB",
+      "file": "UTG-BB-Qh7h2h.json.gz",
+      "ip": "UTG",
+      "oop": "BB",
+      "opener": "UTG",
+      "sha256": "3962a6c2122f1a0589c612de3e67e8aa78e3bcceb144157a5a2ad296b69dad6c"
+    },
+    {
+      "board": "Qh7h2h",
+      "caller": "CO",
+      "file": "HJ-CO-Qh7h2h.json.gz",
+      "ip": "CO",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "8919ff2f3fc5475b51e5b1daedf30ed1392ebc9d3f71dc4b591b60352e9d6ef5"
+    },
+    {
+      "board": "Qh7h2h",
+      "caller": "BTN",
+      "file": "HJ-BTN-Qh7h2h.json.gz",
+      "ip": "BTN",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "f4de4d1821a92a74b9d32596ae111b06ad99911efbac800f6360eb9cc0341948"
+    },
+    {
+      "board": "Qh7h2h",
+      "caller": "SB",
+      "file": "HJ-SB-Qh7h2h.json.gz",
+      "ip": "HJ",
+      "oop": "SB",
+      "opener": "HJ",
+      "sha256": "410273796bfed917b47fc3dbdff146356a14bfa0b62cd375c7095e72173c8825"
+    },
+    {
+      "board": "Qh7h2h",
+      "caller": "BB",
+      "file": "HJ-BB-Qh7h2h.json.gz",
+      "ip": "HJ",
+      "oop": "BB",
+      "opener": "HJ",
+      "sha256": "49024e7ae7c7c54878686d6e04de734af101515b82361b7586b77b1ffb712c39"
+    },
+    {
+      "board": "Qh7h2h",
+      "caller": "BTN",
+      "file": "CO-BTN-Qh7h2h.json.gz",
+      "ip": "BTN",
+      "oop": "CO",
+      "opener": "CO",
+      "sha256": "d445c512de6b0e8fa273bedfb293fe05a1f684bcf9dd49a11b706812af9ffc95"
+    },
+    {
+      "board": "Qh7h2h",
+      "caller": "SB",
+      "file": "CO-SB-Qh7h2h.json.gz",
+      "ip": "CO",
+      "oop": "SB",
+      "opener": "CO",
+      "sha256": "602627d6b3539d90afa2bc3ea2de42b1899ef47cfe93a53d6c2717b86b3d4f87"
+    },
+    {
+      "board": "Qh7h2h",
+      "caller": "BB",
+      "file": "CO-BB-Qh7h2h.json.gz",
+      "ip": "CO",
+      "oop": "BB",
+      "opener": "CO",
+      "sha256": "88de1130efdc63997f8d7a574e1e0ff334cef3f4f8d6f5903520f9642df02cee"
+    },
+    {
+      "board": "Qh7h2h",
+      "caller": "SB",
+      "file": "BTN-SB-Qh7h2h.json.gz",
+      "ip": "BTN",
+      "oop": "SB",
+      "opener": "BTN",
+      "sha256": "b6b6f1c20aefaacd7b2b740a344746ef8e95300b54ddc883b6853025024a8212"
+    },
+    {
+      "board": "Qh7h2h",
+      "caller": "BB",
+      "file": "BTN-BB-Qh7h2h.json.gz",
+      "ip": "BTN",
+      "oop": "BB",
+      "opener": "BTN",
+      "sha256": "bc408362208d0882780e2311d0619e11a6389dafad721d725cfa150ac3a70934"
+    },
+    {
+      "board": "Qh7h2h",
+      "caller": "BB",
+      "file": "SB-BB-Qh7h2h.json.gz",
+      "ip": "BB",
+      "oop": "SB",
+      "opener": "SB",
+      "sha256": "24c7b114aab49b36cd9283e5eeed8419957abf37df98004b47aac7add0bf7332"
+    },
+    {
+      "board": "QsQd8s",
+      "caller": "HJ",
+      "file": "UTG-HJ-QsQd8s.json.gz",
+      "ip": "HJ",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "c150c64c6339c1f78caf26de4f5a60a010b19782f4ef354ee7ece6d1745a205c"
+    },
+    {
+      "board": "QsQd8s",
+      "caller": "CO",
+      "file": "UTG-CO-QsQd8s.json.gz",
+      "ip": "CO",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "704a334d9a2ede798f5fdb9454891a7d9ad4c9337a588701f4d68872e8c9248d"
+    },
+    {
+      "board": "QsQd8s",
+      "caller": "BTN",
+      "file": "UTG-BTN-QsQd8s.json.gz",
+      "ip": "BTN",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "d53c52d036abd6c87bc0949248cf88a0100fcd019304e2bea24482980d493b80"
+    },
+    {
+      "board": "QsQd8s",
+      "caller": "SB",
+      "file": "UTG-SB-QsQd8s.json.gz",
+      "ip": "UTG",
+      "oop": "SB",
+      "opener": "UTG",
+      "sha256": "78e573192c9255c3610febdda305bd9535242317fc07a5b57a4a6b4b461311a5"
+    },
+    {
+      "board": "QsQd8s",
+      "caller": "BB",
+      "file": "UTG-BB-QsQd8s.json.gz",
+      "ip": "UTG",
+      "oop": "BB",
+      "opener": "UTG",
+      "sha256": "d229073e2c8d41774de77edba3448e6304ce5764aad4e79202e8b287e4a8e64e"
+    },
+    {
+      "board": "QsQd8s",
+      "caller": "CO",
+      "file": "HJ-CO-QsQd8s.json.gz",
+      "ip": "CO",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "6c85e84f345b757c4e112f19f2b37bede68e9a5550c4bb2494ba9bbfce560f8c"
+    },
+    {
+      "board": "QsQd8s",
+      "caller": "BTN",
+      "file": "HJ-BTN-QsQd8s.json.gz",
+      "ip": "BTN",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "c5c12534df2fc5b357c6bd5c1b8b0d860b7a865e452a2f3a8a301329a39d6fe4"
+    },
+    {
+      "board": "QsQd8s",
+      "caller": "SB",
+      "file": "HJ-SB-QsQd8s.json.gz",
+      "ip": "HJ",
+      "oop": "SB",
+      "opener": "HJ",
+      "sha256": "58d4fcad8153e8b098c6b9cd65a2f7c169f5bcd221b1f751d4e09831717a4700"
+    },
+    {
+      "board": "QsQd8s",
+      "caller": "BB",
+      "file": "HJ-BB-QsQd8s.json.gz",
+      "ip": "HJ",
+      "oop": "BB",
+      "opener": "HJ",
+      "sha256": "c63cef86a6c6c1c135265642ae7bb6c7ddd07d1de4dfa78214ff1467139c8f91"
+    },
+    {
+      "board": "QsQd8s",
+      "caller": "BTN",
+      "file": "CO-BTN-QsQd8s.json.gz",
+      "ip": "BTN",
+      "oop": "CO",
+      "opener": "CO",
+      "sha256": "5b1d92bae590be836fb341469f36635f46c789e2de0881ca0e988d61b33b546b"
+    },
+    {
+      "board": "QsQd8s",
+      "caller": "SB",
+      "file": "CO-SB-QsQd8s.json.gz",
+      "ip": "CO",
+      "oop": "SB",
+      "opener": "CO",
+      "sha256": "522af1a36792b374ebaf901244a959b1d4e46647c8028fc259330c6c08da467b"
+    },
+    {
+      "board": "QsQd8s",
+      "caller": "BB",
+      "file": "CO-BB-QsQd8s.json.gz",
+      "ip": "CO",
+      "oop": "BB",
+      "opener": "CO",
+      "sha256": "7fe87eccf069dbf7c208bf943909df2ca0430da5526801cbe79e1b34c6f40ce9"
+    },
+    {
+      "board": "QsQd8s",
+      "caller": "SB",
+      "file": "BTN-SB-QsQd8s.json.gz",
+      "ip": "BTN",
+      "oop": "SB",
+      "opener": "BTN",
+      "sha256": "f4e153471fdadcadf59f46acd68f423696b897b08aa5065df3ac6d6731bb82a4"
+    },
+    {
+      "board": "QsQd8s",
+      "caller": "BB",
+      "file": "BTN-BB-QsQd8s.json.gz",
+      "ip": "BTN",
+      "oop": "BB",
+      "opener": "BTN",
+      "sha256": "158aaf9745fa089ec4f40f559d13eaeaf57261e16a30a30bb7bd7530a67e760e"
+    },
+    {
+      "board": "QsQd8s",
+      "caller": "BB",
+      "file": "SB-BB-QsQd8s.json.gz",
+      "ip": "BB",
+      "oop": "SB",
+      "opener": "SB",
+      "sha256": "f6ea208af48b22e7bab023d45ef2ef4ce23bad3ffbe6aab11f3b2b2399c76de2"
+    },
+    {
+      "board": "Jh8d3c",
+      "caller": "HJ",
+      "file": "UTG-HJ-Jh8d3c.json.gz",
+      "ip": "HJ",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "6614be4be46582e8e5a33a8f4aede79ef4434f16aceba7fa09e02aa237ad5b78"
+    },
+    {
+      "board": "Jh8d3c",
+      "caller": "CO",
+      "file": "UTG-CO-Jh8d3c.json.gz",
+      "ip": "CO",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "f3482eb68ec70dcc1af177c8c98d8e97a19cf9b6019020ef58f97f71648bf655"
+    },
+    {
+      "board": "Jh8d3c",
+      "caller": "BTN",
+      "file": "UTG-BTN-Jh8d3c.json.gz",
+      "ip": "BTN",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "dfbedc8780b7d751eff78d29c4c81b5a41914b5da2bd7b6db0aeee617adc0f50"
+    },
+    {
+      "board": "Jh8d3c",
+      "caller": "SB",
+      "file": "UTG-SB-Jh8d3c.json.gz",
+      "ip": "UTG",
+      "oop": "SB",
+      "opener": "UTG",
+      "sha256": "f3ed9d5d6718b4079d3872c8e90617a68b857e20e7d8a9fe1965e23b41ebdb43"
+    },
+    {
+      "board": "Jh8d3c",
+      "caller": "BB",
+      "file": "UTG-BB-Jh8d3c.json.gz",
+      "ip": "UTG",
+      "oop": "BB",
+      "opener": "UTG",
+      "sha256": "529e1b0aa1b26410a2edcd32e6bd2cfc3f0510e336ce28744c576d2205422233"
+    },
+    {
+      "board": "Jh8d3c",
+      "caller": "CO",
+      "file": "HJ-CO-Jh8d3c.json.gz",
+      "ip": "CO",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "e07162c39cc8791cb94cc20cd2a00aa7b59e2edfcfe97bef2f1d7d6903db4b57"
+    },
+    {
+      "board": "Jh8d3c",
+      "caller": "BTN",
+      "file": "HJ-BTN-Jh8d3c.json.gz",
+      "ip": "BTN",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "551237c134631329018b170a7d2a93a001cbb1d420c28fd629b23c64cb93005a"
+    },
+    {
+      "board": "Jh8d3c",
+      "caller": "SB",
+      "file": "HJ-SB-Jh8d3c.json.gz",
+      "ip": "HJ",
+      "oop": "SB",
+      "opener": "HJ",
+      "sha256": "c41cd98e99d05f5e505873d7e8cc860cb6ac9ffb46990bfa233e433226d42de1"
+    },
+    {
+      "board": "Jh8d3c",
+      "caller": "BB",
+      "file": "HJ-BB-Jh8d3c.json.gz",
+      "ip": "HJ",
+      "oop": "BB",
+      "opener": "HJ",
+      "sha256": "93edf4e9e824bdfce4460b63b0a8f4d24921c7c964406364c1eeed4e48e6470c"
+    },
+    {
+      "board": "Jh8d3c",
+      "caller": "BTN",
+      "file": "CO-BTN-Jh8d3c.json.gz",
+      "ip": "BTN",
+      "oop": "CO",
+      "opener": "CO",
+      "sha256": "1d3b90c50fa399d05ea835a2e2bd2c1334bd67e131e33589470662bd61d756f3"
+    },
+    {
+      "board": "Jh8d3c",
+      "caller": "SB",
+      "file": "CO-SB-Jh8d3c.json.gz",
+      "ip": "CO",
+      "oop": "SB",
+      "opener": "CO",
+      "sha256": "976cc5cbab205d9b87634adc3f59d33bdffc3f44e3e5800607408581d327ac68"
+    },
+    {
+      "board": "Jh8d3c",
+      "caller": "BB",
+      "file": "CO-BB-Jh8d3c.json.gz",
+      "ip": "CO",
+      "oop": "BB",
+      "opener": "CO",
+      "sha256": "8f84d6fb05f529c7da4c27c491bddc44b57b3416aa7b71e1c03e1f15baf79884"
+    },
+    {
+      "board": "Jh8d3c",
+      "caller": "SB",
+      "file": "BTN-SB-Jh8d3c.json.gz",
+      "ip": "BTN",
+      "oop": "SB",
+      "opener": "BTN",
+      "sha256": "362cc02f0970af86ef4dd6a18ef42e6722661104cfba7c13308296a9821c5df7"
+    },
+    {
+      "board": "Jh8d3c",
+      "caller": "BB",
+      "file": "BTN-BB-Jh8d3c.json.gz",
+      "ip": "BTN",
+      "oop": "BB",
+      "opener": "BTN",
+      "sha256": "b2c643622d1c3fe4bd87ada8914a45a83633b62137851fad45fe5ec94b88d6fa"
+    },
+    {
+      "board": "Jh8d3c",
+      "caller": "BB",
+      "file": "SB-BB-Jh8d3c.json.gz",
+      "ip": "BB",
+      "oop": "SB",
+      "opener": "SB",
+      "sha256": "864c9a66a40d90c898e95ac57b8a214e011f472cae56f23411ab8660bbee61bc"
+    },
+    {
+      "board": "Jc9c4s",
+      "caller": "HJ",
+      "file": "UTG-HJ-Jc9c4s.json.gz",
+      "ip": "HJ",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "baacfbdfdb8c4e863789dc02d5d72502ca7f1096699ed2b857c7cfc89188c92a"
+    },
+    {
+      "board": "Jc9c4s",
+      "caller": "CO",
+      "file": "UTG-CO-Jc9c4s.json.gz",
+      "ip": "CO",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "11a6a35b6a390e1234a1f794da6c4090e1be171b627cced5bf4d665bd380f395"
+    },
+    {
+      "board": "Jc9c4s",
+      "caller": "BTN",
+      "file": "UTG-BTN-Jc9c4s.json.gz",
+      "ip": "BTN",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "4d53c82fe4c53e089c836509e47c2484219f2624d87c8a08eb75f7bdda2f8f9e"
+    },
+    {
+      "board": "Jc9c4s",
+      "caller": "SB",
+      "file": "UTG-SB-Jc9c4s.json.gz",
+      "ip": "UTG",
+      "oop": "SB",
+      "opener": "UTG",
+      "sha256": "65a20c73a2c4d7eb97117137252d5562881157a981a55b67f315f3498500d10d"
+    },
+    {
+      "board": "Jc9c4s",
+      "caller": "BB",
+      "file": "UTG-BB-Jc9c4s.json.gz",
+      "ip": "UTG",
+      "oop": "BB",
+      "opener": "UTG",
+      "sha256": "d616bc02c1ce2c8842ccedfb82107025085bef65bf4594653c753fed3e488213"
+    },
+    {
+      "board": "Jc9c4s",
+      "caller": "CO",
+      "file": "HJ-CO-Jc9c4s.json.gz",
+      "ip": "CO",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "bba811d7c471b68a92d154cdd3ebddb2c806d9258afbc6e85bdce8e26f41068e"
+    },
+    {
+      "board": "Jc9c4s",
+      "caller": "BTN",
+      "file": "HJ-BTN-Jc9c4s.json.gz",
+      "ip": "BTN",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "a2a40639ded4e0fef30cd95456793cdcd125db390c1101f942b3c3028e08f59e"
+    },
+    {
+      "board": "Jc9c4s",
+      "caller": "SB",
+      "file": "HJ-SB-Jc9c4s.json.gz",
+      "ip": "HJ",
+      "oop": "SB",
+      "opener": "HJ",
+      "sha256": "b4e9870ae27969f04f2de5326024b96dff60417ab649f6f7ea2ea579d826a178"
+    },
+    {
+      "board": "Jc9c4s",
+      "caller": "BB",
+      "file": "HJ-BB-Jc9c4s.json.gz",
+      "ip": "HJ",
+      "oop": "BB",
+      "opener": "HJ",
+      "sha256": "9a235c6542338a37997e7c9faf56502b6d45521ee7191a44b941354b36643c07"
+    },
+    {
+      "board": "Jc9c4s",
+      "caller": "BTN",
+      "file": "CO-BTN-Jc9c4s.json.gz",
+      "ip": "BTN",
+      "oop": "CO",
+      "opener": "CO",
+      "sha256": "0850b2ee9afe96eeaf84d2d43586454972c082433da25512594b2a358d611b3d"
+    },
+    {
+      "board": "Jc9c4s",
+      "caller": "SB",
+      "file": "CO-SB-Jc9c4s.json.gz",
+      "ip": "CO",
+      "oop": "SB",
+      "opener": "CO",
+      "sha256": "90f049506ac53a84e252627b223b4049bad241ca2802214f70fe535e2708c758"
+    },
+    {
+      "board": "Jc9c4s",
+      "caller": "BB",
+      "file": "CO-BB-Jc9c4s.json.gz",
+      "ip": "CO",
+      "oop": "BB",
+      "opener": "CO",
+      "sha256": "429c3fff94848262715750f5cbf6c145b91497ae342171a6974eb38c5cb97f3b"
+    },
+    {
+      "board": "Jc9c4s",
+      "caller": "SB",
+      "file": "BTN-SB-Jc9c4s.json.gz",
+      "ip": "BTN",
+      "oop": "SB",
+      "opener": "BTN",
+      "sha256": "d40c0fa2b253c9b70548c775e11831ded50cfc6514242927de3bab273440f1de"
+    },
+    {
+      "board": "Jc9c4s",
+      "caller": "BB",
+      "file": "BTN-BB-Jc9c4s.json.gz",
+      "ip": "BTN",
+      "oop": "BB",
+      "opener": "BTN",
+      "sha256": "fe6e11d069f0f084746b3c1882c31aab5c64a6ca7a93716abe0d0b5772384735"
+    },
+    {
+      "board": "Jc9c4s",
+      "caller": "BB",
+      "file": "SB-BB-Jc9c4s.json.gz",
+      "ip": "BB",
+      "oop": "SB",
+      "opener": "SB",
+      "sha256": "fe3342dbc8d9e14aebe8b36cc61ce1c6783664290e1a2f074ed2174fdcc7a330"
+    },
+    {
+      "board": "Js7h6d",
+      "caller": "HJ",
+      "file": "UTG-HJ-Js7h6d.json.gz",
+      "ip": "HJ",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "75022cfbd1251f286075b5f4b5481bfc3c8b09239c8b908b72832e39dddd0592"
+    },
+    {
+      "board": "Js7h6d",
+      "caller": "CO",
+      "file": "UTG-CO-Js7h6d.json.gz",
+      "ip": "CO",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "113192f886d26d1c01260797d3f9358f42c1432716fc73e3b4d61f74860ef880"
+    },
+    {
+      "board": "Js7h6d",
+      "caller": "BTN",
+      "file": "UTG-BTN-Js7h6d.json.gz",
+      "ip": "BTN",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "8459df48da6a0e0b1d1375279ee9f5063aebbd5001ebbe4d39266f9268029b66"
+    },
+    {
+      "board": "Js7h6d",
+      "caller": "SB",
+      "file": "UTG-SB-Js7h6d.json.gz",
+      "ip": "UTG",
+      "oop": "SB",
+      "opener": "UTG",
+      "sha256": "0d398d887248b550896376477456458f3480a0c6eac40d456a1c8986ba2f92b2"
+    },
+    {
+      "board": "Js7h6d",
+      "caller": "BB",
+      "file": "UTG-BB-Js7h6d.json.gz",
+      "ip": "UTG",
+      "oop": "BB",
+      "opener": "UTG",
+      "sha256": "073a74b1e78c160d732949cf6ca015865b99a5098f9a622c52ad6876fafcc1c1"
+    },
+    {
+      "board": "Js7h6d",
+      "caller": "CO",
+      "file": "HJ-CO-Js7h6d.json.gz",
+      "ip": "CO",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "cd40b28ad906fa9cd46fa2e99e98993d94dfed61235bfba55d9100b8a202428e"
+    },
+    {
+      "board": "Js7h6d",
+      "caller": "BTN",
+      "file": "HJ-BTN-Js7h6d.json.gz",
+      "ip": "BTN",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "f8764ab4d1dabc3ef6739c2a088ef0466455f74737c8bf4f75257e587a04a99a"
+    },
+    {
+      "board": "Js7h6d",
+      "caller": "SB",
+      "file": "HJ-SB-Js7h6d.json.gz",
+      "ip": "HJ",
+      "oop": "SB",
+      "opener": "HJ",
+      "sha256": "dd8b51522147ec7b59d020a91448106f8db4438ae091f3bc0b059fbd7de7f5f8"
+    },
+    {
+      "board": "Js7h6d",
+      "caller": "BB",
+      "file": "HJ-BB-Js7h6d.json.gz",
+      "ip": "HJ",
+      "oop": "BB",
+      "opener": "HJ",
+      "sha256": "de74e49092fb1a743fdb7b168b681aafa6a273ff3dbb974c873830d5420fa19a"
+    },
+    {
+      "board": "Js7h6d",
+      "caller": "BTN",
+      "file": "CO-BTN-Js7h6d.json.gz",
+      "ip": "BTN",
+      "oop": "CO",
+      "opener": "CO",
+      "sha256": "2cc57b4e2e1cc9d008a95b3a4f707bf9300258992819f2e665907779b28b33d5"
+    },
+    {
+      "board": "Js7h6d",
+      "caller": "SB",
+      "file": "CO-SB-Js7h6d.json.gz",
+      "ip": "CO",
+      "oop": "SB",
+      "opener": "CO",
+      "sha256": "f7eb2a716d73defb074e2722f7e0e0f32e6189af1f82534cff67412095d4e6cb"
+    },
+    {
+      "board": "Js7h6d",
+      "caller": "BB",
+      "file": "CO-BB-Js7h6d.json.gz",
+      "ip": "CO",
+      "oop": "BB",
+      "opener": "CO",
+      "sha256": "dcfc34d2aa64b976cfbec67d246cf27f5b01624f65f7ba31287f14a7ae7a3fb3"
+    },
+    {
+      "board": "Js7h6d",
+      "caller": "SB",
+      "file": "BTN-SB-Js7h6d.json.gz",
+      "ip": "BTN",
+      "oop": "SB",
+      "opener": "BTN",
+      "sha256": "36e7b424b9ab6b57f687614647758ebf5dd8848fc4c1635b2156f0aae3cd7114"
+    },
+    {
+      "board": "Js7h6d",
+      "caller": "BB",
+      "file": "BTN-BB-Js7h6d.json.gz",
+      "ip": "BTN",
+      "oop": "BB",
+      "opener": "BTN",
+      "sha256": "b94df9fc8e85ca37b4996533a0e263800713435ff00b9bc92ca3bbafbb2c37f0"
+    },
+    {
+      "board": "Js7h6d",
+      "caller": "BB",
+      "file": "SB-BB-Js7h6d.json.gz",
+      "ip": "BB",
+      "oop": "SB",
+      "opener": "SB",
+      "sha256": "f84a75a37a20df0355ef1504f67033e09a05b40cebd9a5c5546b4e823ba1cbcb"
+    },
+    {
+      "board": "Jd5c5s",
+      "caller": "HJ",
+      "file": "UTG-HJ-Jd5c5s.json.gz",
+      "ip": "HJ",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "fe26c96c9fc86e6c33aea762020ab5dbb80c7b78d719578f8b239ff03fa84874"
+    },
+    {
+      "board": "Jd5c5s",
+      "caller": "CO",
+      "file": "UTG-CO-Jd5c5s.json.gz",
+      "ip": "CO",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "acdefe21f6b9bca92fc72f288c1020c2b3a07c756c0fb806ec6b57fa5aa61b53"
+    },
+    {
+      "board": "Jd5c5s",
+      "caller": "BTN",
+      "file": "UTG-BTN-Jd5c5s.json.gz",
+      "ip": "BTN",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "71bb2f0e87a61e18a1dff9a96a1d0ff62f571ffc8b59ed7ab4713ce736064413"
+    },
+    {
+      "board": "Jd5c5s",
+      "caller": "SB",
+      "file": "UTG-SB-Jd5c5s.json.gz",
+      "ip": "UTG",
+      "oop": "SB",
+      "opener": "UTG",
+      "sha256": "aa99c62e8c482cab477fa52e8e08d75edebfe83d7edfd6008d8b2723fa14b8da"
+    },
+    {
+      "board": "Jd5c5s",
+      "caller": "BB",
+      "file": "UTG-BB-Jd5c5s.json.gz",
+      "ip": "UTG",
+      "oop": "BB",
+      "opener": "UTG",
+      "sha256": "bdeb7964885d21884842621f36be854c8de7a5e29534d4c8efbc207b45c5cb8d"
+    },
+    {
+      "board": "Jd5c5s",
+      "caller": "CO",
+      "file": "HJ-CO-Jd5c5s.json.gz",
+      "ip": "CO",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "d3598f107e2ede05310a778fc139ab8f8bdca12ca8925cb3b9398b4396c6a78b"
+    },
+    {
+      "board": "Jd5c5s",
+      "caller": "BTN",
+      "file": "HJ-BTN-Jd5c5s.json.gz",
+      "ip": "BTN",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "cacaa847844480d35fcb0ae6ce47e9ef9384b1aeb6f2b405b71f018013900f98"
+    },
+    {
+      "board": "Jd5c5s",
+      "caller": "SB",
+      "file": "HJ-SB-Jd5c5s.json.gz",
+      "ip": "HJ",
+      "oop": "SB",
+      "opener": "HJ",
+      "sha256": "d41d5ee1183da93e4586f87c02b54e778ecf24d6f5834e5566f7f4294dd8256c"
+    },
+    {
+      "board": "Jd5c5s",
+      "caller": "BB",
+      "file": "HJ-BB-Jd5c5s.json.gz",
+      "ip": "HJ",
+      "oop": "BB",
+      "opener": "HJ",
+      "sha256": "d783eda1c92686b8a45453ab65f8420f2ca86e522eb4d560ecc95abab185e74b"
+    },
+    {
+      "board": "Jd5c5s",
+      "caller": "BTN",
+      "file": "CO-BTN-Jd5c5s.json.gz",
+      "ip": "BTN",
+      "oop": "CO",
+      "opener": "CO",
+      "sha256": "3ba4b9178afa12d42f5225a5c361d7c20321a2ae991b70f4c67bb3fb3daf04ed"
+    },
+    {
+      "board": "Jd5c5s",
+      "caller": "SB",
+      "file": "CO-SB-Jd5c5s.json.gz",
+      "ip": "CO",
+      "oop": "SB",
+      "opener": "CO",
+      "sha256": "69a335ea9951fbe926ae7a06aee619658e14684f68d5ebcaae5d8ccf43fd8290"
+    },
+    {
+      "board": "Jd5c5s",
+      "caller": "BB",
+      "file": "CO-BB-Jd5c5s.json.gz",
+      "ip": "CO",
+      "oop": "BB",
+      "opener": "CO",
+      "sha256": "608bf7d20e613afa9e990e8d8e23b3f665b363213440d490f48c2e517f764caa"
+    },
+    {
+      "board": "Jd5c5s",
+      "caller": "SB",
+      "file": "BTN-SB-Jd5c5s.json.gz",
+      "ip": "BTN",
+      "oop": "SB",
+      "opener": "BTN",
+      "sha256": "c922ec0ad66b08150a1ec0b2ab7faf3e3cbb646570befd20a75fbbef78c35ce1"
+    },
+    {
+      "board": "Jd5c5s",
+      "caller": "BB",
+      "file": "BTN-BB-Jd5c5s.json.gz",
+      "ip": "BTN",
+      "oop": "BB",
+      "opener": "BTN",
+      "sha256": "ae96ee123096375203380ea6423c2d47b08fee9fafecbf595acefa1e8b7cfbdf"
+    },
+    {
+      "board": "Jd5c5s",
+      "caller": "BB",
+      "file": "SB-BB-Jd5c5s.json.gz",
+      "ip": "BB",
+      "oop": "SB",
+      "opener": "SB",
+      "sha256": "c0037bf35a1ca59db46c7a90ee3beead505bf2120078137a02b1ed1278690fea"
+    },
+    {
+      "board": "JcTc9c",
+      "caller": "HJ",
+      "file": "UTG-HJ-JcTc9c.json.gz",
+      "ip": "HJ",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "db9883ed710dad1c226017db97372f985bc0bd2618063fd90dbe767eec9b70c6"
+    },
+    {
+      "board": "JcTc9c",
+      "caller": "CO",
+      "file": "UTG-CO-JcTc9c.json.gz",
+      "ip": "CO",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "7055e33762895f9f127fdef6cbaddb3ffbf6e7ffae0e82c5568fc05313e48103"
+    },
+    {
+      "board": "JcTc9c",
+      "caller": "BTN",
+      "file": "UTG-BTN-JcTc9c.json.gz",
+      "ip": "BTN",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "685870917b23cba403a084f7733c154562e58c697b305eda27b2ebd8b8a16ea2"
+    },
+    {
+      "board": "JcTc9c",
+      "caller": "SB",
+      "file": "UTG-SB-JcTc9c.json.gz",
+      "ip": "UTG",
+      "oop": "SB",
+      "opener": "UTG",
+      "sha256": "b1ca5041743ff4cc3645b33c5bec5fd20e4e318b6028e8148e40ca7bd31ef3e3"
+    },
+    {
+      "board": "JcTc9c",
+      "caller": "BB",
+      "file": "UTG-BB-JcTc9c.json.gz",
+      "ip": "UTG",
+      "oop": "BB",
+      "opener": "UTG",
+      "sha256": "ba7f8bb8743fe26800d712d43060fdc314a101f18e8ed9b54050d4d8f75c5826"
+    },
+    {
+      "board": "JcTc9c",
+      "caller": "CO",
+      "file": "HJ-CO-JcTc9c.json.gz",
+      "ip": "CO",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "5a503a13c8c7df79239b6612671cf444194bfa8f361f81122f4c3eb1c15fcaef"
+    },
+    {
+      "board": "JcTc9c",
+      "caller": "BTN",
+      "file": "HJ-BTN-JcTc9c.json.gz",
+      "ip": "BTN",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "e98ba232bbff3244f01820d5c96cd3a4c909722dc8c59c6c328c1ff81a412f3a"
+    },
+    {
+      "board": "JcTc9c",
+      "caller": "SB",
+      "file": "HJ-SB-JcTc9c.json.gz",
+      "ip": "HJ",
+      "oop": "SB",
+      "opener": "HJ",
+      "sha256": "f5b9fa03ace5a25f3a58a3a7d491426fd88f88394347c753c42af97542abe4fb"
+    },
+    {
+      "board": "JcTc9c",
+      "caller": "BB",
+      "file": "HJ-BB-JcTc9c.json.gz",
+      "ip": "HJ",
+      "oop": "BB",
+      "opener": "HJ",
+      "sha256": "56bba4ce4660cdca306ddfe1e7a347e6c0825fa68601e03adc51401c855615d6"
+    },
+    {
+      "board": "JcTc9c",
+      "caller": "BTN",
+      "file": "CO-BTN-JcTc9c.json.gz",
+      "ip": "BTN",
+      "oop": "CO",
+      "opener": "CO",
+      "sha256": "5d66a8574ed71f70e1822ec104bd76da77547856943bb509b928bde82029cfa5"
+    },
+    {
+      "board": "JcTc9c",
+      "caller": "SB",
+      "file": "CO-SB-JcTc9c.json.gz",
+      "ip": "CO",
+      "oop": "SB",
+      "opener": "CO",
+      "sha256": "9bd942d0f6142e29e6c387978f73ee2c4373640bc85a4c11e387129520e1bb55"
+    },
+    {
+      "board": "JcTc9c",
+      "caller": "BB",
+      "file": "CO-BB-JcTc9c.json.gz",
+      "ip": "CO",
+      "oop": "BB",
+      "opener": "CO",
+      "sha256": "7beb86a1963edcdeb9b17cfdc0d578b28407cf730764c8302096e08c6b56ab2a"
+    },
+    {
+      "board": "JcTc9c",
+      "caller": "SB",
+      "file": "BTN-SB-JcTc9c.json.gz",
+      "ip": "BTN",
+      "oop": "SB",
+      "opener": "BTN",
+      "sha256": "05ed6a4393b0b03cfe829ce77c71322c2b64955b01442cb70752f3cb90b02c38"
+    },
+    {
+      "board": "JcTc9c",
+      "caller": "BB",
+      "file": "BTN-BB-JcTc9c.json.gz",
+      "ip": "BTN",
+      "oop": "BB",
+      "opener": "BTN",
+      "sha256": "af63f106a0a4cccc4cfb9cf4afabbc7818c99a80a5ca7e8172d56093e1532169"
+    },
+    {
+      "board": "JcTc9c",
+      "caller": "BB",
+      "file": "SB-BB-JcTc9c.json.gz",
+      "ip": "BB",
+      "oop": "SB",
+      "opener": "SB",
+      "sha256": "1a91b7b42009fcb2542538cc28494efc30b691cfcf2caf4d21b895bcd4b7908f"
+    },
+    {
+      "board": "Th9d8s",
+      "caller": "HJ",
+      "file": "UTG-HJ-Th9d8s.json.gz",
+      "ip": "HJ",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "acb29c43a479ba202ca3721a87acfb66e09e0fd832b8d13401ec8ba24eee9a30"
+    },
+    {
+      "board": "Th9d8s",
+      "caller": "CO",
+      "file": "UTG-CO-Th9d8s.json.gz",
+      "ip": "CO",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "6ccf566ea986c3d8530d7a7509d78db27a29ac4bc57b36401363e8311e5436fd"
+    },
+    {
+      "board": "Th9d8s",
+      "caller": "BTN",
+      "file": "UTG-BTN-Th9d8s.json.gz",
+      "ip": "BTN",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "3ee9247f29a3abaec22d37f42e77e553be410a255cfab2940895a7f6fda3c2db"
+    },
+    {
+      "board": "Th9d8s",
+      "caller": "SB",
+      "file": "UTG-SB-Th9d8s.json.gz",
+      "ip": "UTG",
+      "oop": "SB",
+      "opener": "UTG",
+      "sha256": "5efb071f61ef3fae6fdf3e7d130f1cf0d30d69a74b442ab272b8f3bd3e8b23b1"
+    },
+    {
+      "board": "Th9d8s",
+      "caller": "BB",
+      "file": "UTG-BB-Th9d8s.json.gz",
+      "ip": "UTG",
+      "oop": "BB",
+      "opener": "UTG",
+      "sha256": "b25be2b66c6de05c93e5f8084c1db0302eb6a85551ad9caa23441509559cdba3"
+    },
+    {
+      "board": "Th9d8s",
+      "caller": "CO",
+      "file": "HJ-CO-Th9d8s.json.gz",
+      "ip": "CO",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "c075fee274b52fc37342f42af690b0211a7866c9be97a4a69778db4871fd4f81"
+    },
+    {
+      "board": "Th9d8s",
+      "caller": "BTN",
+      "file": "HJ-BTN-Th9d8s.json.gz",
+      "ip": "BTN",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "bcdc1b61f8949a9277e2f82c7292936f6e4b82e590511b023f63f6cf2dc8f7e6"
+    },
+    {
+      "board": "Th9d8s",
+      "caller": "SB",
+      "file": "HJ-SB-Th9d8s.json.gz",
+      "ip": "HJ",
+      "oop": "SB",
+      "opener": "HJ",
+      "sha256": "7fb072574071e9234e9bebd46b34273f7999c8df167ce0405636622ad278be4b"
+    },
+    {
+      "board": "Th9d8s",
+      "caller": "BB",
+      "file": "HJ-BB-Th9d8s.json.gz",
+      "ip": "HJ",
+      "oop": "BB",
+      "opener": "HJ",
+      "sha256": "64b0fa7a6baed9192c791b60a902828e9727a911d3d54d6d1b0fb145ee055bbb"
+    },
+    {
+      "board": "Th9d8s",
+      "caller": "BTN",
+      "file": "CO-BTN-Th9d8s.json.gz",
+      "ip": "BTN",
+      "oop": "CO",
+      "opener": "CO",
+      "sha256": "ff8ec6b72079032eb9913bb3cfbf101ff54069c2c155cf6e9a801eda048e9c6d"
+    },
+    {
+      "board": "Th9d8s",
+      "caller": "SB",
+      "file": "CO-SB-Th9d8s.json.gz",
+      "ip": "CO",
+      "oop": "SB",
+      "opener": "CO",
+      "sha256": "e1aa5a43655aeefd9c6fab6e4c24b3b1636328cddb133612e6453f5e87a793aa"
+    },
+    {
+      "board": "Th9d8s",
+      "caller": "BB",
+      "file": "CO-BB-Th9d8s.json.gz",
+      "ip": "CO",
+      "oop": "BB",
+      "opener": "CO",
+      "sha256": "d10d5fcf30621b5381b79555c19fd4f781c9dfdc0b707d9cf7cc353eb3ffa832"
+    },
+    {
+      "board": "Th9d8s",
+      "caller": "SB",
+      "file": "BTN-SB-Th9d8s.json.gz",
+      "ip": "BTN",
+      "oop": "SB",
+      "opener": "BTN",
+      "sha256": "44bf7428589eb546539182f44f5399c769794f974925b3c115fa8568aecb880c"
+    },
+    {
+      "board": "Th9d8s",
+      "caller": "BB",
+      "file": "BTN-BB-Th9d8s.json.gz",
+      "ip": "BTN",
+      "oop": "BB",
+      "opener": "BTN",
+      "sha256": "4f6a86a2a2bb6ecaa516df3c70ce8e13a0362264cd7d378fc116402f721f0ccb"
+    },
+    {
+      "board": "Th9d8s",
+      "caller": "BB",
+      "file": "SB-BB-Th9d8s.json.gz",
+      "ip": "BB",
+      "oop": "SB",
+      "opener": "SB",
+      "sha256": "70946d174ef0e11b50a0f63f9f99cdd81fe33223749e31cd8c26c7d2a7eaa53f"
+    },
+    {
+      "board": "Td8d6s",
+      "caller": "HJ",
+      "file": "UTG-HJ-Td8d6s.json.gz",
+      "ip": "HJ",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "02e9c4ae5e3edf593a4d8b9e2af4f478613b8de5d44c588a1f9bb1dae26b7ffe"
+    },
+    {
+      "board": "Td8d6s",
+      "caller": "CO",
+      "file": "UTG-CO-Td8d6s.json.gz",
+      "ip": "CO",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "7fac250efb91c2d3bc0ecb670658b84fde5e75d6beb8a4106373ac3113c48754"
+    },
+    {
+      "board": "Td8d6s",
+      "caller": "BTN",
+      "file": "UTG-BTN-Td8d6s.json.gz",
+      "ip": "BTN",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "79c9d7aa665dda0ed12d7f72fbd87daef2b372b48de0f850e9ae24e89cffb0a2"
+    },
+    {
+      "board": "Td8d6s",
+      "caller": "SB",
+      "file": "UTG-SB-Td8d6s.json.gz",
+      "ip": "UTG",
+      "oop": "SB",
+      "opener": "UTG",
+      "sha256": "6bd11da0c9d5a638cc007051ca5ebaa4dfbc30d5e3aa114febb4ace15194a52c"
+    },
+    {
+      "board": "Td8d6s",
+      "caller": "BB",
+      "file": "UTG-BB-Td8d6s.json.gz",
+      "ip": "UTG",
+      "oop": "BB",
+      "opener": "UTG",
+      "sha256": "603377dab17ec6d45ccc514c08c615969ddb983de95d95084c4322de26d3c8cf"
+    },
+    {
+      "board": "Td8d6s",
+      "caller": "CO",
+      "file": "HJ-CO-Td8d6s.json.gz",
+      "ip": "CO",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "db562fd429d2f580a337cfdf47713ef443a8580ce5da07126d59310ed76f0864"
+    },
+    {
+      "board": "Td8d6s",
+      "caller": "BTN",
+      "file": "HJ-BTN-Td8d6s.json.gz",
+      "ip": "BTN",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "8cc83d9fee72cf3512cdee03fdb16b24f7e2b747c26ef29c5be74dc4c362b4c0"
+    },
+    {
+      "board": "Td8d6s",
+      "caller": "SB",
+      "file": "HJ-SB-Td8d6s.json.gz",
+      "ip": "HJ",
+      "oop": "SB",
+      "opener": "HJ",
+      "sha256": "e6e72be79b6d837920a68aed24908fef0cf620ab39a2f7b4cd22d40b3a64f1c7"
+    },
+    {
+      "board": "Td8d6s",
+      "caller": "BB",
+      "file": "HJ-BB-Td8d6s.json.gz",
+      "ip": "HJ",
+      "oop": "BB",
+      "opener": "HJ",
+      "sha256": "7269106756f7ae886b96cc14e8c3f3aedb062580fb257cc8194e2a1989a7b099"
+    },
+    {
+      "board": "Td8d6s",
+      "caller": "BTN",
+      "file": "CO-BTN-Td8d6s.json.gz",
+      "ip": "BTN",
+      "oop": "CO",
+      "opener": "CO",
+      "sha256": "56748d2570d3db1ed9fe0ec7f01cfc0280b41b59f9dbe070dcaaebf77ad96646"
+    },
+    {
+      "board": "Td8d6s",
+      "caller": "SB",
+      "file": "CO-SB-Td8d6s.json.gz",
+      "ip": "CO",
+      "oop": "SB",
+      "opener": "CO",
+      "sha256": "44f1e909db27008893b72d70b6ec7e0dc5e35b96d6ac8b219b62e9d338caf94b"
+    },
+    {
+      "board": "Td8d6s",
+      "caller": "BB",
+      "file": "CO-BB-Td8d6s.json.gz",
+      "ip": "CO",
+      "oop": "BB",
+      "opener": "CO",
+      "sha256": "1422762991749991830a5e6704af07eafd50e38ef2c7e96c86b7aefe91c67a12"
+    },
+    {
+      "board": "Td8d6s",
+      "caller": "SB",
+      "file": "BTN-SB-Td8d6s.json.gz",
+      "ip": "BTN",
+      "oop": "SB",
+      "opener": "BTN",
+      "sha256": "a0e257956a889953f6fd593139f1209c862fb79621deaa6122e34ac1c3dd7dca"
+    },
+    {
+      "board": "Td8d6s",
+      "caller": "BB",
+      "file": "BTN-BB-Td8d6s.json.gz",
+      "ip": "BTN",
+      "oop": "BB",
+      "opener": "BTN",
+      "sha256": "8b0231e88d5093a312fd135b8d6ea9cd90d6783d36c604309c2a64483cc690fc"
+    },
+    {
+      "board": "Td8d6s",
+      "caller": "BB",
+      "file": "SB-BB-Td8d6s.json.gz",
+      "ip": "BB",
+      "oop": "SB",
+      "opener": "SB",
+      "sha256": "fc2853e5b877fb6876ade735e37872c395322bdc7120b03f7729b1fc59cd80bf"
+    },
+    {
+      "board": "Ts5c2h",
+      "caller": "HJ",
+      "file": "UTG-HJ-Ts5c2h.json.gz",
+      "ip": "HJ",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "065dfd07530242bfacfe369094e03614a26ecf657aee5fa5e1c8336201dc3a3b"
+    },
+    {
+      "board": "Ts5c2h",
+      "caller": "CO",
+      "file": "UTG-CO-Ts5c2h.json.gz",
+      "ip": "CO",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "9721d1d394e1514929b0ff29efe57bcfea799db607fb4229e3eb5e6a403b2e0b"
+    },
+    {
+      "board": "Ts5c2h",
+      "caller": "BTN",
+      "file": "UTG-BTN-Ts5c2h.json.gz",
+      "ip": "BTN",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "1af2889c9b383859ddabe1a147e07b809745ff5d6bc617d85e8f58fbbe871999"
+    },
+    {
+      "board": "Ts5c2h",
+      "caller": "SB",
+      "file": "UTG-SB-Ts5c2h.json.gz",
+      "ip": "UTG",
+      "oop": "SB",
+      "opener": "UTG",
+      "sha256": "225a8f9d6300570fef802f0bd2bbec80740f097e2d9ea9212383825bf9f0d36d"
+    },
+    {
+      "board": "Ts5c2h",
+      "caller": "BB",
+      "file": "UTG-BB-Ts5c2h.json.gz",
+      "ip": "UTG",
+      "oop": "BB",
+      "opener": "UTG",
+      "sha256": "f764b100e46eb137d406265556f7e0a9cc4453fdf1f616f5143496b4cce52596"
+    },
+    {
+      "board": "Ts5c2h",
+      "caller": "CO",
+      "file": "HJ-CO-Ts5c2h.json.gz",
+      "ip": "CO",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "98466e7fb03df479d4779189f41c54c47bae0d67ed95fbca8ebcdcc415f8123d"
+    },
+    {
+      "board": "Ts5c2h",
+      "caller": "BTN",
+      "file": "HJ-BTN-Ts5c2h.json.gz",
+      "ip": "BTN",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "4e257e2cd9950d5072d2bd5b7b951be964e0a6665995ca3bb01d19e1188ddb42"
+    },
+    {
+      "board": "Ts5c2h",
+      "caller": "SB",
+      "file": "HJ-SB-Ts5c2h.json.gz",
+      "ip": "HJ",
+      "oop": "SB",
+      "opener": "HJ",
+      "sha256": "37d7121d79781ba1d7d3eddd3631957e26bcd47f2bd6738ee21d652df19f29ad"
+    },
+    {
+      "board": "Ts5c2h",
+      "caller": "BB",
+      "file": "HJ-BB-Ts5c2h.json.gz",
+      "ip": "HJ",
+      "oop": "BB",
+      "opener": "HJ",
+      "sha256": "22612ca61ee85a817c0c3a931a528b942236fbca4126654f1a0a9c40fa9c3521"
+    },
+    {
+      "board": "Ts5c2h",
+      "caller": "BTN",
+      "file": "CO-BTN-Ts5c2h.json.gz",
+      "ip": "BTN",
+      "oop": "CO",
+      "opener": "CO",
+      "sha256": "c09888f8b7190fc32507a36e39787fea70bbe54bb7460a1b366d6e7e0dc5c0f6"
+    },
+    {
+      "board": "Ts5c2h",
+      "caller": "SB",
+      "file": "CO-SB-Ts5c2h.json.gz",
+      "ip": "CO",
+      "oop": "SB",
+      "opener": "CO",
+      "sha256": "adec3393d8386a83e858e985906648930823d74a68dced8751a2f383f4cb9d01"
+    },
+    {
+      "board": "Ts5c2h",
+      "caller": "BB",
+      "file": "CO-BB-Ts5c2h.json.gz",
+      "ip": "CO",
+      "oop": "BB",
+      "opener": "CO",
+      "sha256": "8be48adeb70f0a7bee5d87fa063e2e1dcaf075034de07a1a92d4034ff6205a1e"
+    },
+    {
+      "board": "Ts5c2h",
+      "caller": "SB",
+      "file": "BTN-SB-Ts5c2h.json.gz",
+      "ip": "BTN",
+      "oop": "SB",
+      "opener": "BTN",
+      "sha256": "f8ff62126e4b58a0553950510f21d546c26028bea5cb18972a59a2d4ed99d054"
+    },
+    {
+      "board": "Ts5c2h",
+      "caller": "BB",
+      "file": "BTN-BB-Ts5c2h.json.gz",
+      "ip": "BTN",
+      "oop": "BB",
+      "opener": "BTN",
+      "sha256": "e838da7105658dfd3b748a6fe4e3fc24ca8187dfb0cf057ebb8ca08666356281"
+    },
+    {
+      "board": "Ts5c2h",
+      "caller": "BB",
+      "file": "SB-BB-Ts5c2h.json.gz",
+      "ip": "BB",
+      "oop": "SB",
+      "opener": "SB",
+      "sha256": "f7ee9b4d91a45dedd0da0def8d28acf746bbbc6d0249a3427dcf37148523410c"
+    },
+    {
+      "board": "TcTs3d",
+      "caller": "HJ",
+      "file": "UTG-HJ-TcTs3d.json.gz",
+      "ip": "HJ",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "ca35265d9ad69558f4e3237dcaa1530b49ac523e4cfbb39a833026c2d7cffa5a"
+    },
+    {
+      "board": "TcTs3d",
+      "caller": "CO",
+      "file": "UTG-CO-TcTs3d.json.gz",
+      "ip": "CO",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "0ced3adcf692428b99ba1199460d9933959201da7e24b22869c922b2d5931d9f"
+    },
+    {
+      "board": "TcTs3d",
+      "caller": "BTN",
+      "file": "UTG-BTN-TcTs3d.json.gz",
+      "ip": "BTN",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "7aa0f3b14732c871d995c272c5fcb63be93d8ba7efe76d24a1cee286206dc6b7"
+    },
+    {
+      "board": "TcTs3d",
+      "caller": "SB",
+      "file": "UTG-SB-TcTs3d.json.gz",
+      "ip": "UTG",
+      "oop": "SB",
+      "opener": "UTG",
+      "sha256": "f664c50e336012e84321b6b44506348db0b9f9e0fa31a0f27f0144088ab4c64f"
+    },
+    {
+      "board": "TcTs3d",
+      "caller": "BB",
+      "file": "UTG-BB-TcTs3d.json.gz",
+      "ip": "UTG",
+      "oop": "BB",
+      "opener": "UTG",
+      "sha256": "7e93236afd2704d7342acd4979cafbb971c2097e633b9a83e5f923f78e4401e4"
+    },
+    {
+      "board": "TcTs3d",
+      "caller": "CO",
+      "file": "HJ-CO-TcTs3d.json.gz",
+      "ip": "CO",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "9b2cdd52b591677f2102bf49390f80b1caa48435976fc7d05fa2b453d4f92305"
+    },
+    {
+      "board": "TcTs3d",
+      "caller": "BTN",
+      "file": "HJ-BTN-TcTs3d.json.gz",
+      "ip": "BTN",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "ed3e72ecbfe780aba8054f9dcdc0fee4b349014e2b49d27fccfebecf3f591590"
+    },
+    {
+      "board": "TcTs3d",
+      "caller": "SB",
+      "file": "HJ-SB-TcTs3d.json.gz",
+      "ip": "HJ",
+      "oop": "SB",
+      "opener": "HJ",
+      "sha256": "9fa45b93a6d715bcc8e960598dec5775b171b9f0b32c83718107fac12a3c6580"
+    },
+    {
+      "board": "TcTs3d",
+      "caller": "BB",
+      "file": "HJ-BB-TcTs3d.json.gz",
+      "ip": "HJ",
+      "oop": "BB",
+      "opener": "HJ",
+      "sha256": "2fc30948ff5bd46990031c8421bb7baeb2f4274d95c3dae4ea63672e4fdc5f13"
+    },
+    {
+      "board": "TcTs3d",
+      "caller": "BTN",
+      "file": "CO-BTN-TcTs3d.json.gz",
+      "ip": "BTN",
+      "oop": "CO",
+      "opener": "CO",
+      "sha256": "770975f13f77c4e28d90b8b5abf084b9cfc084e97ceb50ed841c96019dd20d37"
+    },
+    {
+      "board": "TcTs3d",
+      "caller": "SB",
+      "file": "CO-SB-TcTs3d.json.gz",
+      "ip": "CO",
+      "oop": "SB",
+      "opener": "CO",
+      "sha256": "caddc1fdc66ffa9d01d2ec85b41c60ceb4fc5500bfd5397a721dea2b9d20d8ff"
+    },
+    {
+      "board": "TcTs3d",
+      "caller": "BB",
+      "file": "CO-BB-TcTs3d.json.gz",
+      "ip": "CO",
+      "oop": "BB",
+      "opener": "CO",
+      "sha256": "f198548f6e16130b6dccd69a5c9712ddfd0e60008173dc89e1c946ca8ba1e927"
+    },
+    {
+      "board": "TcTs3d",
+      "caller": "SB",
+      "file": "BTN-SB-TcTs3d.json.gz",
+      "ip": "BTN",
+      "oop": "SB",
+      "opener": "BTN",
+      "sha256": "77545e1c5ca42e9701be5a3bd6ced262bd2ef39751cf266ee2dc82ac48076d34"
+    },
+    {
+      "board": "TcTs3d",
+      "caller": "BB",
+      "file": "BTN-BB-TcTs3d.json.gz",
+      "ip": "BTN",
+      "oop": "BB",
+      "opener": "BTN",
+      "sha256": "8560f960320445e4dd509c8d5f2216e120c58b71ef06d772ece53978c09b0067"
+    },
+    {
+      "board": "TcTs3d",
+      "caller": "BB",
+      "file": "SB-BB-TcTs3d.json.gz",
+      "ip": "BB",
+      "oop": "SB",
+      "opener": "SB",
+      "sha256": "6f9ee87e3497d2bdf5bf9d9f9b93552842b19294afac50c43bcaf3f724c0b2d3"
+    },
+    {
+      "board": "Tc7c4c",
+      "caller": "HJ",
+      "file": "UTG-HJ-Tc7c4c.json.gz",
+      "ip": "HJ",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "1ebc58ca616e7f273264f97fcf896a8ee2b423c69da99cb085ea0753b8df4986"
+    },
+    {
+      "board": "Tc7c4c",
+      "caller": "CO",
+      "file": "UTG-CO-Tc7c4c.json.gz",
+      "ip": "CO",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "eaa01af99cb5e7b989daeaef35a3e7e1fed4d24ed39a36cb90d9293581155c71"
+    },
+    {
+      "board": "Tc7c4c",
+      "caller": "BTN",
+      "file": "UTG-BTN-Tc7c4c.json.gz",
+      "ip": "BTN",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "5bce66c37e24fd9a1933ff2742633fd045e1ea4f72ef31d92def6fd6eb390733"
+    },
+    {
+      "board": "Tc7c4c",
+      "caller": "SB",
+      "file": "UTG-SB-Tc7c4c.json.gz",
+      "ip": "UTG",
+      "oop": "SB",
+      "opener": "UTG",
+      "sha256": "af416494c56ad16b9e10a25b0bdd1d60ad36845dc94ce3b32c61bb46d99e4ac7"
+    },
+    {
+      "board": "Tc7c4c",
+      "caller": "BB",
+      "file": "UTG-BB-Tc7c4c.json.gz",
+      "ip": "UTG",
+      "oop": "BB",
+      "opener": "UTG",
+      "sha256": "ff715c2dd76614cf05ab8e102a77e2a693e484f8e4ea3f559742adfc1a7c527c"
+    },
+    {
+      "board": "Tc7c4c",
+      "caller": "CO",
+      "file": "HJ-CO-Tc7c4c.json.gz",
+      "ip": "CO",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "40f260e9650f59370ddfe0e31a1d93a9d0395e7aedf0e2f455d1d43afcd1b233"
+    },
+    {
+      "board": "Tc7c4c",
+      "caller": "BTN",
+      "file": "HJ-BTN-Tc7c4c.json.gz",
+      "ip": "BTN",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "28c718e00d8a258940c8a6596bb3037c212f33c3d78c6ddd361c4d28f881d013"
+    },
+    {
+      "board": "Tc7c4c",
+      "caller": "SB",
+      "file": "HJ-SB-Tc7c4c.json.gz",
+      "ip": "HJ",
+      "oop": "SB",
+      "opener": "HJ",
+      "sha256": "796fe2a308d20effb20e998d8d9cebea94cf8ffae304baa7f54df7007e94fde8"
+    },
+    {
+      "board": "Tc7c4c",
+      "caller": "BB",
+      "file": "HJ-BB-Tc7c4c.json.gz",
+      "ip": "HJ",
+      "oop": "BB",
+      "opener": "HJ",
+      "sha256": "9ff4ad75e71074c734360c8e4586458134446f50cabf104d36951fc676637af9"
+    },
+    {
+      "board": "Tc7c4c",
+      "caller": "BTN",
+      "file": "CO-BTN-Tc7c4c.json.gz",
+      "ip": "BTN",
+      "oop": "CO",
+      "opener": "CO",
+      "sha256": "475e2e883f4b05be429845a15910ab3647bd317c30291dd8111e28253dc2a34a"
+    },
+    {
+      "board": "Tc7c4c",
+      "caller": "SB",
+      "file": "CO-SB-Tc7c4c.json.gz",
+      "ip": "CO",
+      "oop": "SB",
+      "opener": "CO",
+      "sha256": "508a862411c7805a2f4aacba9da2de85ebf798ef756736ec090a3f69b3125db4"
+    },
+    {
+      "board": "Tc7c4c",
+      "caller": "BB",
+      "file": "CO-BB-Tc7c4c.json.gz",
+      "ip": "CO",
+      "oop": "BB",
+      "opener": "CO",
+      "sha256": "8c99c3f36354156e02c20febbd58569822d10db4b02d555691507a0ee986c7eb"
+    },
+    {
+      "board": "Tc7c4c",
+      "caller": "SB",
+      "file": "BTN-SB-Tc7c4c.json.gz",
+      "ip": "BTN",
+      "oop": "SB",
+      "opener": "BTN",
+      "sha256": "33b3525de084ae64781164ce35f3908eb185e2ece2f31de756f08eb7f22700bf"
+    },
+    {
+      "board": "Tc7c4c",
+      "caller": "BB",
+      "file": "BTN-BB-Tc7c4c.json.gz",
+      "ip": "BTN",
+      "oop": "BB",
+      "opener": "BTN",
+      "sha256": "31f961fa71f8ae6ebf33ceb2c47c770af3e2a1a24ba49247d4c2bf7fe8710b96"
+    },
+    {
+      "board": "Tc7c4c",
+      "caller": "BB",
+      "file": "SB-BB-Tc7c4c.json.gz",
+      "ip": "BB",
+      "oop": "SB",
+      "opener": "SB",
+      "sha256": "c36faadf5bdb8a7d9fbfc9f32bcc08a253a547afb8e3c3cdabcdf6ca125f6f0e"
+    },
+    {
+      "board": "9s8d7h",
+      "caller": "HJ",
+      "file": "UTG-HJ-9s8d7h.json.gz",
+      "ip": "HJ",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "d7f9f6470819b3441b681030c6f9376305a5aa58a94ce03ff0aa6116d79d8c18"
+    },
+    {
+      "board": "9s8d7h",
+      "caller": "CO",
+      "file": "UTG-CO-9s8d7h.json.gz",
+      "ip": "CO",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "6137e8d4d13531a0d286ce05a629bdb95b0cdbf01d240aa2506b3e2dee5cd575"
+    },
+    {
+      "board": "9s8d7h",
+      "caller": "BTN",
+      "file": "UTG-BTN-9s8d7h.json.gz",
+      "ip": "BTN",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "90e3653337c25fc4b18f1551497688d571802de572b7fdf76e825718a196b6cf"
+    },
+    {
+      "board": "9s8d7h",
+      "caller": "SB",
+      "file": "UTG-SB-9s8d7h.json.gz",
+      "ip": "UTG",
+      "oop": "SB",
+      "opener": "UTG",
+      "sha256": "4a22169e305b2132fd885260d919a7ff6869f6150a4d2079a4116818d931728b"
+    },
+    {
+      "board": "9s8d7h",
+      "caller": "BB",
+      "file": "UTG-BB-9s8d7h.json.gz",
+      "ip": "UTG",
+      "oop": "BB",
+      "opener": "UTG",
+      "sha256": "1547a8b9d4b3817731de819645f41f5c0b7bb89ffcf2318a95bf43b6a3f18233"
+    },
+    {
+      "board": "9s8d7h",
+      "caller": "CO",
+      "file": "HJ-CO-9s8d7h.json.gz",
+      "ip": "CO",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "b040faafc0473677d9043c484f535e4341a6a2109bb71086eef54510e0ed9e68"
+    },
+    {
+      "board": "9s8d7h",
+      "caller": "BTN",
+      "file": "HJ-BTN-9s8d7h.json.gz",
+      "ip": "BTN",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "75541eaffffcfa19d6ce01ee2f26dd99d2605587a9d0d57af26f809927e6dd4a"
+    },
+    {
+      "board": "9s8d7h",
+      "caller": "SB",
+      "file": "HJ-SB-9s8d7h.json.gz",
+      "ip": "HJ",
+      "oop": "SB",
+      "opener": "HJ",
+      "sha256": "1a45b075880b83adcae97ab5d7f2926ded82c245c12d16f77798dd94f1445882"
+    },
+    {
+      "board": "9s8d7h",
+      "caller": "BB",
+      "file": "HJ-BB-9s8d7h.json.gz",
+      "ip": "HJ",
+      "oop": "BB",
+      "opener": "HJ",
+      "sha256": "0255ff599e470ea3dda8e926ec3b746179adb87f1d0781186e15d8f996a673b4"
+    },
+    {
+      "board": "9s8d7h",
+      "caller": "BTN",
+      "file": "CO-BTN-9s8d7h.json.gz",
+      "ip": "BTN",
+      "oop": "CO",
+      "opener": "CO",
+      "sha256": "a1990d7a6163c3c4398a02ebfb6c6b6e0accbc25404533e48e99fb0f1b9dbc03"
+    },
+    {
+      "board": "9s8d7h",
+      "caller": "SB",
+      "file": "CO-SB-9s8d7h.json.gz",
+      "ip": "CO",
+      "oop": "SB",
+      "opener": "CO",
+      "sha256": "87beadea048b8b2e35055cee1d08b26c4dce61c17fe9a58df25fd2c93859762f"
+    },
+    {
+      "board": "9s8d7h",
+      "caller": "BB",
+      "file": "CO-BB-9s8d7h.json.gz",
+      "ip": "CO",
+      "oop": "BB",
+      "opener": "CO",
+      "sha256": "a10dd0916591866eb5758a3bfde7a83e57e63333083f9063a5fd3c3a7380d776"
+    },
+    {
+      "board": "9s8d7h",
+      "caller": "SB",
+      "file": "BTN-SB-9s8d7h.json.gz",
+      "ip": "BTN",
+      "oop": "SB",
+      "opener": "BTN",
+      "sha256": "cbe981405008d2a6a5c93ead55253b2347ac05a4474c59e51be083972ce255a0"
+    },
+    {
+      "board": "9s8d7h",
+      "caller": "BB",
+      "file": "BTN-BB-9s8d7h.json.gz",
+      "ip": "BTN",
+      "oop": "BB",
+      "opener": "BTN",
+      "sha256": "92b6c2335b0c4bcdcfc595face15ee913272fe9d2c339597958cafd9d43c40e2"
+    },
+    {
+      "board": "9s8d7h",
+      "caller": "BB",
+      "file": "SB-BB-9s8d7h.json.gz",
+      "ip": "BB",
+      "oop": "SB",
+      "opener": "SB",
+      "sha256": "7b5a7fd1f3a1e46ed7c2cf8265c25584d554acc4b779e6d075ecbb911d630601"
+    },
+    {
+      "board": "9h7h5d",
+      "caller": "HJ",
+      "file": "UTG-HJ-9h7h5d.json.gz",
+      "ip": "HJ",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "b6c63fd167c4358af447a0dae5cbf4f91ce987e9b56c8c17a92d1fbb8bde835a"
+    },
+    {
+      "board": "9h7h5d",
+      "caller": "CO",
+      "file": "UTG-CO-9h7h5d.json.gz",
+      "ip": "CO",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "bf058db9773f895da41a9f6d561018f519cc8b4c5fb8c4d2b1265673c31b18b5"
+    },
+    {
+      "board": "9h7h5d",
+      "caller": "BTN",
+      "file": "UTG-BTN-9h7h5d.json.gz",
+      "ip": "BTN",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "e02c07ac215218767904fd7c40407ccfbd74ef41d43bb47e92445e995951d9a2"
+    },
+    {
+      "board": "9h7h5d",
+      "caller": "SB",
+      "file": "UTG-SB-9h7h5d.json.gz",
+      "ip": "UTG",
+      "oop": "SB",
+      "opener": "UTG",
+      "sha256": "ac1616ecb82754d86d845a9201caf997a5452a5d9ddb6251e98e0a01dce288c0"
+    },
+    {
+      "board": "9h7h5d",
+      "caller": "BB",
+      "file": "UTG-BB-9h7h5d.json.gz",
+      "ip": "UTG",
+      "oop": "BB",
+      "opener": "UTG",
+      "sha256": "489418397b7f3a7435cafc09ea394e1b2c915aeda87b93adc1b3c405fb9be186"
+    },
+    {
+      "board": "9h7h5d",
+      "caller": "CO",
+      "file": "HJ-CO-9h7h5d.json.gz",
+      "ip": "CO",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "afd4ea83e893d6518aa693fd7bdf0b510920dffc5b194d10004105cbe5af92e7"
+    },
+    {
+      "board": "9h7h5d",
+      "caller": "BTN",
+      "file": "HJ-BTN-9h7h5d.json.gz",
+      "ip": "BTN",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "8407a68f5ed49b34333fb3c706972e7765cf375511fb000f276d98f36ca91e5e"
+    },
+    {
+      "board": "9h7h5d",
+      "caller": "SB",
+      "file": "HJ-SB-9h7h5d.json.gz",
+      "ip": "HJ",
+      "oop": "SB",
+      "opener": "HJ",
+      "sha256": "abeb26c6f2f114881c3bf66ced5622c29fd34998dc9477e81ecaf7b6b7993fec"
+    },
+    {
+      "board": "9h7h5d",
+      "caller": "BB",
+      "file": "HJ-BB-9h7h5d.json.gz",
+      "ip": "HJ",
+      "oop": "BB",
+      "opener": "HJ",
+      "sha256": "96b10c8c8cd7641234d048f68582bfcdee3c0255d717796cdb26c164b8f75a57"
+    },
+    {
+      "board": "9h7h5d",
+      "caller": "BTN",
+      "file": "CO-BTN-9h7h5d.json.gz",
+      "ip": "BTN",
+      "oop": "CO",
+      "opener": "CO",
+      "sha256": "d4bd930e6dbd5d3f438d9a1353a1c5171f513cf3316b93a6cea2996a1a6f8e7c"
+    },
+    {
+      "board": "9h7h5d",
+      "caller": "SB",
+      "file": "CO-SB-9h7h5d.json.gz",
+      "ip": "CO",
+      "oop": "SB",
+      "opener": "CO",
+      "sha256": "9f9e9985d4a5b99a7a18bd5ce024dfcd26c552653d7c6f7043a1ab37489ce32b"
+    },
+    {
+      "board": "9h7h5d",
+      "caller": "BB",
+      "file": "CO-BB-9h7h5d.json.gz",
+      "ip": "CO",
+      "oop": "BB",
+      "opener": "CO",
+      "sha256": "017e912ee8f9221a85b32c5613565174f154d0a1bf9342a8ae58cffa27e9ff41"
+    },
+    {
+      "board": "9h7h5d",
+      "caller": "SB",
+      "file": "BTN-SB-9h7h5d.json.gz",
+      "ip": "BTN",
+      "oop": "SB",
+      "opener": "BTN",
+      "sha256": "852c8aa68db0a6279a72bb0d84f9816da5191b1c498f27772a77a5a746ccd13d"
+    },
+    {
+      "board": "9h7h5d",
+      "caller": "BB",
+      "file": "BTN-BB-9h7h5d.json.gz",
+      "ip": "BTN",
+      "oop": "BB",
+      "opener": "BTN",
+      "sha256": "612a5c8a2caaa3f84594eecedeb9b7201a5c583297417cc1654ff5a5b52635a7"
+    },
+    {
+      "board": "9h7h5d",
+      "caller": "BB",
+      "file": "SB-BB-9h7h5d.json.gz",
+      "ip": "BB",
+      "oop": "SB",
+      "opener": "SB",
+      "sha256": "ae94cccbe6178f7b1d1649ca71bb884e317c9a3ad4305a7247139eb17ed38b71"
+    },
+    {
+      "board": "9c6s2c",
+      "caller": "HJ",
+      "file": "UTG-HJ-9c6s2c.json.gz",
+      "ip": "HJ",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "b4ff582a0e59b81f4c9f3c573eb84d6354a7b11d5d168be28e38c33af8f7460e"
+    },
+    {
+      "board": "9c6s2c",
+      "caller": "CO",
+      "file": "UTG-CO-9c6s2c.json.gz",
+      "ip": "CO",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "1b28b244d0f4a7757b7a692b542a08b08a0476e6c65d6e2bbdf2a1ce45662bc1"
+    },
+    {
+      "board": "9c6s2c",
+      "caller": "BTN",
+      "file": "UTG-BTN-9c6s2c.json.gz",
+      "ip": "BTN",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "9d2bb7889113cb9f76c5729d4b31ee8f117c6c4cbdc3057e97013eea8185a105"
+    },
+    {
+      "board": "9c6s2c",
+      "caller": "SB",
+      "file": "UTG-SB-9c6s2c.json.gz",
+      "ip": "UTG",
+      "oop": "SB",
+      "opener": "UTG",
+      "sha256": "b47ac9331d1ca9fd3673326ad3bdfd864af2ce5968b46f7e503be0f5d1e5bc58"
+    },
+    {
+      "board": "9c6s2c",
+      "caller": "BB",
+      "file": "UTG-BB-9c6s2c.json.gz",
+      "ip": "UTG",
+      "oop": "BB",
+      "opener": "UTG",
+      "sha256": "3fff1ffa60b345b6a2950d8366dc91dfe4ad2232142f9b356130cf9a0539e4a4"
+    },
+    {
+      "board": "9c6s2c",
+      "caller": "CO",
+      "file": "HJ-CO-9c6s2c.json.gz",
+      "ip": "CO",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "8386b12a058837431df41b208e23706ed5037fd74a8cfaa0ae00c2d9b27d310d"
+    },
+    {
+      "board": "9c6s2c",
+      "caller": "BTN",
+      "file": "HJ-BTN-9c6s2c.json.gz",
+      "ip": "BTN",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "fe25153cfe4d06decbbbcfce2cefb1501d6b394560622c7597e88a06f122a7c6"
+    },
+    {
+      "board": "9c6s2c",
+      "caller": "SB",
+      "file": "HJ-SB-9c6s2c.json.gz",
+      "ip": "HJ",
+      "oop": "SB",
+      "opener": "HJ",
+      "sha256": "fe05681a72dd3ec0410fbd2336797a501ac57c4779786d8bee8ab29e0b237564"
+    },
+    {
+      "board": "9c6s2c",
+      "caller": "BB",
+      "file": "HJ-BB-9c6s2c.json.gz",
+      "ip": "HJ",
+      "oop": "BB",
+      "opener": "HJ",
+      "sha256": "37e94f4ff561627cd8ccdcc2b87fd016f80d8b593debc5f62d5b6bdad58ef47e"
+    },
+    {
+      "board": "9c6s2c",
+      "caller": "BTN",
+      "file": "CO-BTN-9c6s2c.json.gz",
+      "ip": "BTN",
+      "oop": "CO",
+      "opener": "CO",
+      "sha256": "4b4859a24808e18dc8fa59e36b4b3111b3dca2201e0d96f33f3a7572919e790d"
+    },
+    {
+      "board": "9c6s2c",
+      "caller": "SB",
+      "file": "CO-SB-9c6s2c.json.gz",
+      "ip": "CO",
+      "oop": "SB",
+      "opener": "CO",
+      "sha256": "84d8e66539b0eff20a7f9f42f6499e041bc080c423140c336e4ea6a2aaaa45bd"
+    },
+    {
+      "board": "9c6s2c",
+      "caller": "BB",
+      "file": "CO-BB-9c6s2c.json.gz",
+      "ip": "CO",
+      "oop": "BB",
+      "opener": "CO",
+      "sha256": "19dead2d0ce594ed9bd9abc3eab8ebc9930b36c11c359aa850453c1f1b62ce15"
+    },
+    {
+      "board": "9c6s2c",
+      "caller": "SB",
+      "file": "BTN-SB-9c6s2c.json.gz",
+      "ip": "BTN",
+      "oop": "SB",
+      "opener": "BTN",
+      "sha256": "476a3ce8c5de6cd58cce4e76e2e0f2c2f5e314b5e4256516edd3115008c8511c"
+    },
+    {
+      "board": "9c6s2c",
+      "caller": "BB",
+      "file": "BTN-BB-9c6s2c.json.gz",
+      "ip": "BTN",
+      "oop": "BB",
+      "opener": "BTN",
+      "sha256": "e59bb88e10080d247a51e51b1488f6356032418d47681b18761135b126eef91f"
+    },
+    {
+      "board": "9c6s2c",
+      "caller": "BB",
+      "file": "SB-BB-9c6s2c.json.gz",
+      "ip": "BB",
+      "oop": "SB",
+      "opener": "SB",
+      "sha256": "10fbf3c0986ac9fd1e32b3fa27d61d23f35972eaeab13e1fcfb305a82015e2cc"
+    },
+    {
+      "board": "9d8d7d",
+      "caller": "HJ",
+      "file": "UTG-HJ-9d8d7d.json.gz",
+      "ip": "HJ",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "d5a85c56f533ee19014d0f16fa9725f63294355f282e46dd73b23613b215a85e"
+    },
+    {
+      "board": "9d8d7d",
+      "caller": "CO",
+      "file": "UTG-CO-9d8d7d.json.gz",
+      "ip": "CO",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "128b53630db9947e27953f951475b2d820e134abe697abebb516880aa14c6c3f"
+    },
+    {
+      "board": "9d8d7d",
+      "caller": "BTN",
+      "file": "UTG-BTN-9d8d7d.json.gz",
+      "ip": "BTN",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "4bf9717b059ce545a237088bee3e1d942ccbc8af3e8d79ce60071ad56e07288b"
+    },
+    {
+      "board": "9d8d7d",
+      "caller": "SB",
+      "file": "UTG-SB-9d8d7d.json.gz",
+      "ip": "UTG",
+      "oop": "SB",
+      "opener": "UTG",
+      "sha256": "24fdd1969a4606ca8aa0c3cceb2e3fd313d4879eb6f559bbc357942f3a1a62cc"
+    },
+    {
+      "board": "9d8d7d",
+      "caller": "BB",
+      "file": "UTG-BB-9d8d7d.json.gz",
+      "ip": "UTG",
+      "oop": "BB",
+      "opener": "UTG",
+      "sha256": "4bba48ea7db3f3cd3da58c0e2eb946cfca6f4ef31ed8249f3c6516db60d73cca"
+    },
+    {
+      "board": "9d8d7d",
+      "caller": "CO",
+      "file": "HJ-CO-9d8d7d.json.gz",
+      "ip": "CO",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "dd1b06372eb57d3a84a96fb03c66ecb594afb007c54e4f4dc4c9ef1cfed4103a"
+    },
+    {
+      "board": "9d8d7d",
+      "caller": "BTN",
+      "file": "HJ-BTN-9d8d7d.json.gz",
+      "ip": "BTN",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "d78c901e0bf977f278d2203523e1cb02197ac0c1a17fdef10355d9808a1b760a"
+    },
+    {
+      "board": "9d8d7d",
+      "caller": "SB",
+      "file": "HJ-SB-9d8d7d.json.gz",
+      "ip": "HJ",
+      "oop": "SB",
+      "opener": "HJ",
+      "sha256": "49728c2fd038d63f3915372cc77ae019535de6448dff700751dbc19ccaa7b16b"
+    },
+    {
+      "board": "9d8d7d",
+      "caller": "BB",
+      "file": "HJ-BB-9d8d7d.json.gz",
+      "ip": "HJ",
+      "oop": "BB",
+      "opener": "HJ",
+      "sha256": "6fba514f4a5f642d9aa5340b5fc0859732ca9888bdb36617252ec95e91ca21e8"
+    },
+    {
+      "board": "9d8d7d",
+      "caller": "BTN",
+      "file": "CO-BTN-9d8d7d.json.gz",
+      "ip": "BTN",
+      "oop": "CO",
+      "opener": "CO",
+      "sha256": "3bb860b34ca41f0773f4f62b55f864d2d45cf0cb46f33f281cf38e4d0875b124"
+    },
+    {
+      "board": "9d8d7d",
+      "caller": "SB",
+      "file": "CO-SB-9d8d7d.json.gz",
+      "ip": "CO",
+      "oop": "SB",
+      "opener": "CO",
+      "sha256": "a89feca59f97490c2665b1137fd00e2b854c8eee1a0293fad941df16f94d16db"
+    },
+    {
+      "board": "9d8d7d",
+      "caller": "BB",
+      "file": "CO-BB-9d8d7d.json.gz",
+      "ip": "CO",
+      "oop": "BB",
+      "opener": "CO",
+      "sha256": "824aa674f30bc4c37b5bfd06feb2bcf5321056329cec9b56892c076474724d82"
+    },
+    {
+      "board": "9d8d7d",
+      "caller": "SB",
+      "file": "BTN-SB-9d8d7d.json.gz",
+      "ip": "BTN",
+      "oop": "SB",
+      "opener": "BTN",
+      "sha256": "bce4eb36259ea1ac1418d096b8e1ee4acb0e774d3ede7ecddf0c1a42b9442dcb"
+    },
+    {
+      "board": "9d8d7d",
+      "caller": "BB",
+      "file": "BTN-BB-9d8d7d.json.gz",
+      "ip": "BTN",
+      "oop": "BB",
+      "opener": "BTN",
+      "sha256": "ce0a2e17c9ab4eaac4af6eed5173aade143be6e62a2be4b3fc29306bc1de83bd"
+    },
+    {
+      "board": "9d8d7d",
+      "caller": "BB",
+      "file": "SB-BB-9d8d7d.json.gz",
+      "ip": "BB",
+      "oop": "SB",
+      "opener": "SB",
+      "sha256": "fec149cb78cf7f048ccaa4f42f7117716cf983499070727367acbe1ed24b6a82"
+    },
+    {
+      "board": "8s8d3c",
+      "caller": "HJ",
+      "file": "UTG-HJ-8s8d3c.json.gz",
+      "ip": "HJ",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "9dc080a6395c514339b785bd83e85a0c1014fde3e0b59f05427098aae02e6239"
+    },
+    {
+      "board": "8s8d3c",
+      "caller": "CO",
+      "file": "UTG-CO-8s8d3c.json.gz",
+      "ip": "CO",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "1936395cead258b43f57cd9b3bf08b01bbb77e2488c6a4328c2b701149f3a898"
+    },
+    {
+      "board": "8s8d3c",
+      "caller": "BTN",
+      "file": "UTG-BTN-8s8d3c.json.gz",
+      "ip": "BTN",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "3c232142d91aa67f5690cf05a3114aae1fb0a1dbadd3f72dcf000be33920e41c"
+    },
+    {
+      "board": "8s8d3c",
+      "caller": "SB",
+      "file": "UTG-SB-8s8d3c.json.gz",
+      "ip": "UTG",
+      "oop": "SB",
+      "opener": "UTG",
+      "sha256": "ea8db6ae0e128f3570afa2918de6faf246fb872eced039adba0d72118acc178b"
+    },
+    {
+      "board": "8s8d3c",
+      "caller": "BB",
+      "file": "UTG-BB-8s8d3c.json.gz",
+      "ip": "UTG",
+      "oop": "BB",
+      "opener": "UTG",
+      "sha256": "9997be393879181b591f45fb8bddca7dd6548305a51e71ae505a055adba67713"
+    },
+    {
+      "board": "8s8d3c",
+      "caller": "CO",
+      "file": "HJ-CO-8s8d3c.json.gz",
+      "ip": "CO",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "7bed526dd13070598f2e0fecf2a09ab7f9037ed0a536fd5489f07f185129f434"
+    },
+    {
+      "board": "8s8d3c",
+      "caller": "BTN",
+      "file": "HJ-BTN-8s8d3c.json.gz",
+      "ip": "BTN",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "c9b0ecdbe59e4ffdffa3ec695850c4ff30b0de20c199a1741b3f148b956b4b2b"
+    },
+    {
+      "board": "8s8d3c",
+      "caller": "SB",
+      "file": "HJ-SB-8s8d3c.json.gz",
+      "ip": "HJ",
+      "oop": "SB",
+      "opener": "HJ",
+      "sha256": "8e30d396381b7ca27c824b9f3295b82ab4fb8fad0a3158ff7853f8a4fc454d49"
+    },
+    {
+      "board": "8s8d3c",
+      "caller": "BB",
+      "file": "HJ-BB-8s8d3c.json.gz",
+      "ip": "HJ",
+      "oop": "BB",
+      "opener": "HJ",
+      "sha256": "1e098d47ce529a4349ccd355581842e15a35eaf01e8fb2e17757f1718bc8bcb1"
+    },
+    {
+      "board": "8s8d3c",
+      "caller": "BTN",
+      "file": "CO-BTN-8s8d3c.json.gz",
+      "ip": "BTN",
+      "oop": "CO",
+      "opener": "CO",
+      "sha256": "78f68025978c7ac7b65c141ecea486dec971960a6bd4ab3480bde3d55efcf108"
+    },
+    {
+      "board": "8s8d3c",
+      "caller": "SB",
+      "file": "CO-SB-8s8d3c.json.gz",
+      "ip": "CO",
+      "oop": "SB",
+      "opener": "CO",
+      "sha256": "8808701aea401cbadd2d08e0d093d6fae6223a5d7c5be3e2694f28edf35c251a"
+    },
+    {
+      "board": "8s8d3c",
+      "caller": "BB",
+      "file": "CO-BB-8s8d3c.json.gz",
+      "ip": "CO",
+      "oop": "BB",
+      "opener": "CO",
+      "sha256": "db4c12c246cee522307c4109b887999257becb4b182ca29bae7a67becdc69c45"
+    },
+    {
+      "board": "8s8d3c",
+      "caller": "SB",
+      "file": "BTN-SB-8s8d3c.json.gz",
+      "ip": "BTN",
+      "oop": "SB",
+      "opener": "BTN",
+      "sha256": "bcde973c0dcfaaa783904b98af5fd3d92b264b3922ddcadd00310e6b965d8bcb"
+    },
+    {
+      "board": "8s8d3c",
+      "caller": "BB",
+      "file": "BTN-BB-8s8d3c.json.gz",
+      "ip": "BTN",
+      "oop": "BB",
+      "opener": "BTN",
+      "sha256": "02f88d63db013a094e9405f7abc8b3283346a0b31e93473ed7fd2d509044e2af"
+    },
+    {
+      "board": "8s8d3c",
+      "caller": "BB",
+      "file": "SB-BB-8s8d3c.json.gz",
+      "ip": "BB",
+      "oop": "SB",
+      "opener": "SB",
+      "sha256": "a0567c3848d9ce49be89b100d4f21deec557f9790b65e88326161e286516a958"
+    },
+    {
+      "board": "8h7c4s",
+      "caller": "HJ",
+      "file": "UTG-HJ-8h7c4s.json.gz",
+      "ip": "HJ",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "1db59c65e943f1a4f800e2402fba769121b5faa628d912ec9981416af9c4fb08"
+    },
+    {
+      "board": "8h7c4s",
+      "caller": "CO",
+      "file": "UTG-CO-8h7c4s.json.gz",
+      "ip": "CO",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "0eb2147a1d9727421eba6a867e64a63c283c2869d5b30c687cac5ed30b97f80a"
+    },
+    {
+      "board": "8h7c4s",
+      "caller": "BTN",
+      "file": "UTG-BTN-8h7c4s.json.gz",
+      "ip": "BTN",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "ee4bf4e3be4949f40e080c645dc785f702fdd9f336fe0eb98fb4c86df6d61663"
+    },
+    {
+      "board": "8h7c4s",
+      "caller": "SB",
+      "file": "UTG-SB-8h7c4s.json.gz",
+      "ip": "UTG",
+      "oop": "SB",
+      "opener": "UTG",
+      "sha256": "8707ba769337d6ea675e3ab8fe934607fdba5321ee7e4c51dcda4d41b457226c"
+    },
+    {
+      "board": "8h7c4s",
+      "caller": "BB",
+      "file": "UTG-BB-8h7c4s.json.gz",
+      "ip": "UTG",
+      "oop": "BB",
+      "opener": "UTG",
+      "sha256": "8bda63b2264660816d7aa2dafb8a5c522b40b5b86a7a799dd0e19623d5f85cf8"
+    },
+    {
+      "board": "8h7c4s",
+      "caller": "CO",
+      "file": "HJ-CO-8h7c4s.json.gz",
+      "ip": "CO",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "8afd38c6ef5e9bf1a6a456b517a6cd1ac506ddcae8c722791e3217ec05d1d260"
+    },
+    {
+      "board": "8h7c4s",
+      "caller": "BTN",
+      "file": "HJ-BTN-8h7c4s.json.gz",
+      "ip": "BTN",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "9867b38c15ed3b944d9c8ab00cd111c44243d553135fc2c71dbdb7c1a6ad3a8a"
+    },
+    {
+      "board": "8h7c4s",
+      "caller": "SB",
+      "file": "HJ-SB-8h7c4s.json.gz",
+      "ip": "HJ",
+      "oop": "SB",
+      "opener": "HJ",
+      "sha256": "4510840208cb5d18ea0bd2cf5246eedbafa2d200a5eb46c1b15a5b0cd3423746"
+    },
+    {
+      "board": "8h7c4s",
+      "caller": "BB",
+      "file": "HJ-BB-8h7c4s.json.gz",
+      "ip": "HJ",
+      "oop": "BB",
+      "opener": "HJ",
+      "sha256": "f84a9f91472cccca901c145b44414948637ffc82c94434271ed5ff205076ceec"
+    },
+    {
+      "board": "8h7c4s",
+      "caller": "BTN",
+      "file": "CO-BTN-8h7c4s.json.gz",
+      "ip": "BTN",
+      "oop": "CO",
+      "opener": "CO",
+      "sha256": "f169c9981e6ee0b69b9581782573ef54e4c4599e9d38ae30624c3f8111374f35"
+    },
+    {
+      "board": "8h7c4s",
+      "caller": "SB",
+      "file": "CO-SB-8h7c4s.json.gz",
+      "ip": "CO",
+      "oop": "SB",
+      "opener": "CO",
+      "sha256": "ccb907f67166c1d6a67882786bc51bfdc29d1c48df98e19b102ad95d3aa5aa9f"
+    },
+    {
+      "board": "8h7c4s",
+      "caller": "BB",
+      "file": "CO-BB-8h7c4s.json.gz",
+      "ip": "CO",
+      "oop": "BB",
+      "opener": "CO",
+      "sha256": "3f7a246ba140a83ffb34446c31ddaad551f0c841d6b1fb362a3f622877a2d2da"
+    },
+    {
+      "board": "8h7c4s",
+      "caller": "SB",
+      "file": "BTN-SB-8h7c4s.json.gz",
+      "ip": "BTN",
+      "oop": "SB",
+      "opener": "BTN",
+      "sha256": "7f5ebf583fa75261c309a0624fdbe36c342b6f708a4c47f96dca4fe293c2a883"
+    },
+    {
+      "board": "8h7c4s",
+      "caller": "BB",
+      "file": "BTN-BB-8h7c4s.json.gz",
+      "ip": "BTN",
+      "oop": "BB",
+      "opener": "BTN",
+      "sha256": "6e3bfb808894b0531a3e1b95731455400b951abc45ec34fa44dd749dffd4b119"
+    },
+    {
+      "board": "8h7c4s",
+      "caller": "BB",
+      "file": "SB-BB-8h7c4s.json.gz",
+      "ip": "BB",
+      "oop": "SB",
+      "opener": "SB",
+      "sha256": "cee246beb93a61aa755b79b96de4daa11c6c94927cccd73e8878547820a8ec39"
+    },
+    {
+      "board": "8s5d2c",
+      "caller": "HJ",
+      "file": "UTG-HJ-8s5d2c.json.gz",
+      "ip": "HJ",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "5021157c78690f2364e6ad82c7986f58861f65a2e06d2d57d80919d834a89a43"
+    },
+    {
+      "board": "8s5d2c",
+      "caller": "CO",
+      "file": "UTG-CO-8s5d2c.json.gz",
+      "ip": "CO",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "498ff219e566547a6d3166a177940a99f4d9a47377b91600891b0b3a32873bf9"
+    },
+    {
+      "board": "8s5d2c",
+      "caller": "BTN",
+      "file": "UTG-BTN-8s5d2c.json.gz",
+      "ip": "BTN",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "5c005e9189b682bf8ae7cfce6cf8442c87d6cbcc7e6f5520ce4c563dedb45226"
+    },
+    {
+      "board": "8s5d2c",
+      "caller": "SB",
+      "file": "UTG-SB-8s5d2c.json.gz",
+      "ip": "UTG",
+      "oop": "SB",
+      "opener": "UTG",
+      "sha256": "09b363a02326d40876eebf06211addf06bb455468e0df21e5223b16ce1519d54"
+    },
+    {
+      "board": "8s5d2c",
+      "caller": "BB",
+      "file": "UTG-BB-8s5d2c.json.gz",
+      "ip": "UTG",
+      "oop": "BB",
+      "opener": "UTG",
+      "sha256": "8232d76ea46eba68226d888f205fa0f8a97ac7b9ea7595f22e620843a60136a4"
+    },
+    {
+      "board": "8s5d2c",
+      "caller": "CO",
+      "file": "HJ-CO-8s5d2c.json.gz",
+      "ip": "CO",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "713828e9416f131f091b1bd4b6f06563cf5d52318030c2bd3e44f7d35a393034"
+    },
+    {
+      "board": "8s5d2c",
+      "caller": "BTN",
+      "file": "HJ-BTN-8s5d2c.json.gz",
+      "ip": "BTN",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "d6ea4eacf59827ee068b69ce07855b95b6503d73c765d72f28e875dfd7117e2f"
+    },
+    {
+      "board": "8s5d2c",
+      "caller": "SB",
+      "file": "HJ-SB-8s5d2c.json.gz",
+      "ip": "HJ",
+      "oop": "SB",
+      "opener": "HJ",
+      "sha256": "a9b23889ce93b3331dcb313382ab7ddf07611169552ec1d6c6d8cbd4faa07fa0"
+    },
+    {
+      "board": "8s5d2c",
+      "caller": "BB",
+      "file": "HJ-BB-8s5d2c.json.gz",
+      "ip": "HJ",
+      "oop": "BB",
+      "opener": "HJ",
+      "sha256": "7bdf2ced46566b519368a36ab3d3ee8c2f58147ca9f3a1b6a7271f539fefa8d5"
+    },
+    {
+      "board": "8s5d2c",
+      "caller": "BTN",
+      "file": "CO-BTN-8s5d2c.json.gz",
+      "ip": "BTN",
+      "oop": "CO",
+      "opener": "CO",
+      "sha256": "cd2ebfbf34ec132d3987c71f2962ceecfe9411b8eca70b7eb386f7085704e6d7"
+    },
+    {
+      "board": "8s5d2c",
+      "caller": "SB",
+      "file": "CO-SB-8s5d2c.json.gz",
+      "ip": "CO",
+      "oop": "SB",
+      "opener": "CO",
+      "sha256": "1c334add3a5854d5a13ee6220f85eb63de643f3e20560712e4f1d00cc157e25e"
+    },
+    {
+      "board": "8s5d2c",
+      "caller": "BB",
+      "file": "CO-BB-8s5d2c.json.gz",
+      "ip": "CO",
+      "oop": "BB",
+      "opener": "CO",
+      "sha256": "86d9f74744d72ac1ab924367045283f7f1eb4c28dc2e4d4483dd6910b9a064ca"
+    },
+    {
+      "board": "8s5d2c",
+      "caller": "SB",
+      "file": "BTN-SB-8s5d2c.json.gz",
+      "ip": "BTN",
+      "oop": "SB",
+      "opener": "BTN",
+      "sha256": "e92b9cb9cf595e64c402ebeef5fa0c1f48f50eb14cf93354732ccd98ceb5d061"
+    },
+    {
+      "board": "8s5d2c",
+      "caller": "BB",
+      "file": "BTN-BB-8s5d2c.json.gz",
+      "ip": "BTN",
+      "oop": "BB",
+      "opener": "BTN",
+      "sha256": "d390b20cd053962dcd9de35dac6bace521712bfe87ca1dd07909612f838d316f"
+    },
+    {
+      "board": "8s5d2c",
+      "caller": "BB",
+      "file": "SB-BB-8s5d2c.json.gz",
+      "ip": "BB",
+      "oop": "SB",
+      "opener": "SB",
+      "sha256": "8f65c1afcd588ab0d40681208e20c25dd0083729b54f0c024fe20d8220ab9fda"
+    },
+    {
+      "board": "8c6c3s",
+      "caller": "HJ",
+      "file": "UTG-HJ-8c6c3s.json.gz",
+      "ip": "HJ",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "9693bc5407fc66dd66a885652c7fa44f2d7af9d0159f7fc6d41d595cd17682b1"
+    },
+    {
+      "board": "8c6c3s",
+      "caller": "CO",
+      "file": "UTG-CO-8c6c3s.json.gz",
+      "ip": "CO",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "d4258d16d88d34f5123691ef3fea033144638ae87c3c1e146ea968e88067acf5"
+    },
+    {
+      "board": "8c6c3s",
+      "caller": "BTN",
+      "file": "UTG-BTN-8c6c3s.json.gz",
+      "ip": "BTN",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "57731fc73825a00fc7abc250b068d2a08d065054b2ed7640b63df09cedc6a0f0"
+    },
+    {
+      "board": "8c6c3s",
+      "caller": "SB",
+      "file": "UTG-SB-8c6c3s.json.gz",
+      "ip": "UTG",
+      "oop": "SB",
+      "opener": "UTG",
+      "sha256": "d78680b7652d760aceac79329944a4ac69df03d40eebd72d7d7ef4ed04a2df52"
+    },
+    {
+      "board": "8c6c3s",
+      "caller": "BB",
+      "file": "UTG-BB-8c6c3s.json.gz",
+      "ip": "UTG",
+      "oop": "BB",
+      "opener": "UTG",
+      "sha256": "fc446b822881df8329b935796452669c8d4638bd9c56115ef596818325e07ad4"
+    },
+    {
+      "board": "8c6c3s",
+      "caller": "CO",
+      "file": "HJ-CO-8c6c3s.json.gz",
+      "ip": "CO",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "aa8679e3dc0c90e55ee730ab5e46ed99c3d61d89b1f5a78d4f9176b11af24e5a"
+    },
+    {
+      "board": "8c6c3s",
+      "caller": "BTN",
+      "file": "HJ-BTN-8c6c3s.json.gz",
+      "ip": "BTN",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "ad6754f2c14a398742db3d09187c621515005057f037278d90a0c889c9f34fb1"
+    },
+    {
+      "board": "8c6c3s",
+      "caller": "SB",
+      "file": "HJ-SB-8c6c3s.json.gz",
+      "ip": "HJ",
+      "oop": "SB",
+      "opener": "HJ",
+      "sha256": "a6171b61598067ba7d2adbbaca7995f2a84a16226cbb7b073795bc98598aef69"
+    },
+    {
+      "board": "8c6c3s",
+      "caller": "BB",
+      "file": "HJ-BB-8c6c3s.json.gz",
+      "ip": "HJ",
+      "oop": "BB",
+      "opener": "HJ",
+      "sha256": "abba57ed591464023dcc061feb6b538aadcb4f1fcf617db40e33f0fd1d843c03"
+    },
+    {
+      "board": "8c6c3s",
+      "caller": "BTN",
+      "file": "CO-BTN-8c6c3s.json.gz",
+      "ip": "BTN",
+      "oop": "CO",
+      "opener": "CO",
+      "sha256": "943be0381292ee2a2da613c48e5514acc74856d55357e09f66362ebcd7b2ade5"
+    },
+    {
+      "board": "8c6c3s",
+      "caller": "SB",
+      "file": "CO-SB-8c6c3s.json.gz",
+      "ip": "CO",
+      "oop": "SB",
+      "opener": "CO",
+      "sha256": "567dabdf7572c0890c278f6c90836712f44f5eff1ed4b49ba69264cfafd124e9"
+    },
+    {
+      "board": "8c6c3s",
+      "caller": "BB",
+      "file": "CO-BB-8c6c3s.json.gz",
+      "ip": "CO",
+      "oop": "BB",
+      "opener": "CO",
+      "sha256": "518164353a2081b1e96c262724587eb566c8ded82b786c9ef1d79904641d65f7"
+    },
+    {
+      "board": "8c6c3s",
+      "caller": "SB",
+      "file": "BTN-SB-8c6c3s.json.gz",
+      "ip": "BTN",
+      "oop": "SB",
+      "opener": "BTN",
+      "sha256": "c1624035a3dfca0c3e6e233e1f6760bf301231153514086a2c6be75d29c3bd6b"
+    },
+    {
+      "board": "8c6c3s",
+      "caller": "BB",
+      "file": "BTN-BB-8c6c3s.json.gz",
+      "ip": "BTN",
+      "oop": "BB",
+      "opener": "BTN",
+      "sha256": "6fa2fc07e16f6666e482a5a11826e4a2f7f9a0bcfc0e226ad440f2171069272e"
+    },
+    {
+      "board": "8c6c3s",
+      "caller": "BB",
+      "file": "SB-BB-8c6c3s.json.gz",
+      "ip": "BB",
+      "oop": "SB",
+      "opener": "SB",
+      "sha256": "5b947347ac6e9e4d040d6888ba937653c12118fba102ac4733e5fca07e48db06"
+    },
+    {
+      "board": "7d5h3d",
+      "caller": "HJ",
+      "file": "UTG-HJ-7d5h3d.json.gz",
+      "ip": "HJ",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "7a66651fab5e69a276b942a7f939f7e2bfe33842144c2deb25afa638e9ae3789"
+    },
+    {
+      "board": "7d5h3d",
+      "caller": "CO",
+      "file": "UTG-CO-7d5h3d.json.gz",
+      "ip": "CO",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "cf34e72bc29c7698577052fb102c5c245cb05a0ba3bc88f58ef0cc5163a364b5"
+    },
+    {
+      "board": "7d5h3d",
+      "caller": "BTN",
+      "file": "UTG-BTN-7d5h3d.json.gz",
+      "ip": "BTN",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "1a4724d8ce59c5617667b9ade9f646e6df2b86e78f6145a78ec990b072762bd4"
+    },
+    {
+      "board": "7d5h3d",
+      "caller": "SB",
+      "file": "UTG-SB-7d5h3d.json.gz",
+      "ip": "UTG",
+      "oop": "SB",
+      "opener": "UTG",
+      "sha256": "85061328679dc9b526e0b5aded7019d1e5be41b2d2f6f9429ef1c7bd710ff6ea"
+    },
+    {
+      "board": "7d5h3d",
+      "caller": "BB",
+      "file": "UTG-BB-7d5h3d.json.gz",
+      "ip": "UTG",
+      "oop": "BB",
+      "opener": "UTG",
+      "sha256": "f275d8b6cfb80d8b03836672d2a4a365484a65b7efebb17b8d85dd579c675e4f"
+    },
+    {
+      "board": "7d5h3d",
+      "caller": "CO",
+      "file": "HJ-CO-7d5h3d.json.gz",
+      "ip": "CO",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "a3678268a60e1340d9591bfaea2fabf0b99a71d8f4e5322954849d523124b26e"
+    },
+    {
+      "board": "7d5h3d",
+      "caller": "BTN",
+      "file": "HJ-BTN-7d5h3d.json.gz",
+      "ip": "BTN",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "f6031bcd90684227585be8d2881277b9c13e088e1f87412a6d40d87b6ed61c36"
+    },
+    {
+      "board": "7d5h3d",
+      "caller": "SB",
+      "file": "HJ-SB-7d5h3d.json.gz",
+      "ip": "HJ",
+      "oop": "SB",
+      "opener": "HJ",
+      "sha256": "1c93fa66b989b4896603f97b0888dd181f9deb82fbfcaf0b65e59bc61f2356b5"
+    },
+    {
+      "board": "7d5h3d",
+      "caller": "BB",
+      "file": "HJ-BB-7d5h3d.json.gz",
+      "ip": "HJ",
+      "oop": "BB",
+      "opener": "HJ",
+      "sha256": "9d81e364809f19aa4fca8fe3eb719f86f8eebe33485becd99b5f74bfabe840f7"
+    },
+    {
+      "board": "7d5h3d",
+      "caller": "BTN",
+      "file": "CO-BTN-7d5h3d.json.gz",
+      "ip": "BTN",
+      "oop": "CO",
+      "opener": "CO",
+      "sha256": "d3abebd0b045203d7ed6a8576d2331201227844b59b7aa5961af2bc0e5553897"
+    },
+    {
+      "board": "7d5h3d",
+      "caller": "SB",
+      "file": "CO-SB-7d5h3d.json.gz",
+      "ip": "CO",
+      "oop": "SB",
+      "opener": "CO",
+      "sha256": "908888a613cf9eead00c86874e405dc7bda0f874224a553ad002dec9ea33bb7d"
+    },
+    {
+      "board": "7d5h3d",
+      "caller": "BB",
+      "file": "CO-BB-7d5h3d.json.gz",
+      "ip": "CO",
+      "oop": "BB",
+      "opener": "CO",
+      "sha256": "5a8c0c1023135d7f5a0e6dbfd197ead19e0c3ca944e29af5d023758090cc19de"
+    },
+    {
+      "board": "7d5h3d",
+      "caller": "SB",
+      "file": "BTN-SB-7d5h3d.json.gz",
+      "ip": "BTN",
+      "oop": "SB",
+      "opener": "BTN",
+      "sha256": "ce28d9a1a6f2c12ce3ec0007c45f99fc2373ee1290c635909698f3d8b1901dd9"
+    },
+    {
+      "board": "7d5h3d",
+      "caller": "BB",
+      "file": "BTN-BB-7d5h3d.json.gz",
+      "ip": "BTN",
+      "oop": "BB",
+      "opener": "BTN",
+      "sha256": "baba057842553e57b9836debde41fb79aad39ec949f162d92fdb95c0e785f889"
+    },
+    {
+      "board": "7d5h3d",
+      "caller": "BB",
+      "file": "SB-BB-7d5h3d.json.gz",
+      "ip": "BB",
+      "oop": "SB",
+      "opener": "SB",
+      "sha256": "7fc2f02d73879c03befd39c783525340fc7b4e906c5c40b23f1e98cda1c78f82"
+    },
+    {
+      "board": "7c7h6h",
+      "caller": "HJ",
+      "file": "UTG-HJ-7c7h6h.json.gz",
+      "ip": "HJ",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "e9e090714b87bab0831191c5da53e788ed6f8b8f6a5d612512549668f3920522"
+    },
+    {
+      "board": "7c7h6h",
+      "caller": "CO",
+      "file": "UTG-CO-7c7h6h.json.gz",
+      "ip": "CO",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "63ec6e2977e2a59de7d9422fb4f44e6b3269c2c14479de56c490cf3011270ded"
+    },
+    {
+      "board": "7c7h6h",
+      "caller": "BTN",
+      "file": "UTG-BTN-7c7h6h.json.gz",
+      "ip": "BTN",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "1a8ea5d69a1d514186032761a9ea5cf714d8185d9d5679f535c9e4a9bdd76514"
+    },
+    {
+      "board": "7c7h6h",
+      "caller": "SB",
+      "file": "UTG-SB-7c7h6h.json.gz",
+      "ip": "UTG",
+      "oop": "SB",
+      "opener": "UTG",
+      "sha256": "47e23418868315292f91afd76f6c72b9f4a7ef7fa48f84a52fa3c891e620133c"
+    },
+    {
+      "board": "7c7h6h",
+      "caller": "BB",
+      "file": "UTG-BB-7c7h6h.json.gz",
+      "ip": "UTG",
+      "oop": "BB",
+      "opener": "UTG",
+      "sha256": "56528efabe8feff0c47e7f7de1c475a29f4cd12aa16bff5217274ce5f75daf2f"
+    },
+    {
+      "board": "7c7h6h",
+      "caller": "CO",
+      "file": "HJ-CO-7c7h6h.json.gz",
+      "ip": "CO",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "ebd805e22d5d1988b0c8895f950629045ee205f3b056971c63710dd61c2b3036"
+    },
+    {
+      "board": "7c7h6h",
+      "caller": "BTN",
+      "file": "HJ-BTN-7c7h6h.json.gz",
+      "ip": "BTN",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "b0da6d9615587521061a83bfc25ebe41c37db51f585168a4bdf3177a9bfc7ec7"
+    },
+    {
+      "board": "7c7h6h",
+      "caller": "SB",
+      "file": "HJ-SB-7c7h6h.json.gz",
+      "ip": "HJ",
+      "oop": "SB",
+      "opener": "HJ",
+      "sha256": "be23ed6a141d437b19a68177a57e333234f17dfb6125e009462d98b2875edd01"
+    },
+    {
+      "board": "7c7h6h",
+      "caller": "BB",
+      "file": "HJ-BB-7c7h6h.json.gz",
+      "ip": "HJ",
+      "oop": "BB",
+      "opener": "HJ",
+      "sha256": "b6f71fb70390066503d9961cbc22474ffa3dff8cd8b72ccf86ba97b9f4df0bd0"
+    },
+    {
+      "board": "7c7h6h",
+      "caller": "BTN",
+      "file": "CO-BTN-7c7h6h.json.gz",
+      "ip": "BTN",
+      "oop": "CO",
+      "opener": "CO",
+      "sha256": "95c72b4fa3113de78859bde59f681def1b94cbe5a02c93e3ba12c16857e9ec71"
+    },
+    {
+      "board": "7c7h6h",
+      "caller": "SB",
+      "file": "CO-SB-7c7h6h.json.gz",
+      "ip": "CO",
+      "oop": "SB",
+      "opener": "CO",
+      "sha256": "8de5de0d7f7cd4b7ae950bca36fd3543c437d8f82fea07837a7c00c20b7558e0"
+    },
+    {
+      "board": "7c7h6h",
+      "caller": "BB",
+      "file": "CO-BB-7c7h6h.json.gz",
+      "ip": "CO",
+      "oop": "BB",
+      "opener": "CO",
+      "sha256": "82340f3831352427fe8292c429bd41b5bbf040bcfe80ef4387f90aae6961036d"
+    },
+    {
+      "board": "7c7h6h",
+      "caller": "SB",
+      "file": "BTN-SB-7c7h6h.json.gz",
+      "ip": "BTN",
+      "oop": "SB",
+      "opener": "BTN",
+      "sha256": "26dd2466a37650787dcc9b835b677b819297002da4b4e3e772f85724e04cc326"
+    },
+    {
+      "board": "7c7h6h",
+      "caller": "BB",
+      "file": "BTN-BB-7c7h6h.json.gz",
+      "ip": "BTN",
+      "oop": "BB",
+      "opener": "BTN",
+      "sha256": "2686edbdfea89f38ee257f76bbc0f053a466b87907c4599ea318bcb6a8fc699a"
+    },
+    {
+      "board": "7c7h6h",
+      "caller": "BB",
+      "file": "SB-BB-7c7h6h.json.gz",
+      "ip": "BB",
+      "oop": "SB",
+      "opener": "SB",
+      "sha256": "abb8914ef66271bbace5576beaed7cdb93776dd782df24047a7f6d1bd1ba725e"
+    },
+    {
+      "board": "6d5s4c",
+      "caller": "HJ",
+      "file": "UTG-HJ-6d5s4c.json.gz",
+      "ip": "HJ",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "5866d031f7eab0a2ff42399556c018dd79db1fe7fce111869269208e7e652ff4"
+    },
+    {
+      "board": "6d5s4c",
+      "caller": "CO",
+      "file": "UTG-CO-6d5s4c.json.gz",
+      "ip": "CO",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "f434c50848d1c5e3cd1d1bb90e8de47b0cc0496734eeb0695a88d186e83903f3"
+    },
+    {
+      "board": "6d5s4c",
+      "caller": "BTN",
+      "file": "UTG-BTN-6d5s4c.json.gz",
+      "ip": "BTN",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "60f5335f1237ac96c90931c617a211b872c7615a9ab51f321ead82ce1681f67e"
+    },
+    {
+      "board": "6d5s4c",
+      "caller": "SB",
+      "file": "UTG-SB-6d5s4c.json.gz",
+      "ip": "UTG",
+      "oop": "SB",
+      "opener": "UTG",
+      "sha256": "ceab8a12dddaac67ce9ed5155d08805e172e46474896e75659d855ef708ae5f9"
+    },
+    {
+      "board": "6d5s4c",
+      "caller": "BB",
+      "file": "UTG-BB-6d5s4c.json.gz",
+      "ip": "UTG",
+      "oop": "BB",
+      "opener": "UTG",
+      "sha256": "845ddd93a88cf37bac97742d54202bd3a5a999606d391899eea3bff06db28cb5"
+    },
+    {
+      "board": "6d5s4c",
+      "caller": "CO",
+      "file": "HJ-CO-6d5s4c.json.gz",
+      "ip": "CO",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "2afe02fc611de245c7c08f4ef9f32c894cb979ac34bb906fd41a081b6d01a54d"
+    },
+    {
+      "board": "6d5s4c",
+      "caller": "BTN",
+      "file": "HJ-BTN-6d5s4c.json.gz",
+      "ip": "BTN",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "7b5843a1f38d8cf91a89b329f84356d71ae9636f5c1bb7ed414b141766774899"
+    },
+    {
+      "board": "6d5s4c",
+      "caller": "SB",
+      "file": "HJ-SB-6d5s4c.json.gz",
+      "ip": "HJ",
+      "oop": "SB",
+      "opener": "HJ",
+      "sha256": "cea7e91cd3cece0199b835d705557d72d781156ebe8f102f6a4cb293b59e53dd"
+    },
+    {
+      "board": "6d5s4c",
+      "caller": "BB",
+      "file": "HJ-BB-6d5s4c.json.gz",
+      "ip": "HJ",
+      "oop": "BB",
+      "opener": "HJ",
+      "sha256": "dd12ce81c3ba6d60a1ee720b43eb24390303a9b7c7c74af36ddc6fd7b4ebba01"
+    },
+    {
+      "board": "6d5s4c",
+      "caller": "BTN",
+      "file": "CO-BTN-6d5s4c.json.gz",
+      "ip": "BTN",
+      "oop": "CO",
+      "opener": "CO",
+      "sha256": "1cbbf2d018d37f37fd08c3d379807c6316fce9abcc1ff866aee90f993e934c64"
+    },
+    {
+      "board": "6d5s4c",
+      "caller": "SB",
+      "file": "CO-SB-6d5s4c.json.gz",
+      "ip": "CO",
+      "oop": "SB",
+      "opener": "CO",
+      "sha256": "b9c6357da26281e04f88febfce086eae27cef652ec3caa85c9444b52c569049a"
+    },
+    {
+      "board": "6d5s4c",
+      "caller": "BB",
+      "file": "CO-BB-6d5s4c.json.gz",
+      "ip": "CO",
+      "oop": "BB",
+      "opener": "CO",
+      "sha256": "5ef19beae9f1ace739c92e3a90a919891fdb9797c00cd6b60a2d5fedaa64987f"
+    },
+    {
+      "board": "6d5s4c",
+      "caller": "SB",
+      "file": "BTN-SB-6d5s4c.json.gz",
+      "ip": "BTN",
+      "oop": "SB",
+      "opener": "BTN",
+      "sha256": "edc7676f976710f87ef616698e8814fd9be1ebfa90680974e52cd89c48d13f83"
+    },
+    {
+      "board": "6d5s4c",
+      "caller": "BB",
+      "file": "BTN-BB-6d5s4c.json.gz",
+      "ip": "BTN",
+      "oop": "BB",
+      "opener": "BTN",
+      "sha256": "12a6908fa832274a7572ba594924b272151fa0f16e82e436f5a3608f85c45b49"
+    },
+    {
+      "board": "6d5s4c",
+      "caller": "BB",
+      "file": "SB-BB-6d5s4c.json.gz",
+      "ip": "BB",
+      "oop": "SB",
+      "opener": "SB",
+      "sha256": "7c0be9c4e6264e270721c048e4b412bb776126c59a90df1d872e74175319f26c"
+    },
+    {
+      "board": "6s4s2d",
+      "caller": "HJ",
+      "file": "UTG-HJ-6s4s2d.json.gz",
+      "ip": "HJ",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "185b4d453b3cd1d38f9875e75bdf48f6fa38fa52c20444b270fd970c9e1f09c8"
+    },
+    {
+      "board": "6s4s2d",
+      "caller": "CO",
+      "file": "UTG-CO-6s4s2d.json.gz",
+      "ip": "CO",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "338b7b77286c638b464d0e8d95d0252d8dccf8bc507387af2e8747b35de8a6f4"
+    },
+    {
+      "board": "6s4s2d",
+      "caller": "BTN",
+      "file": "UTG-BTN-6s4s2d.json.gz",
+      "ip": "BTN",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "ede2d173338ae83790bc6bb59e70c040bb9d856a32d336fe2e806dfca7328367"
+    },
+    {
+      "board": "6s4s2d",
+      "caller": "SB",
+      "file": "UTG-SB-6s4s2d.json.gz",
+      "ip": "UTG",
+      "oop": "SB",
+      "opener": "UTG",
+      "sha256": "84fabcdb2294cfb549111c7a84943878e297805c518184be2137652aa47e96f2"
+    },
+    {
+      "board": "6s4s2d",
+      "caller": "BB",
+      "file": "UTG-BB-6s4s2d.json.gz",
+      "ip": "UTG",
+      "oop": "BB",
+      "opener": "UTG",
+      "sha256": "6ae33153b438dd4e507c40c07171d6f73b9a1dd40d44683bcbcf006cec083e70"
+    },
+    {
+      "board": "6s4s2d",
+      "caller": "CO",
+      "file": "HJ-CO-6s4s2d.json.gz",
+      "ip": "CO",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "ec001a9cb0a0ec1ef1f5a6bb1810e492f4b44178fbbd868877ff048b4eadec47"
+    },
+    {
+      "board": "6s4s2d",
+      "caller": "BTN",
+      "file": "HJ-BTN-6s4s2d.json.gz",
+      "ip": "BTN",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "3c8be90e2c0fc01776b2e71d4620d06e848d677ce0341ea3db8b7dc4db992478"
+    },
+    {
+      "board": "6s4s2d",
+      "caller": "SB",
+      "file": "HJ-SB-6s4s2d.json.gz",
+      "ip": "HJ",
+      "oop": "SB",
+      "opener": "HJ",
+      "sha256": "dd430c6a2e0cc7b7be0c70e8e537d12fec924f8148109f0b0b382e076e0971f5"
+    },
+    {
+      "board": "6s4s2d",
+      "caller": "BB",
+      "file": "HJ-BB-6s4s2d.json.gz",
+      "ip": "HJ",
+      "oop": "BB",
+      "opener": "HJ",
+      "sha256": "8514b9adcb89177535b62b267de5cb0c5f62f3b391b46c3314030a9ed7b65fd2"
+    },
+    {
+      "board": "6s4s2d",
+      "caller": "BTN",
+      "file": "CO-BTN-6s4s2d.json.gz",
+      "ip": "BTN",
+      "oop": "CO",
+      "opener": "CO",
+      "sha256": "9264adce1d134fbfcf47ae66dd9a21343eae6e919d9968cb8139957e267fe8fb"
+    },
+    {
+      "board": "6s4s2d",
+      "caller": "SB",
+      "file": "CO-SB-6s4s2d.json.gz",
+      "ip": "CO",
+      "oop": "SB",
+      "opener": "CO",
+      "sha256": "4d9b1275035880a016495e18c55666270a47d56eadb53b133b67e92e3575798e"
+    },
+    {
+      "board": "6s4s2d",
+      "caller": "BB",
+      "file": "CO-BB-6s4s2d.json.gz",
+      "ip": "CO",
+      "oop": "BB",
+      "opener": "CO",
+      "sha256": "8ad7e0e536e640eced82e6744bd91fc2022fece26b273b699734f6adc8aad45d"
+    },
+    {
+      "board": "6s4s2d",
+      "caller": "SB",
+      "file": "BTN-SB-6s4s2d.json.gz",
+      "ip": "BTN",
+      "oop": "SB",
+      "opener": "BTN",
+      "sha256": "ada190c3097e99aeab19a358a0853b8c9345f0338ad2ad34f98fdcaffa27bc5e"
+    },
+    {
+      "board": "6s4s2d",
+      "caller": "BB",
+      "file": "BTN-BB-6s4s2d.json.gz",
+      "ip": "BTN",
+      "oop": "BB",
+      "opener": "BTN",
+      "sha256": "59ee72b15394a38b18fa19bfa962bf70ae1f8b7abb0214378963026fb74f48d1"
+    },
+    {
+      "board": "6s4s2d",
+      "caller": "BB",
+      "file": "SB-BB-6s4s2d.json.gz",
+      "ip": "BB",
+      "oop": "SB",
+      "opener": "SB",
+      "sha256": "b0a8752f8ba2c4840ff044b290a6bbafa5e56ed93695d6da34ef1e9a259a3fb1"
+    },
+    {
+      "board": "5c4c3c",
+      "caller": "HJ",
+      "file": "UTG-HJ-5c4c3c.json.gz",
+      "ip": "HJ",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "d506731235f66aadd2230e0909bda35e26df8980ac16df802daf6b6a2113e0ba"
+    },
+    {
+      "board": "5c4c3c",
+      "caller": "CO",
+      "file": "UTG-CO-5c4c3c.json.gz",
+      "ip": "CO",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "420acb00f6bbb8b0c4c24fae392c90276e9108ec1a54ff0a9e5c4a392e3249dc"
+    },
+    {
+      "board": "5c4c3c",
+      "caller": "BTN",
+      "file": "UTG-BTN-5c4c3c.json.gz",
+      "ip": "BTN",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "ae5f502e815a73b6c8c28814c4dc75269ffa1454f59d4092479af61855464831"
+    },
+    {
+      "board": "5c4c3c",
+      "caller": "SB",
+      "file": "UTG-SB-5c4c3c.json.gz",
+      "ip": "UTG",
+      "oop": "SB",
+      "opener": "UTG",
+      "sha256": "3daca1f7325136bb1988696eaa2dfa6620c777f6014c0df9a4b44cead34bf110"
+    },
+    {
+      "board": "5c4c3c",
+      "caller": "BB",
+      "file": "UTG-BB-5c4c3c.json.gz",
+      "ip": "UTG",
+      "oop": "BB",
+      "opener": "UTG",
+      "sha256": "3ac34e89136eb1b146e403f3d39e8aca19941e00605afe537d479203b19e36a6"
+    },
+    {
+      "board": "5c4c3c",
+      "caller": "CO",
+      "file": "HJ-CO-5c4c3c.json.gz",
+      "ip": "CO",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "7c8b38b68ee74fd0561853667ed82cddb748ef3c4037de98ba8855b6a5dc915f"
+    },
+    {
+      "board": "5c4c3c",
+      "caller": "BTN",
+      "file": "HJ-BTN-5c4c3c.json.gz",
+      "ip": "BTN",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "982fdffc9ef4f634fbf0d64a01339c808bd152a4a27aac88ec95a8769f91472c"
+    },
+    {
+      "board": "5c4c3c",
+      "caller": "SB",
+      "file": "HJ-SB-5c4c3c.json.gz",
+      "ip": "HJ",
+      "oop": "SB",
+      "opener": "HJ",
+      "sha256": "d26ac6f9a73fadccfc85d6046e678046ec884decadb3d74f42ae184cd4d24423"
+    },
+    {
+      "board": "5c4c3c",
+      "caller": "BB",
+      "file": "HJ-BB-5c4c3c.json.gz",
+      "ip": "HJ",
+      "oop": "BB",
+      "opener": "HJ",
+      "sha256": "42fdb93f74a6ebd4c3df909167dd8c47f2ed1ed1cc942e50cde729552f50c938"
+    },
+    {
+      "board": "5c4c3c",
+      "caller": "BTN",
+      "file": "CO-BTN-5c4c3c.json.gz",
+      "ip": "BTN",
+      "oop": "CO",
+      "opener": "CO",
+      "sha256": "51e670681cc3fb8316610d396656119cbd8d27cd8568d5e63c7ead8dfcd5f23c"
+    },
+    {
+      "board": "5c4c3c",
+      "caller": "SB",
+      "file": "CO-SB-5c4c3c.json.gz",
+      "ip": "CO",
+      "oop": "SB",
+      "opener": "CO",
+      "sha256": "e76fa4a4cc24546dcd3a81ec6a5adfb2d196068eab521ed30d5c026a238653fc"
+    },
+    {
+      "board": "5c4c3c",
+      "caller": "BB",
+      "file": "CO-BB-5c4c3c.json.gz",
+      "ip": "CO",
+      "oop": "BB",
+      "opener": "CO",
+      "sha256": "ab71ad635aa57ef73481f9e1131254338a91e079c9fb84fda233a3319c62fc46"
+    },
+    {
+      "board": "5c4c3c",
+      "caller": "SB",
+      "file": "BTN-SB-5c4c3c.json.gz",
+      "ip": "BTN",
+      "oop": "SB",
+      "opener": "BTN",
+      "sha256": "73c607a6fef63d9df8fcdf9591ef02157e0e9e06e805269628529b6a3ab28b85"
+    },
+    {
+      "board": "5c4c3c",
+      "caller": "BB",
+      "file": "BTN-BB-5c4c3c.json.gz",
+      "ip": "BTN",
+      "oop": "BB",
+      "opener": "BTN",
+      "sha256": "93840b432900700504297602c01819cd4aa4134c443ff40186a41af0f4419ecc"
+    },
+    {
+      "board": "5c4c3c",
+      "caller": "BB",
+      "file": "SB-BB-5c4c3c.json.gz",
+      "ip": "BB",
+      "oop": "SB",
+      "opener": "SB",
+      "sha256": "22ea31ef8a9d581e34e44495d84e4d862aa41a5b1d72121a2fef3e1fc3a3a4b3"
+    },
+    {
+      "board": "5s5c2c",
+      "caller": "HJ",
+      "file": "UTG-HJ-5s5c2c.json.gz",
+      "ip": "HJ",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "65d3a7a19bf7456662262a6d8a8b5305d89dde0586d20ad55a5c6fa75404e19e"
+    },
+    {
+      "board": "5s5c2c",
+      "caller": "CO",
+      "file": "UTG-CO-5s5c2c.json.gz",
+      "ip": "CO",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "d1a8abbf32ef8da5fa00a4e29a9a9721840bfca8169961e375cbe692588aa52c"
+    },
+    {
+      "board": "5s5c2c",
+      "caller": "BTN",
+      "file": "UTG-BTN-5s5c2c.json.gz",
+      "ip": "BTN",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "fab78bf1b11969c7d6745c191c3755a09a192cec439dd9aa4219b753cf7def48"
+    },
+    {
+      "board": "5s5c2c",
+      "caller": "SB",
+      "file": "UTG-SB-5s5c2c.json.gz",
+      "ip": "UTG",
+      "oop": "SB",
+      "opener": "UTG",
+      "sha256": "f2107e2ceb65793637dd6023038d72fe0509f2c217e15fef2a98ce0ab17effe9"
+    },
+    {
+      "board": "5s5c2c",
+      "caller": "BB",
+      "file": "UTG-BB-5s5c2c.json.gz",
+      "ip": "UTG",
+      "oop": "BB",
+      "opener": "UTG",
+      "sha256": "93932c4bdfae6fca2801fa1fa56ac9cb9662fb359b473e918c42ce85758f0bad"
+    },
+    {
+      "board": "5s5c2c",
+      "caller": "CO",
+      "file": "HJ-CO-5s5c2c.json.gz",
+      "ip": "CO",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "b3bc8698feceab994f56b7ad9428b34b0c84fa88fef37c49572f99371989b235"
+    },
+    {
+      "board": "5s5c2c",
+      "caller": "BTN",
+      "file": "HJ-BTN-5s5c2c.json.gz",
+      "ip": "BTN",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "d00402c2376ebb4f62241c2b89a98fc9f61ca3e177cad4bf696cddb858eeb412"
+    },
+    {
+      "board": "5s5c2c",
+      "caller": "SB",
+      "file": "HJ-SB-5s5c2c.json.gz",
+      "ip": "HJ",
+      "oop": "SB",
+      "opener": "HJ",
+      "sha256": "379510566703dd7b4fbbbd6941b76e5106b686ece1fb9276954ce306e5f33a65"
+    },
+    {
+      "board": "5s5c2c",
+      "caller": "BB",
+      "file": "HJ-BB-5s5c2c.json.gz",
+      "ip": "HJ",
+      "oop": "BB",
+      "opener": "HJ",
+      "sha256": "6b95e1c23164aace9f1a6e30b50c0bc056fbebc8a6db40fbb9eb07baaf2c34d7"
+    },
+    {
+      "board": "5s5c2c",
+      "caller": "BTN",
+      "file": "CO-BTN-5s5c2c.json.gz",
+      "ip": "BTN",
+      "oop": "CO",
+      "opener": "CO",
+      "sha256": "8f93a40f4e8e5c52ec0b663a1ed0a6e88b32b84272c0f76038599c0df8626b0a"
+    },
+    {
+      "board": "5s5c2c",
+      "caller": "SB",
+      "file": "CO-SB-5s5c2c.json.gz",
+      "ip": "CO",
+      "oop": "SB",
+      "opener": "CO",
+      "sha256": "1649db73cdb1fc353ec1fb41da4ae4367ac5499f3c876912d69b4e15f5b721e8"
+    },
+    {
+      "board": "5s5c2c",
+      "caller": "BB",
+      "file": "CO-BB-5s5c2c.json.gz",
+      "ip": "CO",
+      "oop": "BB",
+      "opener": "CO",
+      "sha256": "6f4cd4c4ed74c4692cc2d7edd7323bf87c75f3b8e0372b8573f2b5aa71935036"
+    },
+    {
+      "board": "5s5c2c",
+      "caller": "SB",
+      "file": "BTN-SB-5s5c2c.json.gz",
+      "ip": "BTN",
+      "oop": "SB",
+      "opener": "BTN",
+      "sha256": "81c5a2cc3e9abed1beea13e4cb0ae9d6c003afd0243b70fea0c233023c6cba27"
+    },
+    {
+      "board": "5s5c2c",
+      "caller": "BB",
+      "file": "BTN-BB-5s5c2c.json.gz",
+      "ip": "BTN",
+      "oop": "BB",
+      "opener": "BTN",
+      "sha256": "976a93eb8bb9da7fd9a04594d8c46fb636b94248e952260407f72b3568edc8dd"
+    },
+    {
+      "board": "5s5c2c",
+      "caller": "BB",
+      "file": "SB-BB-5s5c2c.json.gz",
+      "ip": "BB",
+      "oop": "SB",
+      "opener": "SB",
+      "sha256": "a24e821544ebce8bd673e0535634984394e14e867f48a201c263211de6fc168c"
+    },
+    {
+      "board": "4d3h2s",
+      "caller": "HJ",
+      "file": "UTG-HJ-4d3h2s.json.gz",
+      "ip": "HJ",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "05e82bbf57e18c49e71fde0eb8e3654c47072520c3c3a1042d3d7136473717c3"
+    },
+    {
+      "board": "4d3h2s",
+      "caller": "CO",
+      "file": "UTG-CO-4d3h2s.json.gz",
+      "ip": "CO",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "3e98280e13095f29e7fd834e49290c059832379a330868dd4d63640969ffcf5e"
+    },
+    {
+      "board": "4d3h2s",
+      "caller": "BTN",
+      "file": "UTG-BTN-4d3h2s.json.gz",
+      "ip": "BTN",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "8f8ead86c9289f16ac8daf8d918652a4a7d113a377ac2e36f354f95af4ef96b2"
+    },
+    {
+      "board": "4d3h2s",
+      "caller": "SB",
+      "file": "UTG-SB-4d3h2s.json.gz",
+      "ip": "UTG",
+      "oop": "SB",
+      "opener": "UTG",
+      "sha256": "75ed5ef7191f9a10274970c82774964a0015ed7e85e2fed477a1bbd4736a0f3f"
+    },
+    {
+      "board": "4d3h2s",
+      "caller": "BB",
+      "file": "UTG-BB-4d3h2s.json.gz",
+      "ip": "UTG",
+      "oop": "BB",
+      "opener": "UTG",
+      "sha256": "da480f2ccbe166b50981d390beb39dda09c173ae9155717a41db429843293fed"
+    },
+    {
+      "board": "4d3h2s",
+      "caller": "CO",
+      "file": "HJ-CO-4d3h2s.json.gz",
+      "ip": "CO",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "a526327c05616f8027a40a71ac6e05552e74734ad2e6aea4fcf076ebf57fdb75"
+    },
+    {
+      "board": "4d3h2s",
+      "caller": "BTN",
+      "file": "HJ-BTN-4d3h2s.json.gz",
+      "ip": "BTN",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "914d8aaad8bc27a91bb14ab9f7c40d6db4045bb56f777bf32a60bcf316b74582"
+    },
+    {
+      "board": "4d3h2s",
+      "caller": "SB",
+      "file": "HJ-SB-4d3h2s.json.gz",
+      "ip": "HJ",
+      "oop": "SB",
+      "opener": "HJ",
+      "sha256": "24be55ae64cbc8a4f33b06cbac2c499f97f76112475d129abe1f362dc77f0cb0"
+    },
+    {
+      "board": "4d3h2s",
+      "caller": "BB",
+      "file": "HJ-BB-4d3h2s.json.gz",
+      "ip": "HJ",
+      "oop": "BB",
+      "opener": "HJ",
+      "sha256": "71ac1c53a5eb10d5ca9cf24747e6227650fec5ee12b1add3b4136a556342cb92"
+    },
+    {
+      "board": "4d3h2s",
+      "caller": "BTN",
+      "file": "CO-BTN-4d3h2s.json.gz",
+      "ip": "BTN",
+      "oop": "CO",
+      "opener": "CO",
+      "sha256": "28204dbb1d2e092be98664d194624a8db11be835a75249f954bb23ec3a5ce56b"
+    },
+    {
+      "board": "4d3h2s",
+      "caller": "SB",
+      "file": "CO-SB-4d3h2s.json.gz",
+      "ip": "CO",
+      "oop": "SB",
+      "opener": "CO",
+      "sha256": "cbd3a3d8a5ed0b7ffb8a503f89b3ee04f0b349353296637e9d66eb5c14808781"
+    },
+    {
+      "board": "4d3h2s",
+      "caller": "BB",
+      "file": "CO-BB-4d3h2s.json.gz",
+      "ip": "CO",
+      "oop": "BB",
+      "opener": "CO",
+      "sha256": "44728fefa49c441034e430cd347563dd81d4b44b39c1c4e00e9246b935275580"
+    },
+    {
+      "board": "4d3h2s",
+      "caller": "SB",
+      "file": "BTN-SB-4d3h2s.json.gz",
+      "ip": "BTN",
+      "oop": "SB",
+      "opener": "BTN",
+      "sha256": "fdc5f50d73fcfb4770ec01237bda5f57a3f34efbb6e837f9f4c9d9a8cf47ef75"
+    },
+    {
+      "board": "4d3h2s",
+      "caller": "BB",
+      "file": "BTN-BB-4d3h2s.json.gz",
+      "ip": "BTN",
+      "oop": "BB",
+      "opener": "BTN",
+      "sha256": "50f0e8cd8e85c0c8ad1ee7f2551f076fe6a863d9cdfd249b8806a954e7bc9d08"
+    },
+    {
+      "board": "4d3h2s",
+      "caller": "BB",
+      "file": "SB-BB-4d3h2s.json.gz",
+      "ip": "BB",
+      "oop": "SB",
+      "opener": "SB",
+      "sha256": "6a2c4c09374e4395a453c1f3edbe2e32fd962cfac8d81d34b283d7bf351dbb55"
+    },
+    {
+      "board": "AdAs4h",
+      "caller": "HJ",
+      "file": "UTG-HJ-AdAs4h.json.gz",
+      "ip": "HJ",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "bcd5c01b0ccaaab4be70d8ad97376a70d49454472398c2598d6ecba615c223f7"
+    },
+    {
+      "board": "AdAs4h",
+      "caller": "CO",
+      "file": "UTG-CO-AdAs4h.json.gz",
+      "ip": "CO",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "1c2123ff4a4fe75707bf6c4bb1a719a353b436b97d374bcc19d3e82400ae9ec7"
+    },
+    {
+      "board": "AdAs4h",
+      "caller": "BTN",
+      "file": "UTG-BTN-AdAs4h.json.gz",
+      "ip": "BTN",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "45278326ee9515be8fe806f6db95534aefd5a68c0ea634281c54461159fc67a2"
+    },
+    {
+      "board": "AdAs4h",
+      "caller": "SB",
+      "file": "UTG-SB-AdAs4h.json.gz",
+      "ip": "UTG",
+      "oop": "SB",
+      "opener": "UTG",
+      "sha256": "418cd7d7a5331377a63e96753fd05c5a53ec692df04eec7da2ae9f161917dfc3"
+    },
+    {
+      "board": "AdAs4h",
+      "caller": "BB",
+      "file": "UTG-BB-AdAs4h.json.gz",
+      "ip": "UTG",
+      "oop": "BB",
+      "opener": "UTG",
+      "sha256": "d7e41cee4d0b9c723d97b24deb38429400a03aabe6442bf60fe5211e8bdb2069"
+    },
+    {
+      "board": "AdAs4h",
+      "caller": "CO",
+      "file": "HJ-CO-AdAs4h.json.gz",
+      "ip": "CO",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "a3382da62f80f364acf2e655eb99b61b6616d6e68225a84ebed711ff863801d2"
+    },
+    {
+      "board": "AdAs4h",
+      "caller": "BTN",
+      "file": "HJ-BTN-AdAs4h.json.gz",
+      "ip": "BTN",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "555cab12d03ad8df91449d3940d05740d3ca706080e5542ef57a9730aad0cfbe"
+    },
+    {
+      "board": "AdAs4h",
+      "caller": "SB",
+      "file": "HJ-SB-AdAs4h.json.gz",
+      "ip": "HJ",
+      "oop": "SB",
+      "opener": "HJ",
+      "sha256": "9aba4a485f458d4d645c842ea868d7bac5a7f897c2c045b23719f02f1954e285"
+    },
+    {
+      "board": "AdAs4h",
+      "caller": "BB",
+      "file": "HJ-BB-AdAs4h.json.gz",
+      "ip": "HJ",
+      "oop": "BB",
+      "opener": "HJ",
+      "sha256": "b13eafbcaecc9c9151e3a82e57d9260b8af639d91f2c1bd2dace6cec666ec40b"
+    },
+    {
+      "board": "AdAs4h",
+      "caller": "BTN",
+      "file": "CO-BTN-AdAs4h.json.gz",
+      "ip": "BTN",
+      "oop": "CO",
+      "opener": "CO",
+      "sha256": "a5e25ebcf28d499ee5609a5f4847699d9ae2f285569f12af4fccb243d3d1aa21"
+    },
+    {
+      "board": "AdAs4h",
+      "caller": "SB",
+      "file": "CO-SB-AdAs4h.json.gz",
+      "ip": "CO",
+      "oop": "SB",
+      "opener": "CO",
+      "sha256": "651822ac2c12687897a25b46e2ce386f4e9792099d3c246a7c26ae12b8a06e4a"
+    },
+    {
+      "board": "AdAs4h",
+      "caller": "BB",
+      "file": "CO-BB-AdAs4h.json.gz",
+      "ip": "CO",
+      "oop": "BB",
+      "opener": "CO",
+      "sha256": "58adf8395357c0c554e895b17e5ae7561ec5d9410da5f7bf9a2d910ce71c3397"
+    },
+    {
+      "board": "AdAs4h",
+      "caller": "SB",
+      "file": "BTN-SB-AdAs4h.json.gz",
+      "ip": "BTN",
+      "oop": "SB",
+      "opener": "BTN",
+      "sha256": "352d667a00f8583dc27f41d8333776fa5f414cef85a9a58f3f2f77b155ff5ad7"
+    },
+    {
+      "board": "AdAs4h",
+      "caller": "BB",
+      "file": "BTN-BB-AdAs4h.json.gz",
+      "ip": "BTN",
+      "oop": "BB",
+      "opener": "BTN",
+      "sha256": "5c2afdcc4f484b374ab513d98549d25ed430984c6fe3f63c4bee1ff72aacb228"
+    },
+    {
+      "board": "AdAs4h",
+      "caller": "BB",
+      "file": "SB-BB-AdAs4h.json.gz",
+      "ip": "BB",
+      "oop": "SB",
+      "opener": "SB",
+      "sha256": "9aedf102033f4be49d0c954da086aa7cffa4d28186612c92b39e88ec5579d858"
+    },
+    {
+      "board": "Ah9h4h",
+      "caller": "HJ",
+      "file": "UTG-HJ-Ah9h4h.json.gz",
+      "ip": "HJ",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "70d1099881cde59d925f6ef8ef83fa175da2f2f5fbd6c74e272bb0ac65b9db7a"
+    },
+    {
+      "board": "Ah9h4h",
+      "caller": "CO",
+      "file": "UTG-CO-Ah9h4h.json.gz",
+      "ip": "CO",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "56b0cb369f9f40877b913e574b576fba2867a79bbbfde3636a0623d3a67fd8c9"
+    },
+    {
+      "board": "Ah9h4h",
+      "caller": "BTN",
+      "file": "UTG-BTN-Ah9h4h.json.gz",
+      "ip": "BTN",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "ec4cb1ba4b4bf02fd9a6846181cbb6b6f4d1e505503b9ece831c516044be10c4"
+    },
+    {
+      "board": "Ah9h4h",
+      "caller": "SB",
+      "file": "UTG-SB-Ah9h4h.json.gz",
+      "ip": "UTG",
+      "oop": "SB",
+      "opener": "UTG",
+      "sha256": "e507304ad92ea423a761452922870bfef59ca6c1c20da66e434450e087784629"
+    },
+    {
+      "board": "Ah9h4h",
+      "caller": "BB",
+      "file": "UTG-BB-Ah9h4h.json.gz",
+      "ip": "UTG",
+      "oop": "BB",
+      "opener": "UTG",
+      "sha256": "091ce2831d3c6e32b76e6b53ec8bdd4af893b274fe4cac75d479fb2d5bfeb793"
+    },
+    {
+      "board": "Ah9h4h",
+      "caller": "CO",
+      "file": "HJ-CO-Ah9h4h.json.gz",
+      "ip": "CO",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "bd7c9a12cb024f674c4ff62916b720d295b0e87bc95e0c34fb9bfa5809adb4bc"
+    },
+    {
+      "board": "Ah9h4h",
+      "caller": "BTN",
+      "file": "HJ-BTN-Ah9h4h.json.gz",
+      "ip": "BTN",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "abcb79059bb7b43b3cc40bc1b7932ccba500df3d892b649654a191377c9f1b61"
+    },
+    {
+      "board": "Ah9h4h",
+      "caller": "SB",
+      "file": "HJ-SB-Ah9h4h.json.gz",
+      "ip": "HJ",
+      "oop": "SB",
+      "opener": "HJ",
+      "sha256": "1c49980a3d7b203416aaafcd0912f441f5d8ef21544071100f0bed40d1bd2755"
+    },
+    {
+      "board": "Ah9h4h",
+      "caller": "BB",
+      "file": "HJ-BB-Ah9h4h.json.gz",
+      "ip": "HJ",
+      "oop": "BB",
+      "opener": "HJ",
+      "sha256": "2bc6c61ba487a07ffefc0d27c34b787705b47f9ece8cd50a8c64f3dc8d3f35dd"
+    },
+    {
+      "board": "Ah9h4h",
+      "caller": "BTN",
+      "file": "CO-BTN-Ah9h4h.json.gz",
+      "ip": "BTN",
+      "oop": "CO",
+      "opener": "CO",
+      "sha256": "7cfee09dd09455271f9ff829bfe8adc3da450ba3aa7e7404bfa5923b6f8101db"
+    },
+    {
+      "board": "Ah9h4h",
+      "caller": "SB",
+      "file": "CO-SB-Ah9h4h.json.gz",
+      "ip": "CO",
+      "oop": "SB",
+      "opener": "CO",
+      "sha256": "64957986c04a097b4260885e122deabec3a065075ffd0b4e9538123bd9e4b974"
+    },
+    {
+      "board": "Ah9h4h",
+      "caller": "BB",
+      "file": "CO-BB-Ah9h4h.json.gz",
+      "ip": "CO",
+      "oop": "BB",
+      "opener": "CO",
+      "sha256": "458799f3f720d7981e563e43de38abd6942ee24cf117f75f8022e3d7e77970ba"
+    },
+    {
+      "board": "Ah9h4h",
+      "caller": "SB",
+      "file": "BTN-SB-Ah9h4h.json.gz",
+      "ip": "BTN",
+      "oop": "SB",
+      "opener": "BTN",
+      "sha256": "e98b670352e1e462d4eeabedb4aefd9dd132eedf0b513194e371769c5905a06a"
+    },
+    {
+      "board": "Ah9h4h",
+      "caller": "BB",
+      "file": "BTN-BB-Ah9h4h.json.gz",
+      "ip": "BTN",
+      "oop": "BB",
+      "opener": "BTN",
+      "sha256": "9dd26b454370c0fdf849698c1693ff480e6c816e7299085f7d8383d2c4cbbbe1"
+    },
+    {
+      "board": "Ah9h4h",
+      "caller": "BB",
+      "file": "SB-BB-Ah9h4h.json.gz",
+      "ip": "BB",
+      "oop": "SB",
+      "opener": "SB",
+      "sha256": "2ef102047a20a9597564912ba4ce91c6f36f4d3eae0c3a7d72fc35bfbe746d43"
+    },
+    {
+      "board": "KsQc3s",
+      "caller": "HJ",
+      "file": "UTG-HJ-KsQc3s.json.gz",
+      "ip": "HJ",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "b905269b302197834d1e46c19417a44c7909a1318dab5fbfcfbe0adb937ae0d3"
+    },
+    {
+      "board": "KsQc3s",
+      "caller": "CO",
+      "file": "UTG-CO-KsQc3s.json.gz",
+      "ip": "CO",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "31f2e19c68016355d157e59008c7e32365ade396abf90df0b77e5d0f261c428b"
+    },
+    {
+      "board": "KsQc3s",
+      "caller": "BTN",
+      "file": "UTG-BTN-KsQc3s.json.gz",
+      "ip": "BTN",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "8d7467d8ec808fd58e62d57a701f350ef203b32625f70d5afe8ed58feeb7861b"
+    },
+    {
+      "board": "KsQc3s",
+      "caller": "SB",
+      "file": "UTG-SB-KsQc3s.json.gz",
+      "ip": "UTG",
+      "oop": "SB",
+      "opener": "UTG",
+      "sha256": "498c4931dae06bf077c965018a138cc0771f40334d98e8e644089ad85606324f"
+    },
+    {
+      "board": "KsQc3s",
+      "caller": "BB",
+      "file": "UTG-BB-KsQc3s.json.gz",
+      "ip": "UTG",
+      "oop": "BB",
+      "opener": "UTG",
+      "sha256": "173a58e95d23e7011312b28964e61ccfa6753b4482e9be3d4f809ae1700f0d62"
+    },
+    {
+      "board": "KsQc3s",
+      "caller": "CO",
+      "file": "HJ-CO-KsQc3s.json.gz",
+      "ip": "CO",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "6b806a105d422b30600b9a029496a026c1b7cebb3d0ccc65c50ede908e54d6d3"
+    },
+    {
+      "board": "KsQc3s",
+      "caller": "BTN",
+      "file": "HJ-BTN-KsQc3s.json.gz",
+      "ip": "BTN",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "bb53c8f33b32e2441a216351e09e59c6de91cff556e28ca04b757586cd1930c0"
+    },
+    {
+      "board": "KsQc3s",
+      "caller": "SB",
+      "file": "HJ-SB-KsQc3s.json.gz",
+      "ip": "HJ",
+      "oop": "SB",
+      "opener": "HJ",
+      "sha256": "a1f228488d70981858df4104e41a49a72f6b3561ac9a0c265633c68a5332524a"
+    },
+    {
+      "board": "KsQc3s",
+      "caller": "BB",
+      "file": "HJ-BB-KsQc3s.json.gz",
+      "ip": "HJ",
+      "oop": "BB",
+      "opener": "HJ",
+      "sha256": "d6f8489ff11eda05d4b29d543dc43a8e8418f6a77d9c6ab6cba5d1614d607393"
+    },
+    {
+      "board": "KsQc3s",
+      "caller": "BTN",
+      "file": "CO-BTN-KsQc3s.json.gz",
+      "ip": "BTN",
+      "oop": "CO",
+      "opener": "CO",
+      "sha256": "e103755f4e2c0131be72890b8d3fcf92657b41032b01bf7df51038f33990a275"
+    },
+    {
+      "board": "KsQc3s",
+      "caller": "SB",
+      "file": "CO-SB-KsQc3s.json.gz",
+      "ip": "CO",
+      "oop": "SB",
+      "opener": "CO",
+      "sha256": "8dfcd9aeb6a24446a519d393e820446437593420c3513d0566f833c8b13816b9"
+    },
+    {
+      "board": "KsQc3s",
+      "caller": "BB",
+      "file": "CO-BB-KsQc3s.json.gz",
+      "ip": "CO",
+      "oop": "BB",
+      "opener": "CO",
+      "sha256": "6a4108771ce3c9516112f8dc4e576191354cdb2743b644b6591be76b6a81b169"
+    },
+    {
+      "board": "KsQc3s",
+      "caller": "SB",
+      "file": "BTN-SB-KsQc3s.json.gz",
+      "ip": "BTN",
+      "oop": "SB",
+      "opener": "BTN",
+      "sha256": "98b8dda2f4f5b8baf0570cbd2c257537fb0d276e789a7418414771ac5ec3fe6d"
+    },
+    {
+      "board": "KsQc3s",
+      "caller": "BB",
+      "file": "BTN-BB-KsQc3s.json.gz",
+      "ip": "BTN",
+      "oop": "BB",
+      "opener": "BTN",
+      "sha256": "c60ab47a6456ebd7db5d3d0a06a247bc39bf9c85a861b2a46a2f657319c658d0"
+    },
+    {
+      "board": "KsQc3s",
+      "caller": "BB",
+      "file": "SB-BB-KsQc3s.json.gz",
+      "ip": "BB",
+      "oop": "SB",
+      "opener": "SB",
+      "sha256": "31b1862fc6bfaa9f2f18adfc2f60ea652264c59e4ae3a04c4783ece3d96ccdb9"
+    },
+    {
+      "board": "QcTs9h",
+      "caller": "HJ",
+      "file": "UTG-HJ-QcTs9h.json.gz",
+      "ip": "HJ",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "f101ffd44f1a931bb2f43888837df8ad8556675ee4fedb39d07736ad52c8155e"
+    },
+    {
+      "board": "QcTs9h",
+      "caller": "CO",
+      "file": "UTG-CO-QcTs9h.json.gz",
+      "ip": "CO",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "5fbefa358b35425cc60722ecad9125d293368d25d95f4d9d071bf63d394a0f70"
+    },
+    {
+      "board": "QcTs9h",
+      "caller": "BTN",
+      "file": "UTG-BTN-QcTs9h.json.gz",
+      "ip": "BTN",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "7064dc135483de829db460392c26bdffb88e581b10bdd9002a665b5b21162439"
+    },
+    {
+      "board": "QcTs9h",
+      "caller": "SB",
+      "file": "UTG-SB-QcTs9h.json.gz",
+      "ip": "UTG",
+      "oop": "SB",
+      "opener": "UTG",
+      "sha256": "47e8d02cda1344e8a6bd416eda672ad802831919f5229efd3eb6c9538b72ad06"
+    },
+    {
+      "board": "QcTs9h",
+      "caller": "BB",
+      "file": "UTG-BB-QcTs9h.json.gz",
+      "ip": "UTG",
+      "oop": "BB",
+      "opener": "UTG",
+      "sha256": "3cad5e8ed3401408af5f578739724e7bd0579c41299a5d9cb3e12123f27f2c08"
+    },
+    {
+      "board": "QcTs9h",
+      "caller": "CO",
+      "file": "HJ-CO-QcTs9h.json.gz",
+      "ip": "CO",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "1136f42763e749b7712dc548468b640a3b6dc763a3f21420407c84dfbfc28885"
+    },
+    {
+      "board": "QcTs9h",
+      "caller": "BTN",
+      "file": "HJ-BTN-QcTs9h.json.gz",
+      "ip": "BTN",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "2b963e7ce677750299bc2a3a3a29bc20646c0fa5a0178b52b3afd632508394d9"
+    },
+    {
+      "board": "QcTs9h",
+      "caller": "SB",
+      "file": "HJ-SB-QcTs9h.json.gz",
+      "ip": "HJ",
+      "oop": "SB",
+      "opener": "HJ",
+      "sha256": "19417837c96e38ae474cd3bda61040b8f147c6ec85be071c33d107e62529c891"
+    },
+    {
+      "board": "QcTs9h",
+      "caller": "BB",
+      "file": "HJ-BB-QcTs9h.json.gz",
+      "ip": "HJ",
+      "oop": "BB",
+      "opener": "HJ",
+      "sha256": "43d89a3774c7890267c14b463b87d97a2df9fbbbdd6a8162cc220c285f382644"
+    },
+    {
+      "board": "QcTs9h",
+      "caller": "BTN",
+      "file": "CO-BTN-QcTs9h.json.gz",
+      "ip": "BTN",
+      "oop": "CO",
+      "opener": "CO",
+      "sha256": "3cda32db47358f406d6a68a80bb23bb1cb44c3b0f12ed5014211eb28ae3341ba"
+    },
+    {
+      "board": "QcTs9h",
+      "caller": "SB",
+      "file": "CO-SB-QcTs9h.json.gz",
+      "ip": "CO",
+      "oop": "SB",
+      "opener": "CO",
+      "sha256": "0fcdfcb88d15cde407927682f6cca470fcb7cd3044350faab78caa2c47e0dcae"
+    },
+    {
+      "board": "QcTs9h",
+      "caller": "BB",
+      "file": "CO-BB-QcTs9h.json.gz",
+      "ip": "CO",
+      "oop": "BB",
+      "opener": "CO",
+      "sha256": "36d485078e5184d38a0b31b5c4f5a3d8c858652ecfcbaeece829ea7fb779e16c"
+    },
+    {
+      "board": "QcTs9h",
+      "caller": "SB",
+      "file": "BTN-SB-QcTs9h.json.gz",
+      "ip": "BTN",
+      "oop": "SB",
+      "opener": "BTN",
+      "sha256": "d4e9364d161e0122086f1fc0e84344c023a75ef8435d55f7979ff7849f280aa8"
+    },
+    {
+      "board": "QcTs9h",
+      "caller": "BB",
+      "file": "BTN-BB-QcTs9h.json.gz",
+      "ip": "BTN",
+      "oop": "BB",
+      "opener": "BTN",
+      "sha256": "e5e7e5d2665efc19cac55b1b73bf057e45dcc89bc0fd4830813018871c9fd8bc"
+    },
+    {
+      "board": "QcTs9h",
+      "caller": "BB",
+      "file": "SB-BB-QcTs9h.json.gz",
+      "ip": "BB",
+      "oop": "SB",
+      "opener": "SB",
+      "sha256": "8f648906bdbad08424bf2ae39d55f3110d865a6fd4aa59298cb22e12e50dd0c0"
+    },
+    {
+      "board": "8d8h8s",
+      "caller": "HJ",
+      "file": "UTG-HJ-8d8h8s.json.gz",
+      "ip": "HJ",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "41b761d4f428127758899f81854b9eef513aff1f91f43ab8fdfffdfcae7ca32a"
+    },
+    {
+      "board": "8d8h8s",
+      "caller": "CO",
+      "file": "UTG-CO-8d8h8s.json.gz",
+      "ip": "CO",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "8594e2f372c27695432d170a06b293a2bf4a0061979ee9b76312727ce1c1cf03"
+    },
+    {
+      "board": "8d8h8s",
+      "caller": "BTN",
+      "file": "UTG-BTN-8d8h8s.json.gz",
+      "ip": "BTN",
+      "oop": "UTG",
+      "opener": "UTG",
+      "sha256": "439ff9e300cacf4f1bda10012f90aaf937537c91e080be9464d6f5560f79bcbb"
+    },
+    {
+      "board": "8d8h8s",
+      "caller": "SB",
+      "file": "UTG-SB-8d8h8s.json.gz",
+      "ip": "UTG",
+      "oop": "SB",
+      "opener": "UTG",
+      "sha256": "460e9368d75fd7c966126a336d980b1012fbde433df439febf5eeb56fbafdc4a"
+    },
+    {
+      "board": "8d8h8s",
+      "caller": "BB",
+      "file": "UTG-BB-8d8h8s.json.gz",
+      "ip": "UTG",
+      "oop": "BB",
+      "opener": "UTG",
+      "sha256": "ea16d9665d20369b1465a8d0b2b45d96ee4aa2f6a107ed4f8e436f0fb4e3bc2c"
+    },
+    {
+      "board": "8d8h8s",
+      "caller": "CO",
+      "file": "HJ-CO-8d8h8s.json.gz",
+      "ip": "CO",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "3529dda5f31f446f2be9f75b7b2bb805e405e6129f5819488ab8b3403836c988"
+    },
+    {
+      "board": "8d8h8s",
+      "caller": "BTN",
+      "file": "HJ-BTN-8d8h8s.json.gz",
+      "ip": "BTN",
+      "oop": "HJ",
+      "opener": "HJ",
+      "sha256": "55151e2c070a1e031b704832bc28adb3b478ccb8a1f2c8514974d93e22623a1c"
+    },
+    {
+      "board": "8d8h8s",
+      "caller": "SB",
+      "file": "HJ-SB-8d8h8s.json.gz",
+      "ip": "HJ",
+      "oop": "SB",
+      "opener": "HJ",
+      "sha256": "5368e8d0ee3f6114d881641e40767f040fbb6fe8f73992df6ea03ffe63b68afc"
+    },
+    {
+      "board": "8d8h8s",
+      "caller": "BB",
+      "file": "HJ-BB-8d8h8s.json.gz",
+      "ip": "HJ",
+      "oop": "BB",
+      "opener": "HJ",
+      "sha256": "145325eaddac48908f4fa2203982e8c74150d3f6981c6eae70088b1de18005d0"
+    },
+    {
+      "board": "8d8h8s",
+      "caller": "BTN",
+      "file": "CO-BTN-8d8h8s.json.gz",
+      "ip": "BTN",
+      "oop": "CO",
+      "opener": "CO",
+      "sha256": "90b156376eb2abba970622333ca67b7214ff16bab7a30e02ef0f931cd614fb2b"
+    },
+    {
+      "board": "8d8h8s",
+      "caller": "SB",
+      "file": "CO-SB-8d8h8s.json.gz",
+      "ip": "CO",
+      "oop": "SB",
+      "opener": "CO",
+      "sha256": "0f47de766cef336b32d12f4005dacc3a12b1b5364d658e7cff3e51525e7c3174"
+    },
+    {
+      "board": "8d8h8s",
+      "caller": "BB",
+      "file": "CO-BB-8d8h8s.json.gz",
+      "ip": "CO",
+      "oop": "BB",
+      "opener": "CO",
+      "sha256": "a972e88d13230c0de1548d3b19f7b0562da9824e5109a103deb37fbe9d02ada9"
+    },
+    {
+      "board": "8d8h8s",
+      "caller": "SB",
+      "file": "BTN-SB-8d8h8s.json.gz",
+      "ip": "BTN",
+      "oop": "SB",
+      "opener": "BTN",
+      "sha256": "1df617e58a52aa0dda8bab8be8c37861792fe07785fb47cb54461688f0d46f61"
+    },
+    {
+      "board": "8d8h8s",
+      "caller": "BB",
+      "file": "BTN-BB-8d8h8s.json.gz",
+      "ip": "BTN",
+      "oop": "BB",
+      "opener": "BTN",
+      "sha256": "28489307710ba02b67f45e3bdc236a5fff437e26162ad9938eea4ea228c46844"
+    },
+    {
+      "board": "8d8h8s",
+      "caller": "BB",
+      "file": "SB-BB-8d8h8s.json.gz",
+      "ip": "BB",
+      "oop": "SB",
+      "opener": "SB",
+      "sha256": "e8a054e01981e7cd670b69f2b314e22f10a6869f8ce32ac017839de26a6cd82d"
     }
-  ]
+  ],
+  "version": 1
 }
