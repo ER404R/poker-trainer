@@ -50,8 +50,8 @@ void main() {
         (j) => j['version'] = 2,
         (j) => j['study_runs'].add(j['study_runs'][0]),
         (j) => j['preferences'].add({
-          'key': 'maths:v1',
-          'value': '{"records":[{}]}',
+          'key': 'train:x',
+          'value': '{"mode":"bogus"}',
         }),
         (j) => j['study_runs'][0]['cursor'] = 99,
         (j) => j['study_answers'][0]['response'] = '{}',

@@ -53,7 +53,7 @@ void main() {
     (Size(412, 915), 1.0),
     (Size(740, 620), 1.0),
   ]) {
-    testWidgets('Home, five tabs and More at $size × $scale', (tester) async {
+    testWidgets('Home and the four tabs fit at $size × $scale', (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = size;
       addTearDown(tester.view.reset);
@@ -135,13 +135,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(StudyLibrary), findsOneWidget);
 
-      // The tools live on the Home landing under 'Study tools'; there is no
-      // More tab, and no Review, Settings or Backup anywhere.
+      // No study tools anywhere on the landing: no Maths, Lessons or
+      // Glossary, no More tab, and no Review, Settings or Backup.
       await tester.tap(find.text('Home'));
       await tester.pumpAndSettle();
-      expect(find.text('Maths & equity'), findsOneWidget);
-      expect(find.text('Lessons'), findsOneWidget);
-      expect(find.text('Glossary'), findsOneWidget);
+      expect(find.text('Study tools'), findsNothing);
+      expect(find.text('Maths & equity'), findsNothing);
+      expect(find.text('Lessons'), findsNothing);
+      expect(find.text('Glossary'), findsNothing);
       expect(find.text('More'), findsNothing);
       expect(find.text('Settings'), findsNothing);
       expect(find.text('Backup & restore'), findsNothing);

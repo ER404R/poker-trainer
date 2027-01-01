@@ -1,12 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'maths/glossary.dart';
-import 'maths/page.dart';
 import 'packs/labels.dart';
 import 'packs/pack.dart';
 import 'packs/providers.dart';
-import 'study/lessons.dart';
 import 'study/streak.dart';
 
 /// One primary destination: setup for the single endless drill on the
@@ -141,23 +138,6 @@ class Home extends ConsumerWidget {
             );
           },
         ),
-        const SizedBox(height: 24),
-        Text('Study tools', style: theme.textTheme.titleMedium),
-        const SizedBox(height: 10),
-        _MenuGroup(
-          children: [
-            MathsLink(),
-            LessonLink(),
-            ListTile(
-              leading: const Icon(Icons.menu_book_outlined),
-              title: const Text('Glossary'),
-              onTap: () => Navigator.push<void>(
-                context,
-                MaterialPageRoute<void>(builder: (_) => const Glossary()),
-              ),
-            ),
-          ],
-        ),
       ],
     );
   }
@@ -212,30 +192,8 @@ class _HoleCards extends StatelessWidget {
   );
 }
 
-class _MenuGroup extends StatelessWidget {
-  const _MenuGroup({required this.children});
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) => Card(
-    margin: EdgeInsets.zero,
-    clipBehavior: Clip.antiAlias,
-    child: ListTileTheme.merge(
-      iconColor: Theme.of(context).colorScheme.primary,
-      child: Column(
-        children: [
-          for (final (i, child) in children.indexed) ...[
-            if (i > 0) const Divider(height: 1, indent: 56),
-            child,
-          ],
-        ],
-      ),
-    ),
-  );
-}
-
-/// The 'What's this chart?' sheet: the plain identity, the source
-/// attribution and a link to the full glossary.
+/// The 'What's this chart?' sheet: the plain identity and the source
+/// attribution.
 void _showChartSheet(BuildContext context, Pack pack) {
   showModalBottomSheet<void>(
     context: context,
@@ -271,21 +229,6 @@ void _showChartSheet(BuildContext context, Pack pack) {
                     style: Theme.of(sheetContext).textTheme.bodySmall,
                   ),
                 ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-              child: TextButton.icon(
-                key: const ValueKey('chart-sheet-glossary'),
-                onPressed: () {
-                  Navigator.pop(sheetContext);
-                  Navigator.push<void>(
-                    context,
-                    MaterialPageRoute<void>(builder: (_) => const Glossary()),
-                  );
-                },
-                icon: const Icon(Icons.menu_book_outlined, size: 18),
-                label: const Text('Open glossary'),
               ),
             ),
           ],

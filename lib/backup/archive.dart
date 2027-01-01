@@ -3,7 +3,6 @@ import 'dart:isolate';
 
 import 'package:drift/drift.dart';
 
-import '../maths/exercises.dart';
 import '../packs/classes.dart';
 import '../study/types.dart';
 
@@ -182,9 +181,6 @@ void _validateStudy(Archive a) {
     final value = jsonDecode(row['value']);
     final String key = row['key'];
     _require(value is Json, 'Malformed settings.');
-    if (key == mathKey) {
-      _require(validMaths(value), 'Invalid maths history.');
-    }
     if (key.startsWith('train:')) {
       _require(_filters(value), 'Invalid training filters.');
     }
