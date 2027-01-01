@@ -19,6 +19,7 @@ import 'dart:math' show Random;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../study/providers.dart' show storeProvider;
 import '../study/streak.dart' show Streak, recordDecision, streakProvider;
 import 'data.dart';
 import 'ui_table.dart' show PostflopTable;
@@ -29,6 +30,7 @@ const Color _amber = Color(0xFFF2B33D);
 const Color _good = Color(0xFF4ADE80);
 const Color _bad = Color(0xFFF87171);
 const Color _inkOnMint = Color(0xFF101820);
+const Color _noteInk = Color(0xFFB5C3CE);
 
 const String _streakKey = 'postflop:v1';
 
@@ -72,6 +74,7 @@ class _PostflopPageState extends ConsumerState<PostflopPage> {
   bool _correct = false;
   bool _saveFailed = false;
   Streak? _streak;
+  Streak? _preStreak; // the streak as it was before the current decision.
   final _scroll = ScrollController();
   int _request = 0;
 
@@ -132,7 +135,12 @@ class _PostflopPageState extends ConsumerState<PostflopPage> {
       if (!mounted || request != _request) return;
       setState(() {
         _busy = false;
-        _dealError = 'Could not deal a spot: $error';
+        _dealError = switch (error) {
+          FormatException() =>
+            'Could not deal a spot: the bundled solution data looks corrupt.',
+          StateError() => 'Could not deal a spot: no spots match this setup.',
+          _ => 'Could not deal a spot. Try again.',
+        };
         _prompt = null;
       });
     }
@@ -165,6 +173,7 @@ class _PostflopPageState extends ConsumerState<PostflopPage> {
     setState(() {
       _answered = true;
       _correct = correct;
+      _preStreak = _shownStreak;
     });
     if (_scroll.hasClients) _scroll.jumpTo(0);
     try {
@@ -173,6 +182,32 @@ class _PostflopPageState extends ConsumerState<PostflopPage> {
     } catch (_) {
       // The verdict is shown either way; only the streak write failed.
       if (mounted) setState(() => _saveFailed = true);
+    }
+  }
+
+  /// Restore the streak as it was before this decision and re-open the spot,
+  /// so a mis-tap on a phone button is recoverable.
+  Future<void> _undo() async {
+    final pre = _preStreak;
+    if (!_answered || _prompt == null || pre == null) return;
+    setState(() {
+      _answered = false;
+      _correct = false;
+      _chosen = -1;
+      _band = null;
+      _size = null;
+      _equityChoice = null;
+      _nutChoice = null;
+      _streak = pre;
+    });
+    try {
+      await ref.read(storeProvider).saveSetting('streak:$_streakKey', {
+        'current': pre.current,
+        'best': pre.best,
+      });
+      ref.invalidate(streakProvider(_streakKey));
+    } catch (_) {
+      // The local state is restored; only the store write stays failed.
     }
   }
 
@@ -438,6 +473,10 @@ class _PostflopPageState extends ConsumerState<PostflopPage> {
                   const SizedBox(height: 12),
                 ],
                 PostflopTable(prompt: prompt, hideHand: _mode == _Mode.range),
+                // The main question stays next to the table; the advanced
+                // questions sit below so the spot never scrolls away first.
+                if (_mode == _Mode.range && _advantagesReady)
+                  ..._rangeQuestions(prompt),
                 if (_advanced) ...<Widget>[
                   const SizedBox(height: 12),
                   _advantageQuestion(
@@ -462,8 +501,6 @@ class _PostflopPageState extends ConsumerState<PostflopPage> {
                     prefix: 'nut',
                   ),
                 ],
-                if (_mode == _Mode.range && _advantagesReady)
-                  ..._rangeQuestions(prompt),
                 if (_saveFailed) ...<Widget>[
                   const SizedBox(height: 8),
                   Row(
@@ -494,11 +531,12 @@ class _PostflopPageState extends ConsumerState<PostflopPage> {
     final freqIndex = _freqActionIndex;
     if (freqIndex == null) return const <Widget>[];
     final word = prompt.facingBet ? 'Fold' : 'Check';
+    final asker = prompt.player == 0 ? prompt.spot.oop : prompt.spot.ip;
     final widgets = <Widget>[
       const SizedBox(height: 12),
       _questionCard(
         key: const ValueKey<String>('band-question'),
-        title: 'How often does the range $word?',
+        title: 'How often does $asker $word?',
         note: 'Use the board, positions and action so far. Borderline answers count.',
         options: const <String>['0–25%', '25–50%', '50–75%', '75–100%'],
         choice: _band,
@@ -511,7 +549,7 @@ class _PostflopPageState extends ConsumerState<PostflopPage> {
         const SizedBox(height: 8),
         _questionCard(
           key: const ValueKey<String>('size-question'),
-          title: 'Most frequent sizing when betting?',
+          title: 'Most frequent sizing when $asker bets?',
           note: 'Pick the most common bet size in the range.',
           options: <String>[
             for (final i in _betActionIndices) prompt.actions[i],
@@ -549,10 +587,7 @@ class _PostflopPageState extends ConsumerState<PostflopPage> {
         children: <Widget>[
           Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 2),
-          Text(
-            note,
-            style: const TextStyle(fontSize: 12, color: Colors.white60),
-          ),
+          Text(note, style: const TextStyle(fontSize: 13, color: _noteInk)),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
@@ -569,12 +604,10 @@ class _PostflopPageState extends ConsumerState<PostflopPage> {
                         : null,
                     foregroundColor: choice == i ? _mint : null,
                   ),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      options[i],
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
+                  child: Text(
+                    options[i],
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),
             ],
@@ -609,10 +642,7 @@ class _PostflopPageState extends ConsumerState<PostflopPage> {
         children: <Widget>[
           Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 2),
-          Text(
-            note,
-            style: const TextStyle(fontSize: 12, color: Colors.white60),
-          ),
+          Text(note, style: const TextStyle(fontSize: 13, color: _noteInk)),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
@@ -629,12 +659,10 @@ class _PostflopPageState extends ConsumerState<PostflopPage> {
                         : null,
                     foregroundColor: choice == side ? _mint : null,
                   ),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      labels[side],
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
+                  child: Text(
+                    labels[side],
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),
             ],
@@ -656,9 +684,7 @@ class _PostflopPageState extends ConsumerState<PostflopPage> {
   /// shows only range-level frequencies and the estimate verdict.
   Widget _feedback(FlopPrompt prompt) {
     if (_mode == _Mode.range) return _rangeFeedback(prompt);
-    final best = prompt.losses.indexOf(
-      prompt.losses.reduce((a, b) => a < b ? a : b),
-    );
+    final best = _bestAction(prompt);
     final shares = [for (final v in prompt.frequencies) (v * 100).round()];
     final chosenLoss = prompt.losses[_chosen];
     final explanation = _chosen == best
@@ -667,11 +693,12 @@ class _PostflopPageState extends ConsumerState<PostflopPage> {
         : 'Best is ${prompt.actions[best]} '
               '(${shares[best]}% frequency, ${_bb(prompt.losses[best])} BB loss); '
               'your play loses ${_bb(chosenLoss)} BB.';
+    final reason = _handReason(prompt, shares);
     return Column(
       key: const ValueKey<String>('verdict-banner'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        _verdictBanner(explanation),
+        _verdictBanner(reason.isEmpty ? explanation : '$explanation $reason'),
         const SizedBox(height: 12),
         for (int i = 0; i < prompt.actions.length; i++) ...<Widget>[
           _statRow(prompt, i, shares[i], best, perHand: true),
@@ -680,17 +707,61 @@ class _PostflopPageState extends ConsumerState<PostflopPage> {
     );
   }
 
+  int _bestAction(FlopPrompt prompt) =>
+      prompt.losses.indexOf(prompt.losses.reduce((a, b) => a < b ? a : b));
+
+  /// Why the hand-mode verdict landed as it did, in plain terms: the accept
+  /// rule behind a correct non-best play, or the cost of a rejected one
+  /// (plus any missed advanced advantage question).
+  String _handReason(FlopPrompt prompt, List<int> shares) {
+    if (_correct && _chosen != _bestAction(prompt)) {
+      return prompt.losses[_chosen] <= prompt.pot * .01
+          ? 'Accepted: within 1% pot of the best EV.'
+          : 'Accepted: a 20%+ mix in the solver range.';
+    }
+    if (!_correct) {
+      final parts = <String>[
+        'Rejected: costs ${_bb(prompt.losses[_chosen])} BB '
+            '(${(prompt.losses[_chosen] / prompt.pot * 100).round()}% pot) '
+            'at ${shares[_chosen]}% frequency.',
+      ];
+      if (_advanced) {
+        if (!_advOk(prompt.equity, _equityChoice)) {
+          parts.add(
+            '${prompt.equity[0] >= prompt.equity[1] ? prompt.spot.oop : prompt.spot.ip} '
+            'leads on equity.',
+          );
+        }
+        if (!_advOk(prompt.strong, _nutChoice)) {
+          parts.add(
+            '${prompt.strong[0] >= prompt.strong[1] ? prompt.spot.oop : prompt.spot.ip} '
+            'leads on nuts.',
+          );
+        }
+      }
+      return parts.join(' ');
+    }
+    return '';
+  }
+
   /// Purely range-level reveal: range frequencies and the estimate answers.
   /// No hand frequencies, no losses, no EV.
   Widget _rangeFeedback(FlopPrompt prompt) {
     final freqIndex = _freqActionIndex;
     final idx = _betActionIndices;
     final word = prompt.facingBet ? 'fold' : 'check';
-    final words = <String>[
-      if (freqIndex != null && _band != null)
-        'Range $word: ${(prompt.rangeFrequencies[freqIndex] * 100).round()}%',
-    ];
-    if (_showSizeQuestion && _size != null && idx.isNotEmpty) {
+    final words = <String>[];
+    final missed = <String>[];
+    if (freqIndex != null) {
+      final freqPct = prompt.rangeFrequencies[freqIndex] * 100;
+      words.add('Range $word: ${freqPct.round()}%');
+      if (_band != null) {
+        const bands = <String>['0–25%', '25–50%', '50–75%', '75–100%'];
+        words.add('(your band: ${bands[_band!]})');
+        if (!_bandCorrect(freqPct, _band!)) missed.add('Band missed');
+      }
+    }
+    if (_showSizeQuestion && idx.isNotEmpty) {
       final top = idx
           .map((i) => prompt.rangeFrequencies[i])
           .reduce((a, b) => a > b ? a : b);
@@ -699,6 +770,10 @@ class _PostflopPageState extends ConsumerState<PostflopPage> {
         'Most frequent bet: ${prompt.actions[topIndex]} '
         '(${(top * 100).round()}% of the range)',
       );
+      if (_size != null) {
+        words.add('(your pick: ${prompt.actions[_size!]})');
+        if (!_sizeCorrect(_size!)) missed.add('Sizing missed');
+      }
     }
     // One bar row per distinct revealed action (the frequency action first).
     final shown = <int>{?freqIndex, ...prompt.actions.asMap().keys};
@@ -706,7 +781,12 @@ class _PostflopPageState extends ConsumerState<PostflopPage> {
       key: const ValueKey<String>('verdict-banner'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        _verdictBanner(words.join(' · ')),
+        _verdictBanner(
+          [
+            if (missed.isNotEmpty) '${missed.join(' · ')} — ',
+            ...words,
+          ].join(' '),
+        ),
         const SizedBox(height: 12),
         for (final i in shown)
           _statRow(
@@ -795,8 +875,8 @@ class _PostflopPageState extends ConsumerState<PostflopPage> {
                 const Text(
                   'Best',
                   style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
                     color: Colors.white70,
                   ),
                 ),
@@ -852,7 +932,7 @@ class _PostflopPageState extends ConsumerState<PostflopPage> {
           children: <Widget>[
             if (!_advantagesReady)
               const Text('Answer both advantage questions to continue.')
-            else if (_answered)
+            else if (_answered) ...<Widget>[
               FilledButton(
                 key: const ValueKey<String>('advance'),
                 onPressed: _busy ? null : _deal,
@@ -865,12 +945,22 @@ class _PostflopPageState extends ConsumerState<PostflopPage> {
                   backgroundColor: _mint,
                   foregroundColor: _inkOnMint,
                 ),
-                child: const FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text('Next'),
+                child: const Text('Next'),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton(
+                key: const ValueKey<String>('undo'),
+                onPressed: _busy ? null : _undo,
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(44),
+                  foregroundColor: Colors.white70,
                 ),
-              )
-            else if (_mode == _Mode.hand)
+                child: const Text(
+                  'Undo this answer',
+                  style: TextStyle(fontSize: 14),
+                ),
+              ),
+            ] else if (_mode == _Mode.hand)
               Column(
                 children: <Widget>[
                   for (int i = 0; i < prompt.actions.length; i++) ...<Widget>[
@@ -886,9 +976,9 @@ class _PostflopPageState extends ConsumerState<PostflopPage> {
                           borderRadius: BorderRadius.circular(14),
                         ),
                       ),
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(prompt.actions[i]),
+                      child: Text(
+                        prompt.actions[i],
+                        textAlign: TextAlign.center,
                       ),
                     ),
                   ],
@@ -920,10 +1010,7 @@ class _PostflopPageState extends ConsumerState<PostflopPage> {
                   backgroundColor: _mint,
                   foregroundColor: _inkOnMint,
                 ),
-                child: const FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text('Check estimate'),
-                ),
+                child: const Text('Check estimate'),
               ),
           ],
         ),

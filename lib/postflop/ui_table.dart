@@ -7,6 +7,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../study/table_view.dart' show kOpponentAccent;
 import 'data.dart' show FlopPrompt;
 
 const Color _mint = Color(0xFF63E6BE);
@@ -109,8 +110,10 @@ class CardBack extends StatelessWidget {
   );
 }
 
-/// The two-player table: felt, seats with stacks, pot, board, history and
-/// the hero hand (or hidden cards in range mode).
+/// The two-player table: the situation chips, the board, one line of action
+/// history per action, the felt with stacks and pot, and the hero hand (or
+/// hidden cards in range mode). Everything scales with the text scaler so
+/// the situation stays readable on a phone at large text sizes.
 class PostflopTable extends StatelessWidget {
   const PostflopTable({
     super.key,
@@ -125,34 +128,45 @@ class PostflopTable extends StatelessWidget {
   Widget build(BuildContext context) {
     final spot = prompt.spot;
     final heroIsOop = prompt.player == 0;
+    final heroSeat = heroIsOop ? spot.oop : spot.ip;
     final opponent = heroIsOop ? spot.ip : spot.oop;
+    final scaler = MediaQuery.textScalerOf(context);
+    // Same derivation as the preflop table: the felt grows with the largest
+    // seat label instead of clipping it.
+    final labelHeight = (scaler.scale(12) * 1.5).clamp(18.0, 27.0);
+    final last = prompt.history.length - 1;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Wrap(
-          alignment: WrapAlignment.center,
-          spacing: 8,
-          runSpacing: 6,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: <Widget>[
-            Text(
-              '${spot.opener} opened 3 BB · ${spot.caller} called',
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+        if (prompt.facingBet) ...<Widget>[
+          Center(
+            child: _chip(
+              prompt.history.isEmpty
+                  ? 'Facing bet'
+                  : 'Facing ${prompt.history.last.seat} '
+                        '${prompt.history.last.text}',
+              _amber,
+              const ValueKey<String>('facing-bet'),
+              scaler,
             ),
-            _chip(
-              'You: ${heroIsOop ? spot.oop : spot.ip} · ${heroIsOop ? 'OOP' : 'IP'}',
-              _mint,
-              const ValueKey<String>('hero-position'),
-            ),
-            if (prompt.facingBet)
-              _chip(
-                prompt.actions.length == 2 ? 'Facing raise' : 'Facing bet',
-                _amber,
-                const ValueKey<String>('facing-bet'),
-              ),
-          ],
+          ),
+          const SizedBox(height: 6),
+        ],
+        Center(
+          child: _chip(
+            'You act · $heroSeat · ${heroIsOop ? 'OOP' : 'IP'}',
+            _mint,
+            const ValueKey<String>('hero-position'),
+            scaler,
+          ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 6),
+        Text(
+          '${spot.opener} opened 3 BB · ${spot.caller} called',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: scaler.scale(12), color: _muted),
+        ),
+        const SizedBox(height: 8),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
@@ -163,15 +177,39 @@ class PostflopTable extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 6),
-        Text(
-          prompt.history.join(' · '),
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 12, color: _muted),
-        ),
+        // The situation is the point of the drill: one line per action, the
+        // acting player in mint, the opponent in the warm accent, the action
+        // that led here in full white bold.
+        for (final (i, line) in prompt.history.indexed)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 2),
+            child: Text.rich(
+              TextSpan(
+                children: <InlineSpan>[
+                  TextSpan(
+                    text: '${line.hero ? 'You' : line.seat} ',
+                    style: TextStyle(
+                      fontSize: scaler.scale(14),
+                      fontWeight: FontWeight.w800,
+                      color: line.hero ? _mint : kOpponentAccent,
+                    ),
+                  ),
+                  TextSpan(
+                    text: line.text,
+                    style: TextStyle(
+                      fontSize: scaler.scale(14),
+                      fontWeight: i == last ? FontWeight.w800 : FontWeight.w600,
+                      color: i == last ? Colors.white : Colors.white70,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         const SizedBox(height: 10),
         SizedBox(
           key: const ValueKey<String>('postflop-table'),
-          height: 168,
+          height: (2 * labelHeight + 132).clamp(168.0, 216.0),
           width: double.infinity,
           child: Stack(
             children: <Widget>[
@@ -187,6 +225,7 @@ class PostflopTable extends StatelessWidget {
                     opponent,
                     prompt.stacks[1 - prompt.player],
                     false,
+                    scaler,
                   ),
                 ),
               ),
@@ -194,14 +233,19 @@ class PostflopTable extends StatelessWidget {
                 alignment: Alignment.bottomCenter,
                 child: Padding(
                   padding: const EdgeInsets.only(bottom: 12),
-                  child: _seat('You', prompt.stacks[prompt.player], true),
+                  child: _seat(
+                    'You',
+                    prompt.stacks[prompt.player],
+                    true,
+                    scaler,
+                  ),
                 ),
               ),
               Center(
                 child: Text(
                   'Pot ${_bb(prompt.pot)} BB',
-                  style: const TextStyle(
-                    fontSize: 15,
+                  style: TextStyle(
+                    fontSize: scaler.scale(16),
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -222,9 +266,9 @@ class PostflopTable extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 6),
-                  const Text(
+                  Text(
                     'Range mode — cards hidden',
-                    style: TextStyle(fontSize: 13, color: _muted),
+                    style: TextStyle(fontSize: scaler.scale(13), color: _muted),
                   ),
                 ],
               )
@@ -241,7 +285,7 @@ class PostflopTable extends StatelessWidget {
     );
   }
 
-  Widget _seat(String label, double stack, bool hero) {
+  Widget _seat(String label, double stack, bool hero, TextScaler scaler) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
@@ -250,39 +294,48 @@ class PostflopTable extends StatelessWidget {
           decoration: BoxDecoration(
             color: hero ? const Color(0xFF14332C) : const Color(0xFF2B2320),
             shape: BoxShape.circle,
-            border: Border.all(color: hero ? _mint : _amber, width: 2),
+            border: Border.all(color: hero ? _mint : kOpponentAccent, width: 2),
           ),
           child: Text(
             label,
             style: TextStyle(
-              fontSize: 15,
+              fontSize: scaler.scale(15),
               fontWeight: FontWeight.w900,
-              color: hero ? _mint : _amber,
+              color: hero ? _mint : kOpponentAccent,
             ),
           ),
         ),
         const SizedBox(height: 4),
         Text(
           '${_bb(stack)} BB',
-          style: const TextStyle(fontSize: 12, color: Colors.white70),
+          style: TextStyle(
+            fontSize: scaler.scale(13),
+            fontWeight: FontWeight.w700,
+            color: Colors.white,
+          ),
         ),
       ],
     );
   }
 
-  Widget _chip(String text, Color color, Key key) => Container(
-    key: key,
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-    decoration: BoxDecoration(
-      color: color.withAlpha(0x22),
-      borderRadius: BorderRadius.circular(999),
-      border: Border.all(color: color.withAlpha(0x66)),
-    ),
-    child: Text(
-      text,
-      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: color),
-    ),
-  );
+  Widget _chip(String text, Color color, Key key, TextScaler scaler) =>
+      Container(
+        key: key,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: color.withAlpha(0x22),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: color.withAlpha(0x66)),
+        ),
+        child: Text(
+          text,
+          style: TextStyle(
+            fontSize: scaler.scale(13),
+            fontWeight: FontWeight.w800,
+            color: color,
+          ),
+        ),
+      );
 }
 
 String _bb(double value) {

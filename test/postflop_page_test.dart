@@ -329,6 +329,19 @@ void main() {
       expect(readStreak(tester), (current: 0, best: 1));
     });
 
+    testWidgets('undo restores the streak before the decision', (tester) async {
+      await pumpPage(tester, spots: <FlopSpot>[spot('f1', 'AsKd7h')]);
+      await startDrill(tester);
+      await tester.tap(find.byKey(const ValueKey<String>('action-1')));
+      await settle(tester);
+      expect(readStreak(tester), (current: 1, best: 1));
+      await tester.tap(find.byKey(const ValueKey<String>('undo')));
+      await settle(tester);
+      expect(readStreak(tester), (current: 0, best: 0));
+      expect(find.byKey(const ValueKey<String>('action-1')), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('advance')), findsNothing);
+    });
+
     testWidgets('next deal avoids repeating the last spot', (tester) async {
       await pumpPage(
         tester,
@@ -372,8 +385,8 @@ void main() {
       expect(find.text('Range mode — cards hidden'), findsOneWidget);
       expect(find.text('A').evaluate().length, 1); // board only, hand hidden
 
-      expect(find.text('How often does the range Check?'), findsOneWidget);
-      expect(find.text('Most frequent sizing when betting?'), findsOneWidget);
+      expect(find.text('How often does CO Check?'), findsOneWidget);
+      expect(find.text('Most frequent sizing when CO bets?'), findsOneWidget);
       // Range check frequency is 50% -> the 50–75% band; the 40% pot bet is
       // the most frequent sizing (30% vs 20% of the range). The question
       // cards sit in the scrolling body: bring each button into view first.
@@ -466,7 +479,7 @@ void main() {
       await tester.tap(find.text('Range'));
       await settle(tester);
       await startDrill(tester);
-      expect(find.text('How often does the range Fold?'), findsOneWidget);
+      expect(find.text('How often does CO Fold?'), findsOneWidget);
       // 55% -> 50–75% band; the raise is the only sizing above the 5% bar,
       // so the sizing question is skipped and the fold band decides alone.
       await tester.ensureVisible(

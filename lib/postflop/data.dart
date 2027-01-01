@@ -70,6 +70,24 @@ String _label(List action, int pot, int invested) {
   };
 }
 
+/// One line of the action history: who acted (the UI renders the acting
+/// player as 'You') and what they did.
+typedef FlopHistoryLine = ({String seat, bool hero, String text});
+
+/// History wording: the acting player reads 'You check'/'You raise to 4';
+/// the opponent keeps the third person ('BTN bets 33% · 2.4 BB').
+String _historyText(bool hero, String label) {
+  if (hero) return 'You ${label[0].toLowerCase()}${label.substring(1)}';
+  return switch (label) {
+    'Check' => 'checks',
+    'Fold' => 'folds',
+    _ when label.startsWith('Bet ') => 'bets ${label.substring(4)}',
+    _ when label.startsWith('Call ') => 'calls ${label.substring(5)}',
+    _ when label.startsWith('Raise ') => 'raises ${label.substring(6)}',
+    _ => label,
+  };
+}
+
 @visibleForTesting
 FlopPrompt decodePrompt(FlopSpot spot, Uint8List bytes, Random random) {
   if (spot.checksum != null &&
@@ -103,13 +121,19 @@ FlopPrompt decodePrompt(FlopSpot spot, Uint8List bytes, Random random) {
   final seats = [spot.oop, spot.ip];
   final paid = [0, 0];
   final path = <int>[];
-  final history = <String>[];
+  final nodePlayer = node['player'] as int;
+  final history = <FlopHistoryLine>[];
   for (final int i in node['path']) {
     final parent = nodes[path.join(',')];
-    final p = parent['player'] as int;
+    final actor = parent['player'] as int;
     final a = parent['actions'][i] as List;
-    history.add('${seats[p]} ${_label(a, parent['pot'], paid[p])}');
-    paid[p] = a[1] as int;
+    final isHero = actor == nodePlayer;
+    history.add((
+      seat: seats[actor],
+      hero: isHero,
+      text: _historyText(isHero, _label(a, parent['pot'], paid[actor])),
+    ));
+    paid[actor] = a[1] as int;
     path.add(i);
   }
   // Relabel all suits together. A board-only permutation changes blockers.
@@ -119,7 +143,7 @@ FlopPrompt decodePrompt(FlopSpot spot, Uint8List bytes, Random random) {
     for (var i = 0; i < str.length; i += 2)
       str[i] + suits[original.indexOf(str[i + 1])],
   ];
-  final p = node['player'] as int;
+  final p = nodePlayer;
   final actions = node['actions'] as List;
   final n = actions.length;
   List<double> shares(List weights) {
@@ -167,7 +191,8 @@ class FlopPrompt {
   });
 
   final FlopSpot spot;
-  final List<String> board, hand, history, actions;
+  final List<String> board, hand, actions;
+  final List<FlopHistoryLine> history;
   final int player;
   final double pot;
   final bool facingBet;

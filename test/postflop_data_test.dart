@@ -50,7 +50,9 @@ void main() {
           expect(shares, hasLength(p.actions.length));
           expect(shares.reduce((a, b) => a + b), closeTo(1, 1e-6));
         }
-        facedRaise |= p.history.any((action) => action.contains('Raise to'));
+        facedRaise |= p.history.any(
+          (line) => RegExp(r'raise[s]? to').hasMatch(line.text),
+        );
         canCheckRaise |=
             p.facingBet &&
             p.player == 0 &&
