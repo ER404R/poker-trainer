@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -7,10 +6,9 @@ import 'package:poker_trainer/demo/controller.dart';
 import 'package:poker_trainer/demo/repository.dart';
 import 'package:poker_trainer/main.dart';
 import 'package:poker_trainer/packs/labels.dart';
-import 'package:poker_trainer/packs/pack.dart';
 import 'package:poker_trainer/packs/providers.dart';
 import 'package:poker_trainer/study/matrix.dart';
-import 'package:poker_trainer/study/question.dart';
+import 'package:poker_trainer/study/endless.dart';
 import 'package:poker_trainer/study/store.dart';
 
 void main() {
@@ -18,12 +16,6 @@ void main() {
   testWidgets('Ranges browse and the focused Preflop loop share one chart', (
     tester,
   ) async {
-    // The shell loads the one bundled chart itself; the test reads the same
-    // asset to compute expectations. Owner decision 1: the pack's status
-    // never gates anything — it may stay 'unverified' in data while the app
-    // shows no status semantics anywhere.
-    final pack = validatePack(await rootBundle.loadString(kBundledChartAsset));
-    expect(pack.demo, isFalse);
     final db = DemoRepository.memory();
     addTearDown(db.close);
     await tester.pumpWidget(
@@ -33,6 +25,11 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    final pack = await ProviderScope.containerOf(
+      tester.element(find.byType(Scaffold).first),
+      listen: false,
+    ).read(chartProvider.future);
+    expect(pack.demo, isFalse);
     Future<void> tap(Finder item) async {
       await tester.ensureVisible(item);
       await tester.pumpAndSettle();
@@ -91,25 +88,23 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
 
-    // Preflop: the same spot trains in the scored loop. Focus pins the
-    // scenario; the promoted position chip row pins the seat; launch starts
-    // a normal run (no preview route anywhere).
-    await tap(find.text('Preflop'));
+    // Both screens use the same simplified strategy and reachability.
+    await tap(find.text('Preflop').last);
     await tap(find.text('Facing a 3-bet').first);
     await tap(find.byKey(const ValueKey('position_$hero')));
+    await tap(find.byKey(const ValueKey('advanced')));
+    await select('Spot', preflopSpotLabel(target));
     await tap(find.byKey(const ValueKey('launch')));
-    expect(find.byType(Question), findsOneWidget);
+    final drill = tester.widget<EndlessDrill>(find.byType(EndlessDrill));
+    expect(drill.actor, hero);
+    expect(drill.scenario, 'Facing 3-bet');
+    expect(drill.node, target.id);
+    expect(drill.pack, same(pack));
     await tap(find.byKey(const ValueKey('action-0')));
     // The loop grades in-app: the shared verdict banner appears.
     expect(find.byKey(const ValueKey('verdict-banner')), findsOneWidget);
     expect(find.textContaining('Unverified'), findsNothing);
 
-    // The scored launch is stored like any other: one run, saved filters.
-    final store = StudyStore(db.database);
-    final runs = await store.history(pack.key);
-    expect(runs, hasLength(1));
-    expect(runs.single.filters['scenario'], 'Facing 3-bet');
-    expect(runs.single.filters['actor'], hero);
-    expect(runs.single.filters['practice'], false);
+    expect(await StudyStore(db.database).history(pack.key), isEmpty);
   });
 }

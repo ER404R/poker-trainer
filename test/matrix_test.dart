@@ -435,7 +435,7 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey('baselineAction')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Start: Call to 3 BB').last);
+    await tester.tap(find.text('Start: Call 3 BB').last);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('submitButton')));
     await tester.pumpAndSettle();

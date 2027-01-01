@@ -36,7 +36,36 @@ void main() {
     }
     expect(() => parseCards('Xx'), throwsFormatException);
   });
-  testWidgets('maths saves auditable responses without a pack', (tester) async {
+  testWidgets(
+    'a wrong maths answer keeps the streak at zero and logs nothing',
+    (tester) async {
+      final db = DemoRepository.memory();
+      addTearDown(db.close);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [repositoryProvider.overrideWithValue(db)],
+          child: const MaterialApp(home: Maths()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Pot odds'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '0');
+      await tester.tap(find.text('Check answer'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Not quite'), findsOneWidget);
+      final store = StudyStore(db.database);
+      // The response itself is never persisted; the legacy log stays empty.
+      expect(await store.setting(mathKey), isEmpty);
+      // Only the streak counter is written, and a wrong answer keeps it at 0.
+      final streak = await store.setting('streak:maths:odds');
+      expect(streak['current'], 0);
+      expect(streak['best'], 0);
+    },
+  );
+  testWidgets('a correct maths answer raises the streak and logs nothing', (
+    tester,
+  ) async {
     final db = DemoRepository.memory();
     addTearDown(db.close);
     await tester.pumpWidget(
@@ -48,18 +77,27 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Pot odds'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), '0');
+    // Derive the breakeven equity from the rendered question so the answer
+    // is deterministic: call ÷ final pot.
+    final question = tester
+        .widget<Text>(find.textContaining('The pot is'))
+        .data!;
+    final match = RegExp(r'pot is (\d+) BB.*Calling costs (\d+) BB')
+        .firstMatch(question)!;
+    final pot = int.parse(match.group(1)!);
+    final bet = int.parse(match.group(2)!);
+    await tester.enterText(
+      find.byType(TextField),
+      (100 * bet / (pot + bet)).toStringAsFixed(2),
+    );
     await tester.tap(find.text('Check answer'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Not quite'), findsOneWidget);
-    final data = await StudyStore(db.database).setting(mathKey);
-    final record = data['records'].single;
-    expect(record['correct'], isFalse);
-    expect(record['response'], 0);
-    expect(record['value'], exercise(Concept.odds, record['seed']).value);
-    expect(validMaths(data), isTrue);
-    record['correct'] = true;
-    expect(validMaths(data), isFalse);
+    expect(find.textContaining('Correct'), findsOneWidget);
+    final store = StudyStore(db.database);
+    expect(await store.setting(mathKey), isEmpty);
+    final streak = await store.setting('streak:maths:odds');
+    expect(streak['current'], 1);
+    expect(streak['best'], 1);
   });
   testWidgets('calculator rejects duplicate cards before simulation', (
     tester,

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:poker_trainer/backup/archive.dart';
 import 'package:poker_trainer/demo/controller.dart';
 import 'package:poker_trainer/demo/repository.dart';
 import 'package:poker_trainer/main.dart';
@@ -11,9 +10,7 @@ import 'package:poker_trainer/study/store.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
-  testWidgets('Offline maths, equity, glossary and sessions-only backup', (
-    tester,
-  ) async {
+  testWidgets('Offline maths, equity and glossary', (tester) async {
     final db = DemoRepository.memory();
     addTearDown(db.close);
     final store = StudyStore(db.database);
@@ -47,6 +44,16 @@ void main() {
     await tester.enterText(find.byType(TextField), '0');
     await tap('Check answer');
     expect(find.textContaining('Not quite'), findsOneWidget);
+    // The drill keeps only its streak: the response is not logged, the
+    // legacy maths log stays empty and nothing else is written.
+    expect(await store.setting(mathKey), isEmpty);
+    final keys =
+        (await db.database
+                .customSelect('SELECT key FROM preferences ORDER BY key')
+                .get())
+            .map((row) => row.read<String>('key'))
+            .toList();
+    expect(keys, ['streak:maths:odds']);
     await tap('All maths drills');
     await tap('Equity calculator');
     await tap('Against a weighted range');
@@ -61,13 +68,5 @@ void main() {
     await tester.pumpAndSettle();
     await tap('Glossary');
     expect(find.text('NLHE'), findsOneWidget);
-    final bytes = await exportBackup(db.database);
-    await store.saveSetting(mathKey, {'records': []});
-    await restoreBackup(db.database, await previewBackup(bytes));
-    final data = await store.setting(mathKey);
-    expect(validMaths(data), isTrue);
-    expect(data['records'], hasLength(1));
-    // Sessions and settings survive the round trip; the bundled chart ships
-    // with the app and is never part of a backup.
   });
 }

@@ -69,7 +69,7 @@ void main() {
       final co = pack.nodes.singleWhere((s) => s.id == 'co-rfi');
       final vsThree = pack.nodes.singleWhere((s) => s.id == 'vs-three');
       expect(aggregateOpen(vsThree), isNull);
-      expect(choiceLabel(vsThree, 1, pack.stackMbb), 'Call to 9 BB');
+      expect(choiceLabel(vsThree, 1, pack.stackMbb), 'Call 6 BB');
       expect(choiceLabel(vsThree, 3, pack.stackMbb), 'All-in $depth BB');
       if (depth == 100) {
         expect(

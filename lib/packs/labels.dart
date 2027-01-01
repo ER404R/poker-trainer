@@ -44,14 +44,14 @@ String preflopSpotLabel(Spot spot) {
   }
 }
 
-/// Display implied targets without changing the order or the action vectors.
+/// A call costs the extra chips, while a raise names the total target.
 String choiceLabel(Spot spot, int index, int stackMbb) {
   final (id, target) = spot.actions[index];
-  final callTo = spot.state.contributions[spot.actor]! + spot.state.callMbb;
   return switch (id) {
     'allIn' => actionLabel(('allIn', stackMbb)),
     'raise' when target == stackMbb => actionLabel(('allIn', stackMbb)),
-    'call' || 'complete' => actionLabel((id, callTo)),
+    'call' => 'Call ${bb(spot.state.callMbb)}',
+    'complete' => 'Complete ${bb(spot.state.callMbb)}',
     _ => actionLabel((id, target)),
   };
 }

@@ -3,11 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'design.dart';
 import 'home.dart';
-import 'packs/pack.dart';
 import 'packs/providers.dart';
-import 'study/player.dart';
-import 'study/providers.dart';
-import 'study/types.dart';
+import 'study/library.dart';
 import 'study/workspace.dart';
 
 void main() {
@@ -32,7 +29,6 @@ enum _Tab {
   home('Home', Icons.home_outlined),
   train('Preflop', Icons.style_outlined),
   ranges('Ranges', Icons.grid_on_rounded),
-  review('Review', Icons.history_rounded),
   more('More', Icons.more_horiz);
 
   const _Tab(this.label, this.icon);
@@ -49,75 +45,41 @@ class _Shell extends ConsumerStatefulWidget {
 
 class _ShellState extends ConsumerState<_Shell> {
   _Tab tab = _Tab.home;
-  (Pack, Run)? playing;
 
   void select(int index) => setState(() => tab = _Tab.values[index]);
 
+  /// Both training tabs work on the single bundled chart; the chart loads
+  /// once through chartProvider (rootBundle + validatePack).
+  Widget chartPage() => ref
+      .watch(chartProvider)
+      .when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (_, _) => Center(
+          child: FilledButton(
+            onPressed: () => ref.invalidate(chartProvider),
+            child: const Text('Could not load the bundled chart. Retry'),
+          ),
+        ),
+        data: (pack) => tab == _Tab.train
+            ? Workspace(key: ValueKey(pack.key), pack: pack)
+            : StudyLibrary(key: ValueKey(pack.key), pack: pack),
+      );
+
   Widget page() {
     if (tab == _Tab.more) {
-      return MorePage(statistics: () => select(_Tab.review.index));
+      return const MorePage();
     }
     if (tab == _Tab.home) {
       return Home(
         key: ValueKey(tab),
         onStartDrill: () => select(_Tab.train.index),
-        onPlay: (pack, run) => setState(() => playing = (pack, run)),
       );
     }
-    // Train, Ranges and Review all work on the single bundled chart; the
-    // chart loads once through chartProvider (rootBundle + validatePack).
-    return ref
-        .watch(chartProvider)
-        .when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (_, _) => Center(
-            child: FilledButton(
-              onPressed: () => ref.invalidate(chartProvider),
-              child: const Text('Could not load the bundled chart. Retry'),
-            ),
-          ),
-          data: (pack) => Workspace(
-            key: ValueKey((pack.key, tab)),
-            pack: pack,
-            tab: tab.name,
-            select: (name) => select(_Tab.values.byName(name).index),
-            play: (pack, run) => setState(() => playing = (pack, run)),
-          ),
-        );
+    return chartPage();
   }
 
   @override
   Widget build(BuildContext context) {
-    final gate = ref.watch(assessmentProvider);
-    if (!gate.hasValue) {
-      return Scaffold(
-        body: Center(
-          child: gate.hasError
-              ? FilledButton(
-                  onPressed: () => ref.invalidate(assessmentProvider),
-                  child: const Text('Could not restore session. Retry'),
-                )
-              : const CircularProgressIndicator(),
-        ),
-      );
-    }
-    final current = playing ?? gate.asData?.value;
-    if (current != null) {
-      return StudyPlayer(
-        key: ValueKey(current.$2.id),
-        pack: current.$1,
-        run: current.$2,
-        store: ref.watch(storeProvider),
-        onClose: () {
-          ref.invalidate(runsProvider(current.$1.key));
-          ref.invalidate(assessmentProvider);
-          setState(() {
-            playing = null;
-            tab = _Tab.home;
-          });
-        },
-      );
-    }
     final wide = MediaQuery.sizeOf(context).width >= 700;
     return Scaffold(
       body: SafeArea(

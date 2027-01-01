@@ -15,7 +15,7 @@ const terms = <String, String>{
   'Range · mix': 'A range is a collection of holdings and weights. Playing one hand in multiple ways is mixing, not an instruction to alternate.',
   'Reach': 'A supplied weight for arriving at a decision with a hand. A missing weight is unknown, not zero.',
   'EV': 'Expected value. With comparable action EVs, loss is best minus chosen EV. The result of one deal is not its EV.',
-  'RNG': 'Random number generator. Tickets 00–99 map a strategy to actions in a fixed order for execution practice.',
+  'RNG': 'Random number generator. Some players use a random number to choose between actions in a mixed strategy.',
   'Effective stack': 'The maximum each player can match against the other. Heads-up this is the smaller stack.',
   'Rake · cap · drop': 'Rake is a fee collected under specified rules. The cap limits it, and an additional fixed drop may apply.',
   'Out · blocker': 'An out is an unseen card that improves a hand to a target. A blocker is a known card that removes possible holdings.',

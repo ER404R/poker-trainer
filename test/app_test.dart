@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,60 +10,41 @@ import 'package:poker_trainer/main.dart';
 import 'package:poker_trainer/packs/labels.dart' show chartIdentity;
 import 'package:poker_trainer/packs/pack.dart' show validatePack;
 import 'package:poker_trainer/packs/providers.dart';
-import 'package:poker_trainer/study/history.dart';
+import 'package:poker_trainer/study/library.dart';
 import 'package:poker_trainer/study/store.dart';
 
 void main() {
-  testWidgets('Settings protects assessment length and preserves filters', (
+  testWidgets('large streaks fit on Home and Preflop at larger text sizes', (
     tester,
   ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 800);
+    addTearDown(tester.view.reset);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.4;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     final db = DemoRepository.memory();
     addTearDown(db.close);
-    final store = StudyStore(db.database);
-    addTearDown(store.dispose);
-    final json = syntheticPack();
-    final key = 'train:${validatePack(json).key}';
-    await store.saveSetting(key, {
-      'mode': 'diagnostic',
-      'count': 0,
-      'actor': 'CO',
-    });
+    final data = jsonDecode(syntheticPack()) as Map;
+    data['status'] = 'unverified';
+    final raw = jsonEncode(data);
+    final key = validatePack(raw).key;
+    await StudyStore(db.database)
+        .saveSetting('streak:$key', {'current': 1000, 'best': 12345});
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           repositoryProvider.overrideWithValue(db),
-          bundledChartJsonProvider.overrideWithValue(Future.value(json)),
+          bundledChartJsonProvider.overrideWithValue(Future.value(raw)),
         ],
         child: const PokerTrainer(),
       ),
     );
     await tester.pumpAndSettle();
-    Future<void> tap(String text) async {
-      final label = find.text(text);
-      await tester.ensureVisible(label);
-      await tester.tap(label);
-      await tester.pumpAndSettle();
-    }
-
-    await tap('More');
-    await tap('Settings');
-    expect(find.text('Unlimited'), findsNothing);
-    expect(
-      tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, '10')).selected,
-      isTrue,
-    );
-    await tap('25');
-    await tap('Save defaults');
-    expect(await store.setting(key), {
-      'mode': 'diagnostic',
-      'count': 25,
-      'actor': 'CO',
-    });
-    await tap('Settings');
-    await tap('Reset filters and defaults');
-    expect(find.text('Unlimited'), findsOneWidget);
-    await tap('Save defaults');
-    expect(await store.setting(key), isEmpty);
+    expect(find.text('Streak 1000 · Best 12345'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('home-primary')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('streaks')), findsOneWidget);
+    expect(find.text('Streak 1000 · Best 12345'), findsOneWidget);
   });
 
   for (final (size, scale) in const [
@@ -70,9 +53,7 @@ void main() {
     (Size(412, 915), 1.0),
     (Size(740, 620), 1.0),
   ]) {
-    testWidgets('Home landing and navigation at $size × $scale', (
-      tester,
-    ) async {
+    testWidgets('Home, four tabs and More at $size × $scale', (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = size;
       addTearDown(tester.view.reset);
@@ -94,8 +75,8 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      // Brief §1: Home is one primary CTA and one plain chart-identity line.
-      // No status chip, no pack-id jargon, no import/manage anywhere.
+      // One primary CTA and one plain chart-identity line. No status chip,
+      // no pack-id jargon, no import/manage anywhere.
       expect(find.text('Poker Trainer'), findsOneWidget);
       expect(find.text('Start a drill'), findsOneWidget);
       expect(find.byKey(const ValueKey('home-primary')), findsOneWidget);
@@ -108,17 +89,19 @@ void main() {
       expect(find.textContaining('unverified'), findsNothing);
       expect(find.text('Import pack'), findsNothing);
       expect(find.byKey(const ValueKey('manage')), findsNothing);
-      // The streak chip belongs to the Preflop workspace only: it never
-      // leaks into the Home landing.
-      expect(find.byKey(const ValueKey('streak-best')), findsNothing);
+      // The streak belongs to the drill surfaces only: never on the Home
+      // landing for a demo pack, and no saved-run resume anywhere.
+      expect(find.byKey(const ValueKey('home-streaks')), findsNothing);
+      expect(find.textContaining('Resume'), findsNothing);
       await tester.tap(find.byKey(const ValueKey('chart-info')));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('chart-sheet-title')), findsOneWidget);
       await tester.tapAt(const Offset(15, 15));
       await tester.pumpAndSettle();
 
-      // The primary CTA opens the Preflop setup (demo status: the synthetic
-      // demo note, no personal statistics).
+      // The primary CTA opens the Preflop setup: one endless drill, no
+      // exercise, count, study plan or contrast. Demo status shows the
+      // demo note and hides personal statistics.
       await tester.tap(find.byKey(const ValueKey('home-primary')));
       await tester.pumpAndSettle();
       expect(find.text('Preflop'), findsWidgets);
@@ -126,32 +109,54 @@ void main() {
         find.text('Synthetic demo · not for study or personal statistics'),
         findsOneWidget,
       );
-      // Review opens the Workspace on the Review tab.
-      await tester.tap(find.text('Review'));
-      await tester.pumpAndSettle();
-      expect(find.byType(StudyHistory), findsOneWidget);
-      // More carries the honest tiles only: no Solution manager.
-      await tester.tap(find.text('More'));
-      await tester.pumpAndSettle();
-      expect(find.text('Solution manager'), findsNothing);
-      // The More tab leads with the one-word 'Review' tile (plus the nav
-      // label of the same name).
-      expect(find.text('Review'), findsWidgets);
+      expect(find.byKey(const ValueKey('launch')), findsOneWidget);
+      expect(find.byKey(const ValueKey('focus_Train all')), findsOneWidget);
+      expect(find.byKey(const ValueKey('position_all')), findsOneWidget);
+      // Advanced sits below the fold in the lazy list: scroll to it.
       final pageScroll = find.descendant(
         of: find.byType(ListView),
         matching: find.byType(Scrollable),
       );
-      final backupTile = find.text('Backup & restore');
-      await tester.scrollUntilVisible(backupTile, 150, scrollable: pageScroll);
-      expect(backupTile, findsOneWidget);
-      // Brief §9: the simplified 'How to read feedback' section with the
-      // help sheet link — below the fold in the lazy list, so scroll to it.
-      final feedback = find.text('How to read feedback');
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('advanced')),
+        150,
+        scrollable: pageScroll,
+      );
+      expect(find.byKey(const ValueKey('advanced')), findsOneWidget);
+      expect(find.text('Study plan'), findsNothing);
+      expect(find.text('Contrast drill'), findsNothing);
+      expect(find.text('Session options'), findsNothing);
+      expect(find.byKey(const ValueKey('streaks')), findsNothing);
+      // Exactly four tabs: Home, Preflop, Ranges, More.
+      expect(find.text('Review'), findsNothing);
+      expect(find.text('Preflop'), findsWidgets);
+      // The Ranges tab mounts the study library directly.
+      await tester.tap(find.text('Ranges'));
+      await tester.pumpAndSettle();
+      expect(find.byType(StudyLibrary), findsOneWidget);
+
+      // More carries the tools and the inline feedback explanation only:
+      // no Review, Settings, Backup or help-sheet tiles.
+      await tester.tap(find.text('More'));
+      await tester.pumpAndSettle();
+      expect(find.text('Maths & equity'), findsOneWidget);
+      expect(find.text('Lessons'), findsOneWidget);
+      expect(find.text('Glossary'), findsOneWidget);
+      expect(find.text('Settings'), findsNothing);
+      expect(find.text('Backup & restore'), findsNothing);
+      expect(find.text('How to read feedback'), findsNothing);
+      expect(find.byKey(const ValueKey('more-help')), findsNothing);
+      final feedback = find.text('How feedback works');
       await tester.scrollUntilVisible(feedback, 150, scrollable: pageScroll);
       expect(feedback, findsOneWidget);
-      final help = find.byKey(const ValueKey('more-help'));
-      await tester.scrollUntilVisible(help, 150, scrollable: pageScroll);
-      expect(help, findsOneWidget);
+      expect(
+        find.textContaining('Ranges and drills drop actions below 10%.'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Only your current and best streaks are saved.'),
+        findsOneWidget,
+      );
       if (size.width > 700) {
         expect(find.byType(NavigationRail), findsOneWidget);
       }

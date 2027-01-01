@@ -1,39 +1,23 @@
-// Milestone 3/4 (spec §4, §5 Reconstruct, §6A.A.4; brief §8): friendly spot
-// labels with a plain chart-identity header, compact position/scenario
-// filters, the Browse/Reconstruct segment with its hint, per-spot
-// 'Reconstruct this spot' menu entries and persisted drawings. Everything
-// runs against the real in-memory repository database, so persistence uses
-// the production study store. The app ships one chart set, so there is
-// nothing to compare against. Database reads/writes need the real event
-// loop: every DB-dependent interaction runs inside [WidgetTester.runAsync]
-// so the fake-async zone never waits on real work.
+// The library is independent of storage, including during reconstruction.
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:poker_trainer/demo/fixture.dart';
-import 'package:poker_trainer/demo/repository.dart';
-import 'package:poker_trainer/packs/classes.dart' show handNames;
 import 'package:poker_trainer/packs/labels.dart'
     show chartIdentity, preflopSpotLabel;
 import 'package:poker_trainer/packs/pack.dart';
 import 'package:poker_trainer/study/library.dart';
-import 'package:poker_trainer/study/store.dart';
 import 'package:poker_trainer/study/types.dart';
 
 const Timeout kTimeout = Timeout(Duration(seconds: 60));
 
 void main() {
-  late DemoRepository repo;
-  late StudyStore store;
   late Pack pack;
 
   setUp(() {
-    repo = DemoRepository.memory();
-    store = StudyStore(repo.database);
     pack = validatePack(syntheticPack());
   });
-  tearDown(() => repo.close());
 
   Spot spotById(String id) => pack.nodes.singleWhere((s) => s.id == id);
 
@@ -49,7 +33,6 @@ void main() {
     Pack? active,
     Size size = const Size(360, 800),
     double textScale = 1.0,
-    void Function(List<Prompt>)? practise,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
@@ -60,11 +43,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: ThemeData(colorScheme: ColorScheme.dark()),
-        home: StudyLibrary(
-          pack: active ?? pack,
-          store: store,
-          practise: practise ?? (_) {},
-        ),
+        home: StudyLibrary(pack: active ?? pack),
       ),
     );
     await tester.pumpAndSettle();
@@ -82,19 +61,6 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('splitApply')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('submitButton')));
-      await tester.pumpAndSettle();
-      await tester.pageBack();
-      await tester.pumpAndSettle();
-      // The post-pop drawing refresh is a real database read; give it a few
-      // real-async pumps, then scroll the virtualized list to the section.
-      for (var i = 0; i < 10; i++) {
-        await tester.pumpAndSettle();
-      }
-      await tester.scrollUntilVisible(
-        find.text('Previous drawings'),
-        400,
-        scrollable: find.byType(Scrollable).first,
-      );
       await tester.pumpAndSettle();
     });
   }
@@ -185,73 +151,23 @@ void main() {
     expect(tester.takeException(), isNull);
   }, timeout: kTimeout);
 
-  testWidgets('reconstruct submit persists a drawing and lists it', (
+  testWidgets('reconstruction gives feedback without a log or new session', (
     tester,
   ) async {
     await pump(tester);
     await reconstructCoRfi(tester);
-    await tester.runAsync(() async {
-      expect(await store.drawings(pack.key), hasLength(1));
-    });
-    expect(find.text('Previous drawings'), findsOneWidget);
-    expect(find.textContaining('Saved'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  }, timeout: kTimeout);
-
-  testWidgets('previous drawing reopens the exact read-only result', (
-    tester,
-  ) async {
-    await pump(tester);
-    await reconstructCoRfi(tester);
-    await tester.runAsync(() async {
-      await tester.tap(find.byKey(const ValueKey('drawing_0')));
-      await tester.pumpAndSettle();
-    });
-    // Exact result: locked, no editing controls, no re-submit.
     expect(find.byKey(const ValueKey('scoreLine')), findsOneWidget);
     expect(find.byKey(const ValueKey('submitButton')), findsNothing);
-    expect(find.text('Grid'), findsNothing);
-  }, timeout: kTimeout);
-
-  testWidgets('practise pops the matrix route first and receives gap prompts', (
-    tester,
-  ) async {
-    final List<List<Prompt>> practised = [];
-    await pump(tester, practise: practised.add);
-    await tester.runAsync(() async {
-      await tester.tap(find.text('Reconstruct'));
-      await tester.pump();
-      await tester.tap(find.byKey(const ValueKey('node_co-rfi')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('cell_AKs')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('splitApply')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('submitButton')));
-      await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(
-        find.byKey(const ValueKey('practiseButton')),
-        300,
-        scrollable: find.byType(Scrollable).last,
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('practiseButton')));
-      await tester.pumpAndSettle();
-    });
-    // The matrix route is gone before the practice prompts arrive: the
-    // library is visible again, with no matrix controls on screen.
+    expect(find.byKey(const ValueKey('practiseButton')), findsNothing);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
     expect(find.text('Ranges'), findsOneWidget);
+    expect(find.text('Previous drawings'), findsNothing);
     expect(find.byKey(const ValueKey('node_co-rfi')), findsOneWidget);
-    expect(find.text('Grid'), findsNothing);
-    expect(practised, hasLength(1));
-    expect(practised.single, isNotEmpty);
-    expect(practised.single.length, lessThanOrEqualTo(3));
-    for (final Prompt prompt in practised.single) {
-      expect(prompt.node, 'co-rfi');
-      expect(prompt.mode, Mode.repair);
-      expect(prompt.reason, 'top gaps');
-      expect(handNames.contains(prompt.hand), isTrue);
-    }
+    await tester.tap(find.byKey(const ValueKey('node_co-rfi')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('scoreLine')), findsNothing);
+    expect(find.byKey(const ValueKey('submitButton')), findsOneWidget);
   }, timeout: kTimeout);
 
   testWidgets('partial packs stay label-only; the matrix marks the gap', (
@@ -289,16 +205,14 @@ void main() {
     expect(tester.takeException(), isNull);
   }, timeout: kTimeout);
 
-  testWidgets('the tile menu reconstructs this spot', (tester) async {
+  testWidgets('tapping a spot follows the selected mode', (tester) async {
     await pump(tester);
     // Browse/Reconstruct segment: switching on shows the draw hint.
     await tester.tap(find.text('Reconstruct'));
     await tester.pumpAndSettle();
-    expect(find.text('Tap a spot to draw its range'), findsOneWidget);
-    // Per-spot menu offers 'Reconstruct this spot'.
-    await tester.tap(find.byKey(const ValueKey('spot-menu_co-rfi')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Reconstruct this spot'));
+    expect(find.textContaining('Drawings aren’t saved'), findsOneWidget);
+    expect(find.byTooltip('Spot options'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('node_co-rfi')));
     await tester.pumpAndSettle();
     // The matrix opened in reconstruct mode: the diff segment stays hidden.
     expect(find.text('Grid'), findsOneWidget);

@@ -1,55 +1,19 @@
-/// Milestone 3 (spec §4 Ranges tab, §5 Reconstruct, §6A.A.4, §6B): the
-/// embedded full-body study library. The parent shell owns the AppBar and
-/// navigation; this widget fills the Ranges tab body inside its own SafeArea
-/// and adds no AppBar of its own.
-///
-/// Browsing is the default: spots are listed with friendly preflop labels
-/// ([preflopSpotLabel]) and compact position/scenario filters that only offer
-/// the positions and scenarios this pack actually contains. Partial packs stay
-/// honest: tiles report missing rows and the matrix marks unavailable cells.
-///
-/// Reconstruction is a secondary control next to the browse list and never
-/// dominates it:
-/// - A reconstruction mode switch launches [StudyMatrix] as a full-screen
-///   route; submitting persists the complete grid through [StudyStore.draw]
-///   and previous drawings reopen as exact read-only results (spec §5).
-/// - The three largest weighted gaps launch a short practice set through
-///   [practise] after the matrix route is popped (spec §6A.A.4).
-///
-/// The app ships one chart set, so there is nothing to compare against:
-/// browse, reconstruct and practise all work on the single pack. The header
-/// is one plain chart-identity line (brief §8); spot tiles carry friendly
-/// labels only, and each tile menu offers 'Reconstruct this spot'.
+/// Browse the same strategy used for play. A reconstruction exists only
+/// while its matrix is open: no saved drawing or follow-up session.
 library;
-
-import 'dart:math';
 
 import 'package:flutter/material.dart';
 
 import '../packs/betting.dart' show scenarios;
-import '../packs/classes.dart' show holdings;
 import '../packs/labels.dart';
 import '../packs/pack.dart';
 import 'matrix.dart';
-import 'store.dart';
-import 'types.dart';
 
 class StudyLibrary extends StatefulWidget {
-  const StudyLibrary({
-    super.key,
-    required this.pack,
-    required this.store,
-    required this.practise,
-  });
+  const StudyLibrary({super.key, required this.pack});
 
   /// The one chart the app ships.
   final Pack pack;
-
-  final StudyStore store;
-
-  /// Launches a practice set from the top gaps (spec §6A.A.4). The matrix
-  /// route is popped before this fires.
-  final ValueChanged<List<Prompt>> practise;
 
   @override
   State<StudyLibrary> createState() => _StudyLibraryState();
@@ -59,19 +23,6 @@ class _StudyLibraryState extends State<StudyLibrary> {
   bool _reconstruct = false;
   String? _actor;
   String? _scenario;
-  List<Drawing> _drawings = const [];
-
-  @override
-  void initState() {
-    super.initState();
-    _refreshDrawings();
-  }
-
-  Future<void> _refreshDrawings() async {
-    final drawings = await widget.store.drawings(widget.pack.key);
-    if (!mounted) return;
-    setState(() => _drawings = drawings);
-  }
 
   /// Filter choices: only positions and scenarios this pack actually
   /// contains, in canonical seat/scenario order.
@@ -103,59 +54,18 @@ class _StudyLibraryState extends State<StudyLibrary> {
       )
       .toList();
 
-  Spot? _spotById(String id) {
-    for (final Spot spot in widget.pack.nodes) {
-      if (spot.id == id) return spot;
-    }
-    return null;
-  }
-
-  void _open(Spot spot, {Drawing? previous, bool reconstruct = false}) {
-    final NavigatorState navigator = Navigator.of(context);
-    final bool editable = previous == null;
-    navigator
-        .push<void>(
-          MaterialPageRoute(
-            builder: (_) => StudyMatrix(
-              pack: widget.pack,
-              spot: spot,
-              reconstruct: editable && reconstruct,
-              previous: previous?.answers,
-              onSave: editable
-                  ? (Map<String, List<double>> map) =>
-                        widget.store.draw(widget.pack.key, spot.id, map)
-                  : null,
-              onPractise: editable
-                  ? (List<String> labels) {
-                      // Pop the matrix route first so the practice session
-                      // opens over the library, not over the matrix.
-                      navigator.pop();
-                      widget.practise(_gapPrompts(spot, labels));
-                    }
-                  : null,
-            ),
-          ),
-        )
-        .then((_) => _refreshDrawings());
-  }
-
-  /// Prompts for the largest weighted gaps (spec §6A.A.4): one prompt per
-  /// differing hand; the original session preserves the dealt cards.
-  List<Prompt> _gapPrompts(Spot spot, List<String> differences) {
-    final rng = Random();
-    return differences.map((hand) {
-      final options = holdings(hand);
-      final (first, second) = options[rng.nextInt(options.length)];
-      return Prompt(
-        node: spot.id,
-        hand: hand,
-        first: first,
-        second: second,
-        ticket: 0,
-        mode: Mode.repair,
-        reason: 'top gaps',
-      );
-    }).toList();
+  void _open(Spot spot) {
+    final reconstruct = _reconstruct;
+    Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => StudyMatrix(
+          pack: widget.pack,
+          spot: spot,
+          reconstruct: reconstruct,
+        ),
+      ),
+    );
   }
 
   /// Situation part of a spot label: the friendly label minus its
@@ -184,10 +94,7 @@ class _StudyLibraryState extends State<StudyLibrary> {
   }
 
   Widget _spotTile(Spot spot) {
-    // Brief §8: plain label only — no node id, no row counts. Partial packs
-    // stay honest inside the matrix, which marks unavailable cells. One
-    // trailing affordance keeps the row quiet: tap opens the current mode,
-    // the menu reconstructs this spot directly.
+    // The segmented control already chooses what tapping a row does.
     return ListTile(
       key: ValueKey('node_${spot.id}'),
       title: Text(
@@ -195,32 +102,8 @@ class _StudyLibraryState extends State<StudyLibrary> {
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
       ),
-      trailing: PopupMenuButton<String>(
-        key: ValueKey('spot-menu_${spot.id}'),
-        icon: const Icon(Icons.more_vert),
-        tooltip: 'Spot options',
-        onSelected: (String value) {
-          if (value == 'reconstruct') _open(spot, reconstruct: true);
-        },
-        itemBuilder: (BuildContext context) => const [
-          PopupMenuItem<String>(
-            value: 'reconstruct',
-            child: Text('Reconstruct this spot'),
-          ),
-        ],
-      ),
-      onTap: () => _open(spot, reconstruct: _reconstruct),
-    );
-  }
-
-  Widget _drawingTile(int index, Drawing drawing) {
-    final Spot? spot = _spotById(drawing.node);
-    return ListTile(
-      key: ValueKey('drawing_$index'),
-      title: Text(spot == null ? drawing.node : preflopSpotLabel(spot)),
-      subtitle: Text('Saved ${drawing.date} • reopen exact result'),
-      trailing: Icon(spot == null ? Icons.help_outline : Icons.grid_view),
-      onTap: spot == null ? null : () => _open(spot, previous: drawing),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => _open(spot),
     );
   }
 
@@ -361,7 +244,7 @@ class _StudyLibraryState extends State<StudyLibrary> {
                         const Padding(
                           padding: EdgeInsets.only(top: 4),
                           child: Text(
-                            'Tap a spot to draw its range',
+                            'Tap a spot to draw its range. Drawings aren’t saved.',
                             key: ValueKey('reconstruct-hint'),
                             style: TextStyle(fontSize: 12),
                           ),
@@ -407,15 +290,6 @@ class _StudyLibraryState extends State<StudyLibrary> {
                           ),
                         ),
                         for (final Spot spot in spots) _spotTile(spot),
-                      ],
-                      if (_drawings.isNotEmpty) ...[
-                        const SizedBox(height: 12),
-                        Text(
-                          'Previous drawings',
-                          style: theme.textTheme.titleSmall,
-                        ),
-                        for (final (int i, Drawing d) in _drawings.indexed)
-                          _drawingTile(i, d),
                       ],
                     ],
                   ),

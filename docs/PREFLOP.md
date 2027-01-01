@@ -18,7 +18,7 @@ Do not substitute a chart with different stakes, sizes, stack depth or rake.
 `assets/bundled/gtopen-6-100-nfnd-0-0-r2.json` ships inside the app: a
 500-iteration local GTOpen run (6-max, 100 BB, no rake) — the one chart set
 the app trains on. It loads on launch. Its `status` stays `unverified` in
-the data, but the app ignores status: scored drills are available from the
+the data, but the app ignores status: continuous play is available from the
 first launch. The source block carries the GTOpen attribution
 (Apache-2.0) and marks the data redistributable and personal-backup
 eligible, unlike the private runs in `private/`. Replacing it means
@@ -60,15 +60,15 @@ dart run tool/position_ranges.dart private/charts.json private/my-charts-r1.json
 dart run tool/audit_preflop.dart private/my-charts-r1.json
 ```
 
-Import the **output**, not the chart notes. Alternatively, generate all
-the charts together using the desktop workflow below.
+The output is for local checks, not an in-app import. Alternatively,
+generate all the charts together using the desktop workflow below.
 
 ## Generate charts locally
 
 The app does not solve hands. This optional **desktop** workflow produces
 real numerical model output, not demo tables. It does **not** establish that
-the ranges are correct for a casino or suitable for grading. No solver code,
-model files or generated strategies are shipped in the APK.
+the ranges are correct for a casino. Only the bundled chart ships in
+the APK, not the solver or its models.
 
 From the project root on Linux, use the project's Flutter/Dart SDK, recent
 Git with `clone --revision`, and a Rust toolchain with Cargo (1.98 or newer).
@@ -110,12 +110,25 @@ Zero reach is explicitly unreachable. It does not invent per-action EVs.
 
 ## Use on the phone
 
-The app ships with its bundled chart, so no file transfer is needed.
-Browse **Ranges**, train **Preflop**, or switch on **Practice (unscored)**
-in Session options. Practice skips Review and saves only your personal
-best streak. Completed scored sessions are saved to Review;
-the chart itself ships with the app, so backups carry sessions and
-settings only.
+Choose a situation and position in **Preflop**. **Advanced** narrows play
+to an exact spot or adds a timer. Choose an action, see the result and
+move straight to the next hand. There is no session length or finish screen.
+Only current and best streaks persist. A wrong action resets the current
+streak. Running out of time reveals the answer without changing the streak.
+Older session records are left untouched, not resumed or displayed.
+
+**Ranges** and **Preflop** use the same simplified strategy. Before play,
+drop actions below 10% and rescale the remaining weights proportionally.
+91/9 becomes 100/0; 90/10 stays 90/10; 55/40/5 becomes about 58/42/0.
+Every retained action counts as correct, including either side of a tie.
+If a hand no longer opens, it cannot face a subsequent 3-bet as the opener.
+Unavailable data stays unavailable. This is a training simplification, not a
+new solve: the original asset and numerical checks below remain unchanged.
+
+For the bundled r2 chart, 1,580 of 5,915 hand/spot combinations become
+unreachable. Of the 4,335 that remain, 3,382 have one action, 848 have
+two and 105 have three. These are counts of hand classes at each spot,
+not the distribution of hands dealt in play.
 
 ## What gets bigger?
 

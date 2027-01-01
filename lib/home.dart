@@ -1,27 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'backup/page.dart';
 import 'maths/glossary.dart';
 import 'maths/page.dart';
 import 'packs/labels.dart';
 import 'packs/pack.dart';
 import 'packs/providers.dart';
-import 'study/help.dart';
 import 'study/lessons.dart';
-import 'study/providers.dart';
-import 'study/settings.dart';
-import 'study/types.dart';
+import 'study/streak.dart';
 
-/// One primary destination: the current session, or setup for a new one.
+/// One primary destination: setup for the single endless drill on the
+/// Preflop tab. No saved runs to resume — nothing gates the button.
 class Home extends ConsumerWidget {
-  const Home({super.key, required this.onStartDrill, required this.onPlay});
+  const Home({super.key, required this.onStartDrill});
 
   /// Primary CTA destination: the Preflop tab setup.
   final VoidCallback onStartDrill;
-
-  /// Resume an unfinished run straight into the player.
-  final void Function(Pack, Run) onPlay;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -50,17 +44,9 @@ class Home extends ConsumerWidget {
             ),
           ),
           data: (pack) {
-            final sessions = ref.watch(runsProvider(pack.key));
-            if (sessions.hasError) {
-              return OutlinedButton(
-                onPressed: () => ref.invalidate(runsProvider(pack.key)),
-                child: const Text('Could not load sessions. Retry'),
-              );
-            }
-            if (!sessions.hasValue) return const LinearProgressIndicator();
-            final active = sessions.requireValue
-                .where((r) => !r.finished)
-                .firstOrNull;
+            // The only saved state in the app: the streak. Demo packs carry
+            // no personal statistics.
+            final streak = ref.watch(streakProvider(pack.key));
             return Container(
               padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
               decoration: BoxDecoration(
@@ -81,18 +67,14 @@ class Home extends ConsumerWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              active == null ? 'Preflop' : active.mode.title,
+                              'Preflop',
                               style: theme.textTheme.headlineSmall?.copyWith(
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
                             const SizedBox(height: 6),
                             Text(
-                              active == null
-                                  ? 'Train opening ranges, 3-bets and responses.'
-                                  : active.unlimited
-                                  ? '${active.answers.length} hands answered'
-                                  : '${active.answers.length} of ${active.prompts.length} answered',
+                              'Train opening ranges, 3-bets and responses.',
                               style: theme.textTheme.bodyMedium,
                             ),
                           ],
@@ -102,20 +84,36 @@ class Home extends ConsumerWidget {
                       const _HoleCards(),
                     ],
                   ),
+                  if (!pack.demo && streak.hasValue) ...[
+                    const SizedBox(height: 12),
+                    Row(
+                      key: const ValueKey('home-streaks'),
+                      children: [
+                        const Icon(
+                          Icons.local_fire_department,
+                          size: 18,
+                          color: Colors.amber,
+                        ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            'Streak ${streak.requireValue.current} · '
+                            'Best ${streak.requireValue.best}',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: Colors.amber,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                   const SizedBox(height: 20),
                   FilledButton.icon(
                     key: const ValueKey('home-primary'),
                     icon: const Icon(Icons.play_arrow),
-                    onPressed: () {
-                      if (active != null) {
-                        onPlay(pack, active);
-                      } else {
-                        onStartDrill();
-                      }
-                    },
-                    label: Text(
-                      active == null ? 'Start a drill' : 'Resume session',
-                    ),
+                    onPressed: onStartDrill,
+                    label: const Text('Start a drill'),
                   ),
                   const SizedBox(height: 4),
                   Material(
@@ -244,7 +242,7 @@ class _MenuGroup extends StatelessWidget {
   );
 }
 
-/// The 'What's this chart?' sheet (brief §1): the plain identity, the source
+/// The 'What's this chart?' sheet: the plain identity, the source
 /// attribution and a link to the full glossary.
 void _showChartSheet(BuildContext context, Pack pack) {
   showModalBottomSheet<void>(
@@ -305,9 +303,10 @@ void _showChartSheet(BuildContext context, Pack pack) {
   );
 }
 
+/// The tools and one short inline explanation of how feedback works: no
+/// help sheet, no Review, no Settings, no Backup.
 class MorePage extends StatelessWidget {
-  const MorePage({super.key, required this.statistics});
-  final VoidCallback statistics;
+  const MorePage({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -319,11 +318,6 @@ class MorePage extends StatelessWidget {
         const SizedBox(height: 16),
         _MenuGroup(
           children: [
-            ListTile(
-              leading: const Icon(Icons.history_rounded),
-              title: const Text('Review'),
-              onTap: statistics,
-            ),
             const MathsLink(),
             const LessonLink(),
             ListTile(
@@ -331,45 +325,49 @@ class MorePage extends StatelessWidget {
               title: const Text('Glossary'),
               onTap: () => Navigator.push<void>(
                 context,
-                MaterialPageRoute(builder: (_) => const Glossary()),
+                MaterialPageRoute<void>(builder: (_) => const Glossary()),
               ),
             ),
           ],
         ),
         const SizedBox(height: 16),
-        _MenuGroup(
-          children: [
-            ListTile(
-              leading: const Icon(Icons.settings_outlined),
-              title: const Text('Settings'),
-              onTap: () => Navigator.push<void>(
-                context,
-                MaterialPageRoute(builder: (_) => const Settings()),
-              ),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('How feedback works', style: type.titleMedium),
+                const SizedBox(height: 8),
+                for (final line in [
+                  'Ranges and drills drop actions below 10%. A 95/5 split '
+                      'becomes 100/0.',
+                  'Every action left in the mix counts as correct. The bars '
+                      'show how often to play each one.',
+                  'At 50/50, either action is equally good.',
+                  'Only your current and best streaks are saved.',
+                ])
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Padding(
+                          padding: EdgeInsets.only(top: 4, right: 8),
+                          child: Icon(Icons.circle, size: 6),
+                        ),
+                        Expanded(child: Text(line, style: type.bodySmall)),
+                      ],
+                    ),
+                  ),
+              ],
             ),
-            ListTile(
-              leading: const Icon(Icons.save_outlined),
-              title: const Text('Backup & restore'),
-              onTap: () => Navigator.push<void>(
-                context,
-                MaterialPageRoute(builder: (_) => const BackupPage()),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        ListTile(
-          key: const ValueKey('more-help'),
-          leading: const Icon(Icons.help_outline),
-          title: const Text('How to read feedback'),
-          subtitle: const Text(
-            'A 50/50 mix means both actions are correct. Play each about half the time.',
           ),
-          onTap: () => showHelpSheet(context),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 16),
         const Text(
-          'Sessions are saved on this device only. No account or internet required.',
+          'Streaks are saved on this device only. '
+          'No account or internet required.',
         ),
       ],
     );

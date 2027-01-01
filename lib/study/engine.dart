@@ -457,11 +457,9 @@ double _maxChange(Strategy a, Strategy b) {
 
 // ---- RNG tickets and frequency score (spec §6) ------------------------------
 
-/// The 100-ticket allocation for probability vector [p] (spec §6): tickets
-/// 00–99 mapped to action indices by largest remainder with a fixed tie order
-/// (the action index ascending). Deterministic; graded separately from
-/// strategy knowledge in RNG mode.
-List<int> tickets(List<double> p) {
+/// Allocate whole percentages by largest remainder so even three-way
+/// strategies display a total of 100%, never 99% or 101%.
+List<int> wholePercentages(List<double> p) {
   double total = 0;
   for (final v in p) {
     if (v < 0) {
@@ -491,6 +489,14 @@ List<int> tickets(List<double> p) {
   for (var k = 0; k < remaining; k++) {
     counts[order[k]]++;
   }
+  return counts;
+}
+
+/// 00–99 mapped to action indices by largest remainder with a fixed tie order
+/// (the action index ascending). Deterministic; graded separately from
+/// strategy knowledge in RNG mode.
+List<int> tickets(List<double> p) {
+  final counts = wholePercentages(p);
   return <int>[
     for (var i = 0; i < counts.length; i++)
       for (var k = 0; k < counts[i]; k++) i,

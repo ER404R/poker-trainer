@@ -95,8 +95,8 @@ jobs:
           sha256sum -c SHA256SUMS
           cat > notes.md <<'NOTES'
           Poker Trainer for ARM64 Android phones. Offline preflop practice:
-          training, range reconstruction and review all run on-device, with no
-          solver, account, backend or remote content. The included ranges
+          play continuously with immediate feedback and local streaks. No
+          hand history, account, backend or remote content. The included ranges
           cover 6-max cash games at 100 BB with no rake. Add this
           repository to Obtainium to receive updates.
           NOTES
