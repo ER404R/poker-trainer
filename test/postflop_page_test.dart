@@ -341,17 +341,25 @@ void main() {
             freq: <int>[50, 30, 20],
             equity: <int>[5000, 5000],
             strong: <int>[5000, 5000],
+            // Avoid the global suit permutation turning the default AhKd
+            // hand into a board-pair duplicate.
+            hands: const [
+              <Object?>['Tc9d', 100, 45, 40, 15, 30, 20, 110],
+            ],
           ),
         },
       );
       await startDrill(tester);
-      expect(find.text('A').evaluate().length, 2); // board As + hand Ah
+      // The deal order is random: f1's board AsKd7h shows a 7 and f2's
+      // QhJd2c a Q; neither hand (AhKd, Tc9d) contains those ranks.
+      final firstIsF1 = find.text('7').evaluate().isNotEmpty;
       await tester.tap(find.byKey(const ValueKey<String>('action-1')));
       await settle(tester);
       await tester.tap(find.byKey(const ValueKey<String>('advance')));
       await settle(tester);
-      // The other spot's board (Qh Jd 2c) has no ace: only the hand's A.
-      expect(find.text('A').evaluate().length, 1);
+      // The next deal must show the other spot's board, never the same one.
+      expect(find.text('7').evaluate().isNotEmpty, !firstIsF1);
+      expect(find.text('Q').evaluate().isNotEmpty, firstIsF1);
     });
 
     testWidgets('range mode: band + sizing, purely range-level reveal', (
