@@ -28,13 +28,14 @@ import 'grid_score.dart';
 /// patterns; every dialog and legend names the action explicitly).
 const Color kMatrixFold = Color(0xFF52647A);
 const Color kMatrixCheck = Color(0xFF8A97A8);
-const Color kMatrixCall = Color(0xFFF2B33D);
+const Color kMatrixCall = Color(0xFF63D995);
 const Color kMatrixComplete = Color(0xFFFFD666);
-const Color kMatrixRaise = Color(0xFF63E6BE);
+const Color kMatrixRaise = Color(0xFFFF944D);
 const Color kMatrixAllIn = Color(0xFFE57368);
 const Color kMatrixSurface = Color(0xFF101820);
 const Color kMatrixRaised = Color(0xFF192630);
 const Color kMatrixHighlight = Color(0xFFF2B33D);
+const Color _matrixPositive = Color(0xFF63E6BE);
 
 Color actionColor(String id) => switch (id) {
   'fold' => kMatrixFold,
@@ -328,7 +329,7 @@ class _StudyMatrixState extends State<StudyMatrix> {
                   'Total $total%',
                   key: const ValueKey('splitTotal'),
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: total == 100 ? kMatrixRaise : kMatrixAllIn,
+                    color: total == 100 ? _matrixPositive : kMatrixAllIn,
                   ),
                 ),
               ],
@@ -843,7 +844,7 @@ class _StudyMatrixState extends State<StudyMatrix> {
     }
     final double delta = b.p[_paintAction] - a.p[_paintAction];
     final Color color = delta > 0
-        ? kMatrixRaise.withValues(
+        ? _matrixPositive.withValues(
             alpha: (0.25 + 0.75 * delta.abs()).clamp(0, 1),
           )
         : delta < 0
@@ -921,7 +922,7 @@ class _StudyMatrixState extends State<StudyMatrix> {
             choiceLabel(widget.spot, index, widget.pack.stackMbb),
           ),
         if (_view == _View.diff) ...[
-          swatch(kMatrixRaise, 'B higher'),
+          swatch(_matrixPositive, 'B higher'),
           swatch(kMatrixAllIn, 'B lower'),
         ],
       ],
